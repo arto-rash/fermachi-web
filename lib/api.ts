@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com";
 
 export const TOKEN_COOKIE = "hf_token";
 

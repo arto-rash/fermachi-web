@@ -174,7 +174,10 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       )}
 
       <p className="text-xs text-[var(--muted)] mt-6">
-        {t.login.apiHint}: <code className="kbd">localhost:8000/api</code>
+        {t.login.apiHint}:{" "}
+        <code className="kbd">
+          {(process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com") + "/api"}
+        </code>
       </p>
     </div>
   );
