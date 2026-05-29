@@ -1,0 +1,36 @@
+"use client";
+
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale } from "./LocaleProvider";
+import { LOCALES, LOCALE_LABEL } from "@/lib/i18n";
+import { setLocaleAction } from "@/app/locale/actions";
+
+export function LocaleToggle() {
+  const { locale } = useLocale();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex items-center gap-0.5 p-0.5 border rounded-lg bg-white text-xs">
+      {LOCALES.map((l) => (
+        <button
+          key={l}
+          onClick={() =>
+            start(async () => {
+              await setLocaleAction(l);
+              router.refresh();
+            })
+          }
+          disabled={pending}
+          className={`px-2 py-1 rounded-md font-semibold transition-colors ${
+            l === locale
+              ? "bg-[var(--primary)] text-white"
+              : "text-[var(--muted)] hover:bg-[#f0f3ec]"
+          }`}
+        >
+          {LOCALE_LABEL[l]}
+        </button>
+      ))}
+    </div>
+  );
+}

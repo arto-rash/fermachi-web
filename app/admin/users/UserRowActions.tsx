@@ -1,0 +1,28 @@
+"use client";
+
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useT } from "@/components/LocaleProvider";
+import { suspendUserAction, reactivateUserAction } from "./actions";
+
+export function UserRowActions({ userId, active }: { userId: number; active: boolean }) {
+  const router = useRouter();
+  const t = useT();
+  const [pending, start] = useTransition();
+  function onClick() {
+    start(async () => {
+      const r = active ? await suspendUserAction(userId) : await reactivateUserAction(userId);
+      if (!r.ok) alert(r.message);
+      else router.refresh();
+    });
+  }
+  return (
+    <button
+      onClick={onClick}
+      disabled={pending}
+      className={`btn btn-sm ${active ? "btn-outline" : "btn-primary"} disabled:opacity-50`}
+    >
+      {pending ? "…" : active ? t.admin.users.suspend : t.admin.users.reactivate}
+    </button>
+  );
+}

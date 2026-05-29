@@ -1,0 +1,136 @@
+import React from "react";
+
+interface SparkProps {
+  data: number[];
+  height?: number;
+  stroke?: string;
+  fill?: string;
+}
+
+export function Sparkline({
+  data,
+  height = 56,
+  stroke = "#1f6b3a",
+  fill = "rgba(31,107,58,0.12)",
+}: SparkProps) {
+  if (data.length === 0) return null;
+  const w = 100;
+  const h = 30;
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const step = w / (data.length - 1 || 1);
+  const points = data
+    .map((v, i) => `${(i * step).toFixed(2)},${(h - ((v - min) / range) * h).toFixed(2)}`)
+    .join(" ");
+  const area = `0,${h} ${points} ${w},${h}`;
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      style={{ width: "100%", height }}
+    >
+      <polygon points={area} fill={fill} />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+interface BarProps {
+  data: { label: string; value: number }[];
+  height?: number;
+  color?: string;
+}
+
+export function BarChart({ data, height = 180, color = "#1f6b3a" }: BarProps) {
+  const max = Math.max(...data.map((d) => d.value), 1);
+  return (
+    <div className="flex items-end gap-2" style={{ height }}>
+      {data.map((d, i) => (
+        <div key={i} className="flex-1 flex flex-col items-center gap-1">
+          <div
+            className="w-full rounded-t-md"
+            style={{
+              height: `${(d.value / max) * 100}%`,
+              background: color,
+              opacity: 0.85,
+              minHeight: 4,
+            }}
+            title={`${d.label}: ${d.value}`}
+          />
+          <span className="text-[10px] text-[var(--muted)]">{d.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Donut({
+  segments,
+  size = 140,
+  thickness = 18,
+}: {
+  segments: { label: string; value: number; color: string }[];
+  size?: number;
+  thickness?: number;
+}) {
+  const total = segments.reduce((s, x) => s + x.value, 0) || 1;
+  const r = (size - thickness) / 2;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="flex items-center gap-5">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <g transform={`translate(${size / 2}, ${size / 2}) rotate(-90)`}>
+          <circle r={r} fill="none" stroke="#eef1ea" strokeWidth={thickness} />
+          {segments.map((s, i) => {
+            const len = (s.value / total) * c;
+            const el = (
+              <circle
+                key={i}
+                r={r}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={thickness}
+                strokeDasharray={`${len} ${c - len}`}
+                strokeDashoffset={-offset}
+              />
+            );
+            offset += len;
+            return el;
+          })}
+        </g>
+        <text
+          x="50%"
+          y="50%"
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="font-semibold"
+          fontSize={size * 0.18}
+          fill="#0f1a14"
+        >
+          {total}
+        </text>
+      </svg>
+      <ul className="space-y-1.5 text-sm">
+        {segments.map((s, i) => (
+          <li key={i} className="flex items-center gap-2">
+            <span
+              className="dot"
+              style={{ background: s.color, width: 10, height: 10 }}
+            />
+            <span className="text-[var(--muted)]">{s.label}</span>
+            <span className="ml-auto font-medium">{s.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

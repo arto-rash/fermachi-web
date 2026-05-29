@@ -1,0 +1,85 @@
+import { PageHeader } from "@/components/AppShell";
+import { Card, Stat, StatusBadge } from "@/components/ui";
+import { adminListBookings, pickArray } from "@/lib/services";
+import { requireRole } from "@/lib/session";
+import { getLocale, getT } from "@/lib/locale";
+import { fmtMoney, fmtDateTime } from "@/lib/format";
+import { tService } from "@/lib/i18n";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminBookings() {
+  await requireRole("admin");
+  const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListBookings()]);
+  const bookings = pickArray(res).sort(
+    (a, b) => +new Date(b.requested_at) - +new Date(a.requested_at),
+  );
+
+  const total = bookings.length;
+  const active = bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
+  const cancelled = bookings.filter((b) => b.status === "cancelled").length;
+  const gmv = bookings.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
+  const currency = bookings.find((b) => b.currency)?.currency;
+
+  return (
+    <div>
+      <PageHeader title={t.admin.bookings.title} subtitle={t.admin.bookings.summary(total, active)} />
+
+      <div className="grid sm:grid-cols-4 gap-4 mb-6">
+        <Stat label={t.admin.bookings.total} value={total} />
+        <Stat label={t.admin.bookings.activeLabel} value={active} />
+        <Stat label={t.admin.bookings.cancelled} value={cancelled} />
+        <Stat label={t.admin.bookings.gmv} value={fmtMoney(gmv, currency, locale)} />
+      </div>
+
+      <Card>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
+              <tr>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tBooking}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tFarmer}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tTractorOwner}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tService}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tScheduled}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tStatus}</th>
+                <th className="px-4 py-3 font-medium text-right">{t.admin.bookings.tTotal}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {bookings.map((b) => (
+                <tr key={b.id} className="hover:bg-[#f6f8f3]">
+                  <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
+                  <td className="px-4 py-3 text-xs">{b.farmer.name}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium">
+                      {b.tractor ? `${b.tractor.make} ${b.tractor.model}` : "—"}
+                    </div>
+                    <div className="text-xs text-[var(--muted)]">{b.owner?.name ?? "—"}</div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    {tService(t, b.service?.slug, b.service?.name)}
+                  </td>
+                  <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={b.status} />
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold">
+                    {fmtMoney(b.final_price ?? b.quoted_price ?? 0, b.currency, locale)}
+                  </td>
+                </tr>
+              ))}
+              {bookings.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-sm text-[var(--muted)]">
+                    {t.admin.overview.noBookings}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
