@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge, ProgressBar, Avatar } from "@/components/ui";
 import { listBookings, listFarms, pickArray } from "@/lib/services";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime, titleCase } from "@/lib/format";
 import { tService } from "@/lib/i18n";
@@ -14,7 +14,7 @@ const ACTIVE: Booking["status"][] = ["accepted", "in_progress"];
 const UPCOMING: Booking["status"][] = ["pending", "accepted"];
 
 export default async function FarmerDashboard() {
-  const [user, t, locale] = await Promise.all([requireRole("farmer"), getT(), getLocale()]);
+  const [user, t, locale] = await Promise.all([requireUser(), getT(), getLocale()]);
   const [bookingsRes, farmsRes] = await Promise.all([listBookings(), listFarms()]);
   const bookings = pickArray(bookingsRes);
   const farms = pickArray(farmsRes);
@@ -22,7 +22,11 @@ export default async function FarmerDashboard() {
   const active = bookings.find((b) => b.status === "in_progress");
   const upcoming = bookings
     .filter((b) => UPCOMING.includes(b.status))
-    .sort((a, b) => +new Date(a.scheduled_for) - +new Date(b.scheduled_for));
+    .sort(
+      (a, b) =>
+        (a.scheduled_for ? +new Date(a.scheduled_for) : 0) -
+        (b.scheduled_for ? +new Date(b.scheduled_for) : 0),
+    );
   const completed = bookings.filter((b) => b.status === "completed");
 
   const totalSpent = completed.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
@@ -93,9 +97,7 @@ export default async function FarmerDashboard() {
                         {active.operator?.name ?? t.farmer.dashboard.operatorPending}
                       </div>
                       <div className="text-xs text-[var(--muted)]">
-                        {active.tractor
-                          ? `${active.tractor.make} ${active.tractor.model}`
-                          : t.farmer.dashboard.tractorPending}
+                        {active.listing?.title ?? t.farmer.dashboard.tractorPending}
                       </div>
                     </div>
                     <span className="ml-auto">
@@ -106,7 +108,7 @@ export default async function FarmerDashboard() {
                     <div>
                       <div className="text-xs text-[var(--muted)]">{t.common.service}</div>
                       <div className="font-medium">
-                        {tService(t, active.service?.slug, active.service?.name)}
+                        {tService(t, active.category?.slug, active.category?.name)}
                       </div>
                     </div>
                     <div>
@@ -219,15 +221,16 @@ export default async function FarmerDashboard() {
                 className="flex items-center gap-4 p-4 hover:bg-[#f6f8f3] transition-colors"
               >
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-xs font-semibold bg-[var(--primary)]">
-                  {tService(t, b.service?.slug, b.service?.name).slice(0, 2).toUpperCase()}
+                  {tService(t, b.category?.slug, b.category?.name).slice(0, 2).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">
-                    {tService(t, b.service?.slug, b.service?.name)} — {b.farm?.name ?? "—"}
+                    {b.listing?.title ?? tService(t, b.category?.slug, b.category?.name)}
+                    {b.farm?.name ? ` — ${b.farm.name}` : ""}
                   </div>
                   <div className="text-xs text-[var(--muted)]">
                     {fmtDateTime(b.scheduled_for, locale)}
-                    {b.tractor && ` · ${b.tractor.make} ${b.tractor.model}`}
+                    {b.listing?.title && ` · ${b.listing.title}`}
                   </div>
                 </div>
                 <div className="text-right">
@@ -274,9 +277,13 @@ export default async function FarmerDashboard() {
                   <div>
                     <div className="font-medium text-sm">{f.name}</div>
                     <div className="text-xs text-[var(--muted)]">
-                      {f.size_hectares} {t.common.hectares}
-                      {f.primary_crop ? ` · ${f.primary_crop}` : ""}
-                      {f.region ? ` · ${f.region}` : ""}
+                      {[
+                        f.size_hectares != null ? `${f.size_hectares} ${t.common.hectares}` : null,
+                        f.primary_crop,
+                        f.region,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </div>
                   </div>
                   {f.soil_type && (

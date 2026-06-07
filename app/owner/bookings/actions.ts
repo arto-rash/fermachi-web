@@ -22,7 +22,7 @@ function bust() {
 
 export async function acceptAction(
   id: number,
-  body: { tractor_id: number; operator_id?: number | null; quoted_price?: number | null; scheduled_for?: string | null },
+  body: { operator_id?: number | null; quoted_price?: number | null; scheduled_for?: string | null } = {},
 ): Promise<Result> {
   try {
     await acceptBooking(id, body);

@@ -50,15 +50,13 @@ export default async function AdminBookings() {
               {bookings.map((b) => (
                 <tr key={b.id} className="hover:bg-[#f6f8f3]">
                   <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
-                  <td className="px-4 py-3 text-xs">{b.farmer.name}</td>
+                  <td className="px-4 py-3 text-xs">{b.customer.name}</td>
                   <td className="px-4 py-3">
-                    <div className="font-medium">
-                      {b.tractor ? `${b.tractor.make} ${b.tractor.model}` : "—"}
-                    </div>
-                    <div className="text-xs text-[var(--muted)]">{b.owner?.name ?? "—"}</div>
+                    <div className="font-medium">{b.listing?.title ?? "—"}</div>
+                    <div className="text-xs text-[var(--muted)]">{b.provider?.name ?? "—"}</div>
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {tService(t, b.service?.slug, b.service?.name)}
+                    {tService(t, b.category?.slug, b.category?.name)}
                   </td>
                   <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
                   <td className="px-4 py-3">

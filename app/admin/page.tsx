@@ -12,17 +12,9 @@ import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtCompactMoney, fmtMoney, fmtDateTime } from "@/lib/format";
 import { tService } from "@/lib/i18n";
+import type { AdminStats } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
-
-function pickNum(stats: Record<string, unknown> | null, ...keys: string[]): number | undefined {
-  if (!stats) return undefined;
-  for (const k of keys) {
-    const v = stats[k];
-    if (typeof v === "number") return v;
-  }
-  return undefined;
-}
 
 export default async function AdminOverview() {
   await requireRole("admin");
@@ -34,20 +26,20 @@ export default async function AdminOverview() {
     adminListPayments().catch(() => ({ data: [] })),
     adminListUsers().catch(() => ({ data: [] })),
   ]);
-  const stats = statsRaw as Record<string, unknown> | null;
+  const stats: AdminStats | null = statsRaw;
   const bookings = pickArray(bookingsRes);
   const payments = pickArray(paymentsRes);
   const users = pickArray(usersRes);
 
-  const totalUsers = pickNum(stats, "total_users", "users_count") ?? users.length;
-  const totalBookings = pickNum(stats, "total_bookings", "bookings_count") ?? bookings.length;
+  const totalUsers = stats?.users?.total ?? users.length;
+  const totalBookings = stats?.bookings?.total ?? bookings.length;
   const totalRevenue =
-    pickNum(stats, "total_revenue", "revenue", "gross") ??
+    stats?.payments?.completed_total ??
     bookings
       .filter((b) => b.status === "completed")
       .reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
   const activeBookings =
-    pickNum(stats, "active_bookings") ??
+    stats?.bookings?.in_progress ??
     bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
   const currency = bookings.find((b) => b.currency)?.currency;
 
@@ -56,9 +48,11 @@ export default async function AdminOverview() {
     .sort((a, b) => +new Date(b.requested_at) - +new Date(a.requested_at))
     .slice(0, 8);
 
-  const heldPayments = payments
-    .filter((p) => p.status === "held" || p.status === "pending")
-    .reduce((s, p) => s + (p.amount ?? 0), 0);
+  const heldPayments =
+    stats?.payments?.pending_total ??
+    payments
+      .filter((p) => p.status === "held" || p.status === "pending")
+      .reduce((s, p) => s + (p.amount ?? 0), 0);
 
   return (
     <div>
@@ -108,9 +102,9 @@ export default async function AdminOverview() {
               {recent.map((b) => (
                 <tr key={b.id}>
                   <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
-                  <td className="px-4 py-3 text-xs">{b.farmer.name}</td>
+                  <td className="px-4 py-3 text-xs">{b.customer.name}</td>
                   <td className="px-4 py-3 text-xs">
-                    {tService(t, b.service?.slug, b.service?.name)}
+                    {tService(t, b.category?.slug, b.category?.name)}
                   </td>
                   <td className="px-4 py-3 text-xs">{fmtDateTime(b.requested_at, locale)}</td>
                   <td className="px-4 py-3">

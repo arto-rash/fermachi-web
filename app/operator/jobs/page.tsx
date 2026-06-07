@@ -13,7 +13,9 @@ export default async function OperatorJobs() {
   await requireRole("operator");
   const [t, locale, res] = await Promise.all([getT(), getLocale(), listBookings()]);
   const jobs = pickArray(res).sort(
-    (a, b) => +new Date(a.scheduled_for) - +new Date(b.scheduled_for),
+    (a, b) =>
+      (a.scheduled_for ? +new Date(a.scheduled_for) : 0) -
+      (b.scheduled_for ? +new Date(b.scheduled_for) : 0),
   );
 
   return (
@@ -39,15 +41,13 @@ export default async function OperatorJobs() {
                 <tr key={b.id} className="hover:bg-[#f6f8f3]">
                   <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
                   <td className="px-4 py-3 font-medium">
-                    {tService(t, b.service?.slug, b.service?.name)}
+                    {tService(t, b.category?.slug, b.category?.name)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium">{b.farm?.name ?? "—"}</div>
-                    <div className="text-xs text-[var(--muted)]">{b.farmer.name}</div>
+                    <div className="text-xs text-[var(--muted)]">{b.customer.name}</div>
                   </td>
-                  <td className="px-4 py-3 text-xs">
-                    {b.tractor ? `${b.tractor.make} ${b.tractor.model}` : "—"}
-                  </td>
+                  <td className="px-4 py-3 text-xs">{b.listing?.title ?? "—"}</td>
                   <td className="px-4 py-3 text-right">{b.estimated_hectares ?? "—"}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={b.status} />

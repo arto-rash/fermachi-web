@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Field, StatusBadge, Avatar, ProgressBar } from "@/components/ui";
 import { MapView } from "@/components/MapView";
+import { BookingChatLink } from "@/components/BookingChatLink";
 import { getBooking } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireRole } from "@/lib/session";
@@ -36,7 +37,7 @@ export default async function OperatorJobDetail({
         <Link href="/operator/jobs">{t.operator.job.back}</Link>
       </div>
       <PageHeader
-        title={`${tService(t, booking.service?.slug, booking.service?.name)} · ${booking.farm?.name ?? "—"}`}
+        title={`${booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name)} · ${booking.farm?.name ?? "—"}`}
         subtitle={`${booking.estimated_hectares ?? "—"} ${t.common.hectares} · ${fmtDateTime(booking.scheduled_for, locale)}`}
         actions={<StatusBadge status={booking.status} />}
       />
@@ -76,6 +77,8 @@ export default async function OperatorJobDetail({
         <div className="space-y-4">
           <JobActions booking={booking} />
 
+          <BookingChatLink bookingId={booking.id} className="btn btn-outline btn-block" />
+
           <Card>
             <CardHeader title={t.operator.job.progress} />
             <div className="p-5">
@@ -101,10 +104,10 @@ export default async function OperatorJobDetail({
             <CardHeader title={t.operator.job.customer} />
             <div className="p-5">
               <div className="flex items-center gap-3">
-                <Avatar name={booking.farmer.name} color="#1f6b3a" />
+                <Avatar name={booking.customer.name} color="#1f6b3a" />
                 <div>
-                  <div className="font-medium">{booking.farmer.name}</div>
-                  <div className="text-xs text-[var(--muted)]">{booking.farmer.phone ?? "—"}</div>
+                  <div className="font-medium">{booking.customer.name}</div>
+                  <div className="text-xs text-[var(--muted)]">{booking.customer.phone ?? "—"}</div>
                 </div>
               </div>
             </div>
@@ -115,7 +118,7 @@ export default async function OperatorJobDetail({
             <div className="p-5 grid grid-cols-2 gap-4">
               <Field
                 label={t.common.service}
-                value={tService(t, booking.service?.slug, booking.service?.name)}
+                value={tService(t, booking.category?.slug, booking.category?.name)}
               />
               <Field
                 label={t.common.hectares}
@@ -127,9 +130,7 @@ export default async function OperatorJobDetail({
               />
               <Field
                 label={t.common.tractor}
-                value={
-                  booking.tractor ? `${booking.tractor.make} ${booking.tractor.model}` : "—"
-                }
+                value={booking.listing?.title ?? "—"}
               />
               <Field
                 label={t.operator.job.yourShare}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, StatusBadge } from "@/components/ui";
 import { listBookings, pickArray } from "@/lib/services";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
@@ -10,10 +10,12 @@ import { tService } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 export default async function FarmerBookings() {
-  await requireRole("farmer");
+  await requireUser();
   const [t, locale, res] = await Promise.all([getT(), getLocale(), listBookings()]);
   const bookings = pickArray(res).sort(
-    (a, b) => +new Date(b.scheduled_for) - +new Date(a.scheduled_for),
+    (a, b) =>
+      (b.scheduled_for ? +new Date(b.scheduled_for) : 0) -
+      (a.scheduled_for ? +new Date(a.scheduled_for) : 0),
   );
 
   return (
@@ -48,7 +50,7 @@ export default async function FarmerBookings() {
                   <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
                   <td className="px-4 py-3">
                     <div className="font-medium">
-                      {tService(t, b.service?.slug, b.service?.name)}
+                      {b.listing?.title ?? tService(t, b.category?.slug, b.category?.name)}
                     </div>
                     <div className="text-xs text-[var(--muted)]">
                       {b.farm?.name ?? "—"}
@@ -56,13 +58,11 @@ export default async function FarmerBookings() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    {b.tractor ? (
+                    {b.listing ? (
                       <>
-                        <div className="font-medium">
-                          {b.tractor.make} {b.tractor.model}
-                        </div>
+                        <div className="font-medium">{b.listing.title}</div>
                         <div className="text-xs text-[var(--muted)]">
-                          {b.operator?.name ?? t.farmer.bookings.operatorPending}
+                          {b.provider?.name ?? t.farmer.bookings.operatorPending}
                         </div>
                       </>
                     ) : (

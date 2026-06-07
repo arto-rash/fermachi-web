@@ -13,10 +13,10 @@ export default async function AdminUsers() {
   const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListUsers()]);
   const users = pickArray(res);
   const counts = {
-    farmer: users.filter((u) => u.roles?.includes("farmer")).length,
-    owner: users.filter((u) => u.roles?.includes("owner")).length,
+    member: users.filter((u) => u.roles?.includes("member")).length,
     operator: users.filter((u) => u.roles?.includes("operator")).length,
     admin: users.filter((u) => u.roles?.includes("admin")).length,
+    suspended: users.filter((u) => u.is_active === false).length,
   };
 
   return (
@@ -24,10 +24,10 @@ export default async function AdminUsers() {
       <PageHeader title={t.admin.users.title} subtitle={t.admin.users.totalN(users.length)} />
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
-        <Stat label={t.role.farmer} value={counts.farmer} />
-        <Stat label={t.role.owner} value={counts.owner} />
-        <Stat label={t.role.operator} value={counts.operator} />
-        <Stat label={t.role.admin} value={counts.admin} />
+        <Stat label={t.userRole.member} value={counts.member} />
+        <Stat label={t.userRole.operator} value={counts.operator} />
+        <Stat label={t.userRole.admin} value={counts.admin} />
+        <Stat label={t.admin.users.suspended} value={counts.suspended} />
       </div>
 
       <Card>
@@ -57,7 +57,7 @@ export default async function AdminUsers() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {(u.roles ?? []).map((r) => t.role[r]).join(", ") || "—"}
+                    {(u.roles ?? []).map((r) => t.userRole[r]).join(", ") || "—"}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {u.region ?? "—"}

@@ -1,16 +1,17 @@
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Field, Badge } from "@/components/ui";
-import { MapView } from "@/components/MapView";
+import { FarmMap } from "@/components/FarmMap";
 import { listFarms, pickArray } from "@/lib/services";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate } from "@/lib/format";
 import { AddFarmDialog } from "./AddFarmDialog";
+import { FarmDialog } from "./FarmDialog";
 
 export const dynamic = "force-dynamic";
 
 export default async function MyFarms() {
-  await requireRole("farmer");
+  await requireUser();
   const [t, locale, res] = await Promise.all([getT(), getLocale(), listFarms()]);
   const farms = pickArray(res);
 
@@ -22,7 +23,7 @@ export default async function MyFarms() {
           farms.length
             ? t.farmer.farms.countSummary(
                 farms.length,
-                farms.reduce((s, f) => s + f.size_hectares, 0).toFixed(1),
+                farms.reduce((s, f) => s + (f.size_hectares ?? 0), 0).toFixed(1),
               )
             : t.farmer.dashboard.noFarmsCta
         }
@@ -40,14 +41,25 @@ export default async function MyFarms() {
             <Card key={f.id}>
               <CardHeader
                 title={f.name}
-                subtitle={`${f.size_hectares} ${t.common.hectares} · ${f.primary_crop ?? "—"}`}
-                action={f.soil_type ? <Badge tone="gray">{f.soil_type}</Badge> : undefined}
+                subtitle={`${
+                  f.size_hectares != null ? `${f.size_hectares} ${t.common.hectares} · ` : ""
+                }${f.primary_crop ?? "—"}`}
+                action={
+                  <div className="flex items-center gap-2">
+                    {f.soil_type ? <Badge tone="gray">{f.soil_type}</Badge> : null}
+                    <FarmDialog farm={f} compact />
+                  </div>
+                }
               />
               <div className="p-3">
-                <MapView
+                <FarmMap
+                  readOnly
                   height={180}
-                  markers={[{ x: 50, y: 50, label: `${f.size_hectares} ${t.common.hectares}`, tone: "primary" }]}
-                  caption={`lat ${f.latitude}, lng ${f.longitude}`}
+                  initialBoundary={f.boundary}
+                  initialPoint={
+                    f.boundary ? null : { lat: f.latitude, lng: f.longitude }
+                  }
+                  center={{ lat: f.latitude, lng: f.longitude }}
                 />
               </div>
               <div className="p-5 grid grid-cols-2 gap-4 border-t">

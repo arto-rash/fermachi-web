@@ -1,10 +1,10 @@
 import { AppShell } from "@/components/AppShell";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
-export default async function FarmerLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("farmer");
+export default async function BuyLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireUser();
   return (
-    <AppShell role="farmer" user={user}>
+    <AppShell section="farmer" user={user}>
       {children}
     </AppShell>
   );

@@ -73,7 +73,7 @@ export async function registerAction(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const password_confirmation = String(formData.get("password_confirmation") ?? "");
-  const role = String(formData.get("role") ?? "farmer") as Role;
+  const role = String(formData.get("role") ?? "member") as Role;
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const region = String(formData.get("region") ?? "").trim() || null;
   const country = String(formData.get("country") ?? "").trim() || null;

@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { createOwnerTractor, deleteOwnerTractor, updateOwnerTractor, type OwnerTractorBody } from "@/lib/services";
+import {
+  createProviderListing,
+  deleteProviderListing,
+  updateProviderListing,
+  type ProviderListingBody,
+} from "@/lib/services";
+import type { ListingStatus, ListingType, PriceUnit } from "@/lib/api-types";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -15,7 +21,7 @@ function err(e: unknown): Result {
   return { ok: false, message: (e as Error).message };
 }
 
-function parseBody(formData: FormData): OwnerTractorBody {
+function parseBody(formData: FormData): ProviderListingBody {
   const get = (k: string) => {
     const v = formData.get(k);
     return typeof v === "string" ? v.trim() : "";
@@ -26,38 +32,41 @@ function parseBody(formData: FormData): OwnerTractorBody {
     const n = Number(v);
     return isFinite(n) ? n : null;
   };
-  const intArr = (k: string): number[] =>
-    formData
-      .getAll(k)
-      .map((v) => Number(v))
-      .filter((n) => isFinite(n));
 
-  const status = get("status") as OwnerTractorBody["status"];
+  const type = (get("type") || "rental") as ListingType;
+  const status = (get("status") || null) as ListingStatus | null;
+  const price_unit = (get("price_unit") || null) as PriceUnit | null;
+
+  // Optional free-form attributes (currently only horsepower for rentals).
+  const attributes: Record<string, unknown> = {};
+  const hp = num("horsepower");
+  if (hp != null) attributes.horsepower = hp;
+
   return {
-    make: get("make"),
-    model: get("model"),
-    name: get("name") || null,
-    year: num("year"),
-    horsepower: num("horsepower"),
-    registration_number: get("registration_number") || null,
-    status: status || null,
-    hourly_rate: num("hourly_rate"),
-    daily_rate: num("daily_rate"),
-    per_hectare_rate: num("per_hectare_rate"),
+    category_id: num("category_id") ?? 0,
+    type,
+    title: get("title"),
+    description: get("description") || null,
+    status,
+    price: num("price"),
+    price_unit,
+    currency: "AZN",
     current_lat: num("current_lat"),
     current_lng: num("current_lng"),
     service_radius_km: num("service_radius_km"),
-    description: get("description") || null,
-    services: intArr("services"),
-    implements: intArr("implements"),
+    quantity_available: num("quantity_available"),
+    unit: get("unit") || null,
+    photo_url: get("photo_url") || null,
+    attributes: Object.keys(attributes).length ? attributes : null,
   };
 }
 
 export async function addTractorAction(formData: FormData): Promise<Result> {
   try {
     const body = parseBody(formData);
-    if (!body.make || !body.model) return { ok: false, message: "Make and model are required." };
-    await createOwnerTractor(body);
+    if (!body.category_id) return { ok: false, message: "Category is required." };
+    if (!body.title) return { ok: false, message: "Title is required." };
+    await createProviderListing(body);
     revalidatePath("/owner/fleet");
     revalidatePath("/owner");
     return { ok: true };
@@ -69,8 +78,9 @@ export async function addTractorAction(formData: FormData): Promise<Result> {
 export async function editTractorAction(id: number, formData: FormData): Promise<Result> {
   try {
     const body = parseBody(formData);
-    if (!body.make || !body.model) return { ok: false, message: "Make and model are required." };
-    await updateOwnerTractor(id, body);
+    if (!body.category_id) return { ok: false, message: "Category is required." };
+    if (!body.title) return { ok: false, message: "Title is required." };
+    await updateProviderListing(id, body);
     revalidatePath(`/owner/fleet/${id}`);
     revalidatePath("/owner/fleet");
     return { ok: true };
@@ -81,7 +91,7 @@ export async function editTractorAction(id: number, formData: FormData): Promise
 
 export async function deleteTractorAction(id: number): Promise<Result> {
   try {
-    await deleteOwnerTractor(id);
+    await deleteProviderListing(id);
     revalidatePath("/owner/fleet");
     return { ok: true };
   } catch (e) {

@@ -4,20 +4,20 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { acceptAction, declineAction, startAction, completeAction } from "./actions";
-import type { Booking, Tractor } from "@/lib/api-types";
+import type { Booking, User } from "@/lib/api-types";
 
 export function BookingRowActions({
   booking,
-  tractors,
+  operators,
 }: {
   booking: Booking;
-  tractors: Tractor[];
+  operators: User[];
 }) {
   const router = useRouter();
   const t = useT();
   const [open, setOpen] = useState<"accept" | "complete" | null>(null);
   const [pending, start] = useTransition();
-  const [tractorId, setTractorId] = useState<number | "">(tractors[0]?.id ?? "");
+  const [operatorId, setOperatorId] = useState<number | "">("");
   const [price, setPrice] = useState<string>(String(booking.quoted_price ?? ""));
   const [actualHectares, setActualHectares] = useState<string>(
     String(booking.estimated_hectares ?? ""),
@@ -28,13 +28,9 @@ export function BookingRowActions({
   }
 
   function onAccept() {
-    if (!tractorId) {
-      alert(t.owner.bookings.pickTractor);
-      return;
-    }
     start(async () => {
       const r = await acceptAction(booking.id, {
-        tractor_id: Number(tractorId),
+        operator_id: operatorId ? Number(operatorId) : null,
         quoted_price: price ? Number(price) : null,
       });
       if (!r.ok) alert(r.message);
@@ -95,17 +91,20 @@ export function BookingRowActions({
           </div>
         ) : (
           <div className="flex flex-col gap-2 min-w-[220px]">
-            <select
-              className="input"
-              value={tractorId}
-              onChange={(e) => setTractorId(Number(e.target.value))}
-            >
-              {tractors.map((tr) => (
-                <option key={tr.id} value={tr.id}>
-                  {tr.make} {tr.model}
-                </option>
-              ))}
-            </select>
+            {operators.length > 0 && (
+              <select
+                className="input"
+                value={operatorId}
+                onChange={(e) => setOperatorId(e.target.value ? Number(e.target.value) : "")}
+              >
+                <option value="">{t.owner.bookings.unassignedOperator}</option>
+                {operators.map((op) => (
+                  <option key={op.id} value={op.id}>
+                    {op.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <input
               className="input"
               placeholder={t.owner.bookings.quoted}

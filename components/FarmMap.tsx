@@ -1,0 +1,396 @@
+"use client";
+
+// Reusable MapLibre GL map. MapLibre needs `window`, so the library is imported
+// dynamically inside useEffect — it never runs during SSR / the build.
+//
+// Modes:
+//   - "polygon": click to add vertices, finish to close the ring; emits
+//                { boundary, centroid, areaHectares } via onPolygon.
+//   - "point":   click to drop one marker; emits { lat, lng } via onPoint.
+//   - readOnly:  no drawing; just show the passed boundary / point.
+
+import { useEffect, useRef, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useT } from "@/components/LocaleProvider";
+import {
+  ringAreaHectares,
+  ringCentroid,
+  ringToPolygon,
+  polygonOuterRing,
+  type LngLat,
+} from "@/lib/geo";
+import type { GeoJSONPolygon } from "@/lib/api-types";
+
+// Minimal structural typings for the dynamically-imported maplibre module —
+// avoids a hard top-level dependency that could leak into the server bundle.
+type MlMap = {
+  on: (ev: string, cb: (e: unknown) => void) => void;
+  once: (ev: string, cb: () => void) => void;
+  remove: () => void;
+  addSource: (id: string, src: unknown) => void;
+  getSource: (id: string) => { setData: (d: unknown) => void } | undefined;
+  addLayer: (layer: unknown) => void;
+  getCanvas: () => HTMLCanvasElement;
+  fitBounds: (bounds: unknown, opts?: unknown) => void;
+  flyTo: (opts: unknown) => void;
+};
+type MlMarker = {
+  setLngLat: (ll: [number, number]) => MlMarker;
+  addTo: (m: unknown) => MlMarker;
+  remove: () => void;
+  getLngLat: () => { lng: number; lat: number };
+  on: (ev: string, cb: () => void) => void;
+};
+
+export interface PolygonResult {
+  boundary: GeoJSONPolygon;
+  centroid: LngLat; // [lng, lat]
+  areaHectares: number;
+}
+
+const FALLBACK_CENTER: [number, number] = [49.8671, 40.4093]; // Baku, AZ (lng, lat)
+
+function buildStyle(): unknown {
+  const key = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+  if (key) {
+    // MapTiler satellite/hybrid — best for tracing fields.
+    return `https://api.maptiler.com/maps/hybrid/style.json?key=${key}`;
+  }
+  // Keyless fallback: raw OpenStreetMap raster tiles (attribution required).
+  return {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "© OpenStreetMap contributors",
+      },
+    },
+    layers: [{ id: "osm", type: "raster", source: "osm" }],
+  };
+}
+
+export function FarmMap({
+  mode = "polygon",
+  readOnly = false,
+  height = 320,
+  initialBoundary = null,
+  initialPoint = null,
+  center,
+  zoom = 13,
+  onPolygon,
+  onPoint,
+}: {
+  mode?: "polygon" | "point";
+  readOnly?: boolean;
+  height?: number;
+  initialBoundary?: GeoJSONPolygon | null;
+  initialPoint?: { lat: number; lng: number } | null;
+  center?: { lat: number; lng: number } | null;
+  zoom?: number;
+  onPolygon?: (result: PolygonResult | null) => void;
+  onPoint?: (point: { lat: number; lng: number }) => void;
+}) {
+  const t = useT();
+  // Initial ring derived once from the prop (don't read refs during render).
+  const initialRing = useState(() => polygonOuterRing(initialBoundary))[0];
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const mlRef = useRef<typeof import("maplibre-gl") | null>(null);
+  // Vertices ([lng,lat]) of the polygon being drawn.
+  const ptsRef = useRef<LngLat[]>(initialRing);
+  const vertexMarkersRef = useRef<MlMarker[]>([]);
+  const pointMarkerRef = useRef<MlMarker | null>(null);
+  const closedRef = useRef<boolean>(!!initialBoundary);
+  const [ready, setReady] = useState(false);
+  const [vertexCount, setVertexCount] = useState(initialRing.length);
+  const [closed, setClosed] = useState(!!initialBoundary);
+  const [area, setArea] = useState<number>(
+    initialRing.length >= 3 ? ringAreaHectares(initialRing) : 0,
+  );
+
+  // Keep stable refs to callbacks so the effect doesn't re-init the map.
+  const onPolygonRef = useRef(onPolygon);
+  const onPointRef = useRef(onPoint);
+  useEffect(() => {
+    onPolygonRef.current = onPolygon;
+    onPointRef.current = onPoint;
+  });
+
+  function emitPolygon() {
+    const pts = ptsRef.current;
+    if (pts.length < 3 || !closedRef.current) {
+      onPolygonRef.current?.(null);
+      return;
+    }
+    const areaHa = ringAreaHectares(pts);
+    setArea(areaHa);
+    onPolygonRef.current?.({
+      boundary: ringToPolygon(pts),
+      centroid: ringCentroid(pts),
+      areaHectares: areaHa,
+    });
+  }
+
+  // Redraw the line/fill GeoJSON source from the current vertices.
+  function refreshShape() {
+    const map = mapRef.current;
+    if (!map) return;
+    const pts = ptsRef.current;
+    const lineCoords = closedRef.current && pts.length >= 3 ? [...pts, pts[0]] : pts;
+    const lineSrc = map.getSource("draw-line");
+    if (lineSrc) {
+      lineSrc.setData({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: lineCoords },
+        properties: {},
+      });
+    }
+    const fillSrc = map.getSource("draw-fill");
+    if (fillSrc) {
+      fillSrc.setData({
+        type: "Feature",
+        geometry:
+          closedRef.current && pts.length >= 3
+            ? { type: "Polygon", coordinates: [[...pts, pts[0]]] }
+            : { type: "Polygon", coordinates: [[]] },
+        properties: {},
+      });
+    }
+    setVertexCount(pts.length);
+  }
+
+  function makeVertexMarker(ll: LngLat, index: number) {
+    const ml = mlRef.current!;
+    const map = mapRef.current!;
+    const el = document.createElement("div");
+    el.style.cssText =
+      "width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #1f6b3a;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:move;";
+    const marker = new ml.Marker({ element: el, draggable: true })
+      .setLngLat(ll)
+      .addTo(map as never) as unknown as MlMarker;
+    marker.on("drag", () => {
+      const { lng, lat } = marker.getLngLat();
+      ptsRef.current[index] = [lng, lat];
+      refreshShape();
+    });
+    marker.on("dragend", () => {
+      if (closedRef.current) emitPolygon();
+    });
+    return marker;
+  }
+
+  function rebuildVertexMarkers() {
+    for (const m of vertexMarkersRef.current) m.remove();
+    vertexMarkersRef.current = ptsRef.current.map((ll, i) => makeVertexMarker(ll, i));
+  }
+
+  function clearPolygon() {
+    ptsRef.current = [];
+    closedRef.current = false;
+    setClosed(false);
+    setArea(0);
+    rebuildVertexMarkers();
+    refreshShape();
+    onPolygonRef.current?.(null);
+  }
+
+  function undoVertex() {
+    if (closedRef.current) {
+      closedRef.current = false;
+      setClosed(false);
+      refreshShape();
+      onPolygonRef.current?.(null);
+      return;
+    }
+    ptsRef.current = ptsRef.current.slice(0, -1);
+    rebuildVertexMarkers();
+    refreshShape();
+  }
+
+  function finishPolygon() {
+    if (ptsRef.current.length < 3) return;
+    closedRef.current = true;
+    setClosed(true);
+    refreshShape();
+    emitPolygon();
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    (async () => {
+      // Dynamic import — keeps the maplibre JS out of the SSR render path; it
+      // only loads in the browser after this client component mounts.
+      const ml = await import("maplibre-gl");
+      if (cancelled || !containerRef.current) return;
+      mlRef.current = ml;
+
+      const startCenter: [number, number] = center
+        ? [center.lng, center.lat]
+        : initialPoint
+          ? [initialPoint.lng, initialPoint.lat]
+          : ptsRef.current[0] ?? FALLBACK_CENTER;
+
+      const map = new ml.Map({
+        container: containerRef.current,
+        style: buildStyle() as never,
+        center: startCenter,
+        zoom,
+        attributionControl: { compact: true },
+      }) as unknown as MlMap;
+      mapRef.current = map;
+
+      map.once("load", () => {
+        if (cancelled) return;
+        // Drawing layers (used in polygon mode; harmless otherwise).
+        map.addSource("draw-fill", {
+          type: "geojson",
+          data: { type: "Feature", geometry: { type: "Polygon", coordinates: [[]] }, properties: {} },
+        });
+        map.addLayer({
+          id: "draw-fill",
+          type: "fill",
+          source: "draw-fill",
+          paint: { "fill-color": "#1f6b3a", "fill-opacity": 0.25 },
+        });
+        map.addSource("draw-line", {
+          type: "geojson",
+          data: { type: "Feature", geometry: { type: "LineString", coordinates: [] }, properties: {} },
+        });
+        map.addLayer({
+          id: "draw-line",
+          type: "line",
+          source: "draw-line",
+          paint: { "line-color": "#1f6b3a", "line-width": 3 },
+        });
+
+        // Seed from initial boundary (read-only display or editing existing farm).
+        if (ptsRef.current.length >= 3) {
+          if (mode === "polygon" && !readOnly) rebuildVertexMarkers();
+          refreshShape();
+          // Fit the map to the boundary.
+          const lngs = ptsRef.current.map((p) => p[0]);
+          const lats = ptsRef.current.map((p) => p[1]);
+          map.fitBounds(
+            [
+              [Math.min(...lngs), Math.min(...lats)],
+              [Math.max(...lngs), Math.max(...lats)],
+            ],
+            { padding: 40, duration: 0 },
+          );
+        }
+
+        // Seed initial point marker (point mode display).
+        if (initialPoint) {
+          const el = document.createElement("div");
+          el.style.cssText =
+            "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
+          pointMarkerRef.current = new ml.Marker({
+            element: el,
+            draggable: mode === "point" && !readOnly,
+          })
+            .setLngLat([initialPoint.lng, initialPoint.lat])
+            .addTo(map as never) as unknown as MlMarker;
+        }
+
+        setReady(true);
+      });
+
+      if (!readOnly) {
+        map.on("click", (e: unknown) => {
+          const ev = e as { lngLat: { lng: number; lat: number } };
+          const lngLat: LngLat = [ev.lngLat.lng, ev.lngLat.lat];
+          if (mode === "polygon") {
+            if (closedRef.current) return; // finished — clear to redraw
+            ptsRef.current = [...ptsRef.current, lngLat];
+            const idx = ptsRef.current.length - 1;
+            vertexMarkersRef.current.push(makeVertexMarker(lngLat, idx));
+            refreshShape();
+          } else {
+            // point mode — single marker
+            if (pointMarkerRef.current) pointMarkerRef.current.remove();
+            const el = document.createElement("div");
+            el.style.cssText =
+              "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
+            const m = new ml.Marker({ element: el, draggable: true })
+              .setLngLat([lngLat[0], lngLat[1]])
+              .addTo(map as never) as unknown as MlMarker;
+            m.on("dragend", () => {
+              const { lng, lat } = m.getLngLat();
+              onPointRef.current?.({ lat, lng });
+            });
+            pointMarkerRef.current = m;
+            onPointRef.current?.({ lat: lngLat[1], lng: lngLat[0] });
+          }
+        });
+      }
+
+      cleanup = () => {
+        for (const mk of vertexMarkersRef.current) mk.remove();
+        vertexMarkersRef.current = [];
+        if (pointMarkerRef.current) pointMarkerRef.current.remove();
+        map.remove();
+        mapRef.current = null;
+      };
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+    // Re-init only when the structural inputs change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, readOnly]);
+
+  const showDrawTools = mode === "polygon" && !readOnly;
+
+  return (
+    <div className="space-y-2">
+      <div
+        ref={containerRef}
+        className="w-full overflow-hidden rounded-xl border border-[var(--border)]"
+        style={{ height }}
+      />
+      {showDrawTools && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[var(--muted)]">
+            {closed
+              ? `${t.map.areaLabel}: ${area.toFixed(2)} ${t.common.hectares}`
+              : `${t.map.drawHint} · ${vertexCount} ${t.map.points}`}
+          </span>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={undoVertex}
+            disabled={!ready || (vertexCount === 0 && !closed)}
+            className="btn btn-outline btn-sm disabled:opacity-50"
+          >
+            {t.map.undo}
+          </button>
+          {!closed ? (
+            <button
+              type="button"
+              onClick={finishPolygon}
+              disabled={!ready || vertexCount < 3}
+              className="btn btn-primary btn-sm disabled:opacity-50"
+            >
+              {t.map.finish}
+            </button>
+          ) : (
+            <button type="button" onClick={clearPolygon} className="btn btn-outline btn-sm">
+              {t.map.clear}
+            </button>
+          )}
+        </div>
+      )}
+      {mode === "point" && !readOnly && (
+        <p className="text-xs text-[var(--muted)]">{t.map.pointHint}</p>
+      )}
+    </div>
+  );
+}
+
+export default FarmMap;

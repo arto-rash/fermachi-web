@@ -1,10 +1,10 @@
 import { AppShell } from "@/components/AppShell";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
-export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("owner");
+export default async function SellLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireUser();
   return (
-    <AppShell role="owner" user={user}>
+    <AppShell section="owner" user={user}>
       {children}
     </AppShell>
   );

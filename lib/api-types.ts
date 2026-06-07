@@ -1,21 +1,42 @@
-// Wire types matching the Fermachi backend.
-// Source: http://localhost:8000/docs.openapi + live probes.
+// Wire types matching the Fermachi backend (general provider marketplace).
 
-export type Role = "farmer" | "owner" | "operator" | "admin";
+export type Role = "member" | "operator" | "admin";
+
+export type ListingType = "rental" | "service" | "goods";
+
+export type BookingKind = "booking" | "order";
 
 export type BookingStatus =
   | "pending"
   | "accepted"
   | "declined"
+  | "scheduled"
   | "in_progress"
   | "completed"
   | "cancelled";
 
-export type TractorStatus = "available" | "busy" | "maintenance" | "inactive";
+export type ListingStatus =
+  | "available"
+  | "busy"
+  | "maintenance"
+  | "inactive"
+  | "out_of_stock";
 
-export type BillingUnit = "per_hour" | "per_hectare" | "per_trip";
+export type PriceUnit =
+  | "per_hour"
+  | "per_day"
+  | "per_hectare"
+  | "per_trip"
+  | "per_item"
+  | "per_kg";
 
 export type PaymentMethod = "cash" | "mobile_money" | "card" | "bank_transfer";
+
+/** GeoJSON Polygon geometry: coordinates are [lng, lat] rings (outer ring first). */
+export interface GeoJSONPolygon {
+  type: "Polygon";
+  coordinates: number[][][];
+}
 
 export interface User {
   id: number;
@@ -34,24 +55,16 @@ export interface User {
   created_at: string;
 }
 
-export interface Service {
+export interface Category {
   id: number;
+  parent_id: number | null;
+  type: ListingType;
   name: string;
   slug: string;
-  description: string;
-  billing_unit: BillingUnit;
-  suggested_rate: number;
+  default_price_unit: PriceUnit | null;
   icon: string | null;
+  description: string | null;
   is_active: boolean;
-}
-
-export interface Implement {
-  id: number;
-  name: string;
-  slug: string;
-  category: string;
-  description: string;
-  icon: string | null;
 }
 
 export interface Farm {
@@ -62,68 +75,80 @@ export interface Farm {
   country: string | null;
   latitude: number;
   longitude: number;
-  size_hectares: number;
+  /** Null/absent for point-only farms (no boundary drawn). */
+  size_hectares: number | null;
+  /** GeoJSON Polygon outlining the field, or null if not drawn yet. */
+  boundary: GeoJSONPolygon | null;
   primary_crop: string | null;
   soil_type: string | null;
   notes: string | null;
   created_at: string;
 }
 
-export interface Tractor {
+export interface Listing {
   id: number;
-  name: string;
-  make: string;
-  model: string;
-  year: number | null;
-  horsepower: number | null;
-  registration_number: string | null;
-  status: TractorStatus;
-  rates: {
-    hourly: number | null;
-    daily: number | null;
-    per_hectare: number | null;
-  };
+  type: ListingType;
+  category_id: number | null;
+  category: Category | null;
+  title: string;
+  description: string | null;
+  status: ListingStatus;
+  price: number | null;
+  price_unit: PriceUnit | null;
+  currency: string | null;
+  unit: string | null;
+  quantity_available: number | null;
   location: {
     lat: number | null;
     lng: number | null;
     service_radius_km: number | null;
   };
   distance_km: number | null;
+  attributes: Record<string, unknown>;
   rating_avg: number;
   rating_count: number;
   photo_url: string | null;
-  description: string | null;
-  owner: User;
+  provider: User;
   operator: User | null;
-  implements: Implement[];
-  services: Service[];
 }
 
 export interface Booking {
   id: number;
   reference: string;
+  kind: BookingKind;
   status: BookingStatus;
+  /** True for open requests with no provider yet (claimable). */
+  is_open?: boolean;
+  /** Distance from the query point in km (only on the nearby-requests feed). */
+  distance_km?: number | null;
   currency: string | null;
   estimated_hectares: number | null;
   actual_hectares: number | null;
   estimated_hours: number | null;
   actual_hours: number | null;
+  quantity: number | null;
+  unit_price: number | null;
   quoted_price: number | null;
   final_price: number | null;
+  location: {
+    lat: number | null;
+    lng: number | null;
+    address: string | null;
+  };
   notes: string | null;
   completion_notes: string | null;
   cancellation_reason: string | null;
   requested_at: string;
-  scheduled_for: string;
+  scheduled_for: string | null;
   started_at: string | null;
   completed_at: string | null;
   cancelled_at: string | null;
-  farmer: User;
-  owner: User | null;
+  customer: User;
+  provider: User | null;
   operator: User | null;
   farm: Farm | null;
-  service: Service | null;
-  tractor: Tractor | null;
+  category: Category | null;
+  listing: Listing | null;
 }
 
 export interface Payment {
@@ -147,6 +172,29 @@ export interface Notification {
   data: Record<string, unknown>;
   read_at: string | null;
   created_at: string;
+}
+
+export interface Message {
+  id: number;
+  conversation_id: number;
+  /** Loaded on message endpoints; may be absent on lean payloads. */
+  sender?: User;
+  sender_id: number;
+  body: string;
+  attachment_url: string | null;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: number;
+  /** Set when the conversation is tied to a booking; null for ad-hoc threads. */
+  booking_id: number | null;
+  subject: string | null;
+  last_message_at: string | null;
+  /** Present when participants are eager-loaded (list + show). */
+  participants?: User[];
+  /** Present only on the show endpoint (full thread). */
+  messages?: Message[];
 }
 
 export interface Paginated<T> {
@@ -178,16 +226,30 @@ export interface AuthResponse {
 }
 
 export interface AdminStats {
-  total_users?: number;
-  total_farmers?: number;
-  total_owners?: number;
-  total_operators?: number;
-  total_tractors?: number;
-  total_bookings?: number;
-  active_bookings?: number;
-  completed_bookings?: number;
-  total_revenue?: number;
-  bookings_by_status?: Record<string, number>;
-  // Backend shape unknown — accept anything else.
+  users?: {
+    total?: number;
+    members?: number;
+    operators?: number;
+    providers?: number;
+    suspended?: number;
+  };
+  listings?: {
+    total?: number;
+    available?: number;
+    by_type?: Record<string, number>;
+  };
+  bookings?: {
+    total?: number;
+    pending?: number;
+    in_progress?: number;
+    completed?: number;
+    cancelled?: number;
+    by_kind?: Record<string, number>;
+  };
+  payments?: {
+    completed_total?: number;
+    pending_total?: number;
+  };
+  // Backend shape may evolve — accept anything else.
   [key: string]: unknown;
 }

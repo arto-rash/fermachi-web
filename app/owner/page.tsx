@@ -2,8 +2,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge, Avatar } from "@/components/ui";
 import { Donut } from "@/components/Chart";
-import { listBookings, listOwnerTractors, pickArray } from "@/lib/services";
-import { requireRole } from "@/lib/session";
+import { listBookings, listProviderListings, pickArray } from "@/lib/services";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { tService } from "@/lib/i18n";
@@ -11,14 +11,14 @@ import { tService } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 export default async function OwnerDashboard() {
-  await requireRole("owner");
-  const [t, locale, tractorsRes, bookingsRes] = await Promise.all([
+  await requireUser();
+  const [t, locale, listingsRes, bookingsRes] = await Promise.all([
     getT(),
     getLocale(),
-    listOwnerTractors(),
+    listProviderListings(),
     listBookings(),
   ]);
-  const tractors = pickArray(tractorsRes);
+  const listings = pickArray(listingsRes);
   const bookings = pickArray(bookingsRes);
 
   const incoming = bookings.filter((b) => b.status === "pending");
@@ -32,17 +32,17 @@ export default async function OwnerDashboard() {
   const currency = bookings.find((b) => b.currency)?.currency;
 
   const statusCounts = {
-    available: tractors.filter((tr) => tr.status === "available").length,
-    busy: tractors.filter((tr) => tr.status === "busy").length,
-    maintenance: tractors.filter((tr) => tr.status === "maintenance").length,
-    inactive: tractors.filter((tr) => tr.status === "inactive").length,
+    available: listings.filter((l) => l.status === "available").length,
+    busy: listings.filter((l) => l.status === "busy").length,
+    maintenance: listings.filter((l) => l.status === "maintenance").length,
+    inactive: listings.filter((l) => l.status === "inactive").length,
   };
 
   return (
     <div>
       <PageHeader
         title={t.owner.dashboard.title}
-        subtitle={`${tractors.length} ${t.common.tractors.toLowerCase()} · ${bookings.length} ${t.nav.bookings.toLowerCase()}`}
+        subtitle={`${listings.length} ${t.common.listings.toLowerCase()} · ${bookings.length} ${t.nav.bookings.toLowerCase()}`}
         actions={
           <Link href="/owner/fleet" className="btn btn-primary">
             {t.owner.dashboard.manage}
@@ -89,10 +89,10 @@ export default async function OwnerDashboard() {
             {incoming.map((b) => (
               <Link key={b.id} href={`/owner/bookings`} className="block p-4">
                 <div className="flex items-center gap-4">
-                  <Avatar name={b.farmer.name} color="#1f6b3a" />
+                  <Avatar name={b.customer.name} color="#1f6b3a" />
                   <div className="flex-1 min-w-0">
                     <div className="font-medium">
-                      {b.farmer.name} · {tService(t, b.service?.slug, b.service?.name)}
+                      {b.customer.name} · {tService(t, b.category?.slug, b.category?.name)}
                     </div>
                     <div className="text-xs text-[var(--muted)]">
                       {b.farm?.name ?? "—"}
@@ -123,7 +123,7 @@ export default async function OwnerDashboard() {
         <Card>
           <CardHeader title={t.owner.dashboard.fleetStatus} />
           <div className="p-5">
-            {tractors.length === 0 ? (
+            {listings.length === 0 ? (
               <div className="text-sm text-[var(--muted)] text-center py-8">
                 {t.owner.dashboard.noTractors}{" "}
                 <Link href="/owner/fleet" className="text-[var(--primary)] font-medium">
@@ -155,10 +155,10 @@ export default async function OwnerDashboard() {
               <div key={b.id} className="p-4 grid sm:grid-cols-[1fr_auto_auto] gap-4 items-center">
                 <div>
                   <div className="font-medium">
-                    {b.tractor ? `${b.tractor.make} ${b.tractor.model}` : t.owner.dashboard.unassigned}
+                    {b.listing?.title ?? t.owner.dashboard.unassigned}
                   </div>
                   <div className="text-xs text-[var(--muted)]">
-                    {b.farmer.name} · {tService(t, b.service?.slug, b.service?.name)} ·{" "}
+                    {b.customer.name} · {tService(t, b.category?.slug, b.category?.name)} ·{" "}
                     {b.estimated_hectares ?? b.actual_hectares ?? "—"} {t.common.hectares}
                   </div>
                 </div>

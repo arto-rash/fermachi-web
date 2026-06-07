@@ -4,6 +4,15 @@ import { useActionState, useState } from "react";
 import { loginAction, registerAction, type AuthState } from "./actions";
 import { useT } from "@/components/LocaleProvider";
 
+// Seeded demo accounts (all password `password`) for one-tap testing.
+const DEMO_ACCOUNTS = [
+  { email: "demo@fermachi.test", labelKey: "demoBoth" },
+  { email: "owner@fermachi.test", labelKey: "demoSeller" },
+  { email: "farmer@fermachi.test", labelKey: "demoBuyer" },
+  { email: "operator@fermachi.test", labelKey: "demoOperator" },
+  { email: "admin@fermachi.test", labelKey: "demoAdmin" },
+] as const;
+
 export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "register" }) {
   const t = useT();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
@@ -67,6 +76,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       )}
 
       {mode === "login" ? (
+        <>
         <form action={loginRun} className="space-y-3">
           <label className="block">
             <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
@@ -97,15 +107,36 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             {pending ? t.login.signingIn : t.login.signIn}
           </button>
         </form>
+        <div className="mt-5">
+          <div className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium mb-2">
+            {t.login.demoTitle}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DEMO_ACCOUNTS.map((d) => (
+              <form key={d.email} action={loginRun}>
+                <input type="hidden" name="email" value={d.email} />
+                <input type="hidden" name="password" value="password" />
+                <button
+                  type="submit"
+                  disabled={pending}
+                  title={d.email}
+                  className="btn btn-outline btn-sm disabled:opacity-60"
+                >
+                  {t.login[d.labelKey]}
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+        </>
       ) : (
         <form action={regRun} className="space-y-3">
           <label className="block">
             <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
               {t.login.iAmA}
             </span>
-            <select name="role" defaultValue="farmer" className="input mt-1.5">
-              <option value="farmer">{t.login.roleFarmer}</option>
-              <option value="owner">{t.login.roleOwner}</option>
+            <select name="role" defaultValue="member" className="input mt-1.5">
+              <option value="member">{t.login.roleFarmer}</option>
               <option value="operator">{t.login.roleOperator}</option>
             </select>
           </label>

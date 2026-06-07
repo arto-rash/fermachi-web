@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Field, StatusBadge, Avatar } from "@/components/ui";
 import { MapView } from "@/components/MapView";
+import { FarmMap } from "@/components/FarmMap";
+import { BookingChatLink } from "@/components/BookingChatLink";
 import { getBooking } from "@/lib/services";
 import { ApiError } from "@/lib/api";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tBillingUnit, tService } from "@/lib/i18n";
@@ -18,7 +20,7 @@ export default async function BookingDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireRole("farmer");
+  await requireUser();
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const { id } = await params;
   const bookingId = Number(id);
@@ -60,7 +62,7 @@ export default async function BookingDetail({
         </Link>
       </div>
       <PageHeader
-        title={`${tService(t, booking.service?.slug, booking.service?.name)} · ${farmName}`}
+        title={`${booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name)} · ${farmName}`}
         subtitle={`${booking.reference} · ${t.farmer.bookingDetail.createdAt} ${fmtDateTime(booking.requested_at, locale)}`}
         actions={<StatusBadge status={booking.status} />}
       />
@@ -133,17 +135,37 @@ export default async function BookingDetail({
             <Card>
               <CardHeader
                 title={booking.farm.name}
-                subtitle={`${booking.farm.size_hectares} ${t.common.hectares} · ${booking.farm.primary_crop ?? "—"}`}
+                subtitle={`${
+                  booking.farm.size_hectares != null
+                    ? `${booking.farm.size_hectares} ${t.common.hectares} · `
+                    : ""
+                }${booking.farm.primary_crop ?? "—"}`}
               />
               <div className="p-3">
-                <MapView
+                <FarmMap
+                  readOnly
                   height={220}
-                  markers={[{ x: 50, y: 50, label: booking.farm.name, tone: "primary" }]}
-                  caption={
-                    booking.farm.latitude && booking.farm.longitude
-                      ? `lat ${booking.farm.latitude}, lng ${booking.farm.longitude}`
-                      : t.common.fieldCoords
+                  initialBoundary={booking.farm.boundary}
+                  initialPoint={
+                    booking.farm.boundary
+                      ? null
+                      : { lat: booking.farm.latitude, lng: booking.farm.longitude }
                   }
+                  center={{ lat: booking.farm.latitude, lng: booking.farm.longitude }}
+                />
+              </div>
+            </Card>
+          )}
+
+          {!booking.farm && booking.location?.lat != null && booking.location?.lng != null && (
+            <Card>
+              <CardHeader title={t.request.locationTitle} subtitle={booking.location.address ?? undefined} />
+              <div className="p-3">
+                <FarmMap
+                  readOnly
+                  height={220}
+                  initialPoint={{ lat: booking.location.lat, lng: booking.location.lng }}
+                  center={{ lat: booking.location.lat, lng: booking.location.lng }}
                 />
               </div>
             </Card>
@@ -158,11 +180,11 @@ export default async function BookingDetail({
               <Field label={t.common.status} value={<StatusBadge status={booking.status} />} />
               <Field
                 label={t.common.service}
-                value={tService(t, booking.service?.slug, booking.service?.name)}
+                value={tService(t, booking.category?.slug, booking.category?.name)}
               />
               <Field
                 label={t.farmer.bookingDetail.billing}
-                value={tBillingUnit(t, booking.service?.billing_unit)}
+                value={tBillingUnit(t, booking.listing?.price_unit ?? booking.category?.default_price_unit)}
               />
               <Field
                 label={t.common.scheduled}
@@ -196,18 +218,16 @@ export default async function BookingDetail({
           <Card>
             <CardHeader title={t.farmer.bookingDetail.tractorOperator} />
             <div className="p-5 space-y-4">
-              {booking.tractor ? (
+              {booking.listing ? (
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-lg bg-[var(--primary)]" />
                   <div>
-                    <div className="font-semibold">
-                      {booking.tractor.make} {booking.tractor.model}
-                    </div>
+                    <div className="font-semibold">{booking.listing.title}</div>
                     <div className="text-xs text-[var(--muted)]">
-                      {booking.tractor.horsepower
-                        ? `${booking.tractor.horsepower} HP · `
+                      {booking.listing.attributes?.horsepower
+                        ? `${booking.listing.attributes.horsepower as number} HP · `
                         : ""}
-                      {booking.tractor.year ?? ""}
+                      {booking.provider?.name ?? ""}
                     </div>
                   </div>
                 </div>
@@ -234,6 +254,8 @@ export default async function BookingDetail({
               )}
             </div>
           </Card>
+
+          <BookingChatLink bookingId={booking.id} className="btn btn-outline btn-block" />
 
           <BookingActions
             bookingId={booking.id}

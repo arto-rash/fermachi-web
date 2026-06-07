@@ -22,7 +22,11 @@ export default async function OperatorToday() {
   const active = all.find((b) => b.status === "in_progress");
   const next = all
     .filter((b) => b.status === "accepted")
-    .sort((a, b) => +new Date(a.scheduled_for) - +new Date(b.scheduled_for))[0];
+    .sort(
+      (a, b) =>
+        (a.scheduled_for ? +new Date(a.scheduled_for) : 0) -
+        (b.scheduled_for ? +new Date(b.scheduled_for) : 0),
+    )[0];
 
   const completed = all.filter((b) => b.status === "completed");
   const today = new Date().toISOString().slice(0, 10);
@@ -76,7 +80,7 @@ export default async function OperatorToday() {
           {active ? (
             <Card>
               <CardHeader
-                title={`${tService(t, active.service?.slug, active.service?.name)} · ${active.farm?.name ?? "—"}`}
+                title={`${active.listing?.title ?? tService(t, active.category?.slug, active.category?.name)} · ${active.farm?.name ?? "—"}`}
                 subtitle={active.reference}
                 action={<StatusBadge status={active.status} />}
               />
@@ -113,9 +117,7 @@ export default async function OperatorToday() {
                 />
                 <Field
                   label={t.operator.today.tractor}
-                  value={
-                    active.tractor ? `${active.tractor.make} ${active.tractor.model}` : "—"
-                  }
+                  value={active.listing?.title ?? "—"}
                 />
               </div>
               {active.estimated_hectares && active.actual_hectares && (
@@ -155,7 +157,7 @@ export default async function OperatorToday() {
               <div className="p-5 grid sm:grid-cols-2 gap-4">
                 <Field
                   label={t.operator.today.service}
-                  value={tService(t, next.service?.slug, next.service?.name)}
+                  value={tService(t, next.category?.slug, next.category?.name)}
                 />
                 <Field
                   label={t.operator.today.hectares}
@@ -164,7 +166,7 @@ export default async function OperatorToday() {
                 <Field label={t.operator.today.farm} value={next.farm?.name ?? "—"} />
                 <Field
                   label={t.operator.today.tractor}
-                  value={next.tractor ? `${next.tractor.make} ${next.tractor.model}` : "—"}
+                  value={next.listing?.title ?? "—"}
                 />
               </div>
               <div className="px-5 pb-5">
@@ -177,15 +179,15 @@ export default async function OperatorToday() {
         </div>
 
         <div className="space-y-4">
-          {active?.farmer && (
+          {active?.customer && (
             <Card>
               <CardHeader title={t.common.customer} />
               <div className="p-5">
                 <div className="flex items-center gap-3">
-                  <Avatar name={active.farmer.name} color="#1f6b3a" />
+                  <Avatar name={active.customer.name} color="#1f6b3a" />
                   <div>
-                    <div className="font-medium">{active.farmer.name}</div>
-                    <div className="text-xs text-[var(--muted)]">{active.farmer.phone ?? "—"}</div>
+                    <div className="font-medium">{active.customer.name}</div>
+                    <div className="text-xs text-[var(--muted)]">{active.customer.phone ?? "—"}</div>
                   </div>
                 </div>
                 {active.notes && (

@@ -1,26 +1,41 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, StatusBadge, Avatar } from "@/components/ui";
-import { listBookings, listOwnerTractors, pickArray } from "@/lib/services";
-import { requireRole } from "@/lib/session";
+import { listBookings, listConversations, listProviderListings, pickArray } from "@/lib/services";
+import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import { BookingRowActions } from "./BookingRowActions";
+import type { User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function OwnerBookings() {
-  await requireRole("owner");
-  const [t, locale, bookingsRes, tractorsRes] = await Promise.all([
+  await requireUser();
+  const [t, locale, bookingsRes, listingsRes, conversationsRes] = await Promise.all([
     getT(),
     getLocale(),
     listBookings(),
-    listOwnerTractors(),
+    listProviderListings(),
+    listConversations().catch(() => ({ data: [] })),
   ]);
+  // Resolve each booking's chat thread (created server-side on accept/claim).
+  const convoByBooking = new Map<number, number>();
+  for (const c of pickArray(conversationsRes)) {
+    if (c.booking_id != null) convoByBooking.set(c.booking_id, c.id);
+  }
   const bookings = pickArray(bookingsRes).sort(
-    (a, b) => +new Date(b.scheduled_for) - +new Date(a.scheduled_for),
+    (a, b) =>
+      (b.scheduled_for ? +new Date(b.scheduled_for) : 0) -
+      (a.scheduled_for ? +new Date(a.scheduled_for) : 0),
   );
-  const ownedTractors = pickArray(tractorsRes);
+  // Operators the provider can assign — derived from their listings.
+  const operatorMap = new Map<number, User>();
+  for (const l of pickArray(listingsRes)) {
+    if (l.operator) operatorMap.set(l.operator.id, l.operator);
+  }
+  const operators = Array.from(operatorMap.values());
 
   const groups = {
     [t.owner.bookings.groupNeedsAction]: bookings.filter((b) => b.status === "pending"),
@@ -60,16 +75,16 @@ export default async function OwnerBookings() {
                     <tr key={b.id} className="hover:bg-[#f6f8f3]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <Avatar name={b.farmer.name} color="#1f6b3a" size={28} />
+                          <Avatar name={b.customer.name} color="#1f6b3a" size={28} />
                           <div>
-                            <div className="font-medium">{b.farmer.name}</div>
-                            <div className="text-xs text-[var(--muted)]">{b.farmer.phone ?? "—"}</div>
+                            <div className="font-medium">{b.customer.name}</div>
+                            <div className="text-xs text-[var(--muted)]">{b.customer.phone ?? "—"}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium">
-                          {tService(t, b.service?.slug, b.service?.name)}
+                          {tService(t, b.category?.slug, b.category?.name)}
                         </div>
                         <div className="text-xs text-[var(--muted)]">
                           {b.farm?.name ?? "—"}
@@ -79,9 +94,7 @@ export default async function OwnerBookings() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium">
-                          {b.tractor ? `${b.tractor.make} ${b.tractor.model}` : "—"}
-                        </div>
+                        <div className="font-medium">{b.listing?.title ?? "—"}</div>
                         <div className="text-xs text-[var(--muted)]">
                           {b.operator?.name ?? "—"}
                         </div>
@@ -94,7 +107,19 @@ export default async function OwnerBookings() {
                         {fmtMoney(b.quoted_price ?? 0, b.currency, locale)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <BookingRowActions booking={b} tractors={ownedTractors} />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={
+                              convoByBooking.has(b.id)
+                                ? `/messages/${convoByBooking.get(b.id)}`
+                                : "/messages"
+                            }
+                            className="btn btn-ghost btn-sm"
+                          >
+                            {t.common.message}
+                          </Link>
+                          <BookingRowActions booking={b} operators={operators} />
+                        </div>
                       </td>
                     </tr>
                   ))}

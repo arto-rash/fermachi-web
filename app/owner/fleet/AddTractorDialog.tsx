@@ -1,24 +1,35 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { addTractorAction } from "./actions";
-import { tService } from "@/lib/i18n";
-import type { Implement, Service } from "@/lib/api-types";
+import { tListingType } from "@/lib/i18n";
+import type { Category, PriceUnit } from "@/lib/api-types";
 
-export function AddTractorDialog({
-  services,
-  implementsList,
-}: {
-  services: Service[];
-  implementsList: Implement[];
-}) {
+const PRICE_UNITS: PriceUnit[] = [
+  "per_hour",
+  "per_day",
+  "per_hectare",
+  "per_trip",
+  "per_item",
+  "per_kg",
+];
+
+export function AddListingDialog({ categories }: { categories: Category[] }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
+
+  const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 0);
+  const category = useMemo(
+    () => categories.find((c) => c.id === categoryId) ?? null,
+    [categories, categoryId],
+  );
+  const type = category?.type ?? "rental";
+  const isGoods = type === "goods";
 
   function onSubmit(formData: FormData) {
     start(async () => {
@@ -46,16 +57,62 @@ export function AddTractorDialog({
               </button>
             </div>
             <form action={onSubmit} className="p-5 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <Input name="make" label={t.owner.fleet.makeLabel} required placeholder="John Deere" />
-                <Input name="model" label={t.owner.fleet.modelLabel} required placeholder="5050D" />
+              {/* Hidden type, derived from the selected category. */}
+              <input type="hidden" name="type" value={type} />
+
+              <div>
+                <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                  {t.owner.fleet.categoryLabel}
+                </label>
+                <select
+                  name="category_id"
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(Number(e.target.value))}
+                  className="input mt-1.5"
+                  required
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {tListingType(t, c.type)}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <Input name="name" label={t.owner.fleet.nameLabel} placeholder={t.owner.fleet.namePh} />
-              <div className="grid grid-cols-3 gap-3">
-                <Input name="year" label={t.owner.fleet.yearLabel} type="number" min={1950} max={2100} />
-                <Input name="horsepower" label={t.owner.fleet.hpLabel} type="number" min={10} max={800} />
-                <Input name="registration_number" label={t.owner.fleet.regLabel} maxLength={32} />
+
+              <Input
+                name="title"
+                label={t.owner.fleet.titleLabel}
+                required
+                placeholder={t.owner.fleet.titlePh}
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  name="price"
+                  label={t.owner.fleet.priceLabel}
+                  type="number"
+                  step="0.01"
+                  min={0}
+                />
+                <div>
+                  <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                    {t.owner.fleet.priceUnitLabel}
+                  </label>
+                  <select
+                    name="price_unit"
+                    defaultValue={category?.default_price_unit ?? "per_hour"}
+                    key={category?.id ?? "none"}
+                    className="input mt-1.5"
+                  >
+                    {PRICE_UNITS.map((u) => (
+                      <option key={u} value={u}>
+                        {u.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
               <div>
                 <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                   {t.owner.fleet.statusLabel}
@@ -67,58 +124,53 @@ export function AddTractorDialog({
                   <option value="inactive">{t.status.inactive}</option>
                 </select>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Input name="hourly_rate" label={t.owner.fleet.hourlyRate} type="number" step="0.01" min={0} />
-                <Input name="daily_rate" label={t.owner.fleet.dailyRate} type="number" step="0.01" min={0} />
-                <Input name="per_hectare_rate" label={t.owner.fleet.perHaRate} type="number" step="0.01" min={0} />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Input name="current_lat" label={t.owner.fleet.latLabel} type="number" step="0.000001" />
-                <Input name="current_lng" label={t.owner.fleet.lngLabel} type="number" step="0.000001" />
-                <Input
-                  name="service_radius_km"
-                  label={t.owner.fleet.radiusLabel}
-                  type="number"
-                  min={1}
-                  max={500}
-                />
-              </div>
-              <div>
-                <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                  {t.owner.fleet.servicesOffered}
-                </label>
-                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {services.map((s) => (
-                    <label key={s.id} className="flex items-center gap-2 p-2 border rounded-md text-sm">
-                      <input
-                        type="checkbox"
-                        name="services"
-                        value={s.id}
-                        className="accent-[var(--primary)]"
-                      />
-                      {tService(t, s.slug, s.name)}
-                    </label>
-                  ))}
+
+              {isGoods ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    name="quantity_available"
+                    label={t.owner.fleet.quantityLabel}
+                    type="number"
+                    step="1"
+                    min={0}
+                  />
+                  <Input name="unit" label={t.owner.fleet.unitLabel} maxLength={32} />
                 </div>
-              </div>
-              <div>
-                <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                  {t.owner.fleet.implements}
-                </label>
-                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {implementsList.map((i) => (
-                    <label key={i.id} className="flex items-center gap-2 p-2 border rounded-md text-sm">
-                      <input
-                        type="checkbox"
-                        name="implements"
-                        value={i.id}
-                        className="accent-[var(--primary)]"
-                      />
-                      {i.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <Input
+                      name="current_lat"
+                      label={t.owner.fleet.latLabel}
+                      type="number"
+                      step="0.000001"
+                    />
+                    <Input
+                      name="current_lng"
+                      label={t.owner.fleet.lngLabel}
+                      type="number"
+                      step="0.000001"
+                    />
+                    <Input
+                      name="service_radius_km"
+                      label={t.owner.fleet.radiusLabel}
+                      type="number"
+                      min={1}
+                      max={500}
+                    />
+                  </div>
+                  {type === "rental" && (
+                    <Input
+                      name="horsepower"
+                      label={t.owner.fleet.hpLabel}
+                      type="number"
+                      min={10}
+                      max={800}
+                    />
+                  )}
+                </>
+              )}
+
               <label className="block">
                 <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                   {t.owner.fleet.descLabel}
