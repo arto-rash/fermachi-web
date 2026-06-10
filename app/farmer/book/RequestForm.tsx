@@ -4,7 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
-import { useT } from "@/components/LocaleProvider";
+import { DateTimePicker } from "@/components/DateTimePicker";
+import { useLocale, useT } from "@/components/LocaleProvider";
+import { fmtDateTime } from "@/lib/format";
 import { tListingType, tService } from "@/lib/i18n";
 import { submitOpenRequest } from "./actions";
 import type { Category, Farm } from "@/lib/api-types";
@@ -16,10 +18,16 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
   ),
 });
 
-const TODAY_PLUS_2 = () => {
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Format a Date as a `datetime-local` input value (local time, no tz suffix). */
+const toLocalInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** Default schedule: two days out at 08:00 local, adjustable by the user. */
+const DEFAULT_WHEN = () => {
   const d = new Date();
   d.setDate(d.getDate() + 2);
-  return d.toISOString().slice(0, 10);
+  d.setHours(8, 0, 0, 0);
+  return toLocalInput(d);
 };
 
 export function RequestForm({
@@ -30,12 +38,13 @@ export function RequestForm({
   categories: Category[];
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const router = useRouter();
   const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 0);
   const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");
   const [farmId, setFarmId] = useState<number>(farms[0]?.id ?? 0);
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
-  const [date, setDate] = useState(TODAY_PLUS_2());
+  const [when, setWhen] = useState(DEFAULT_WHEN());
   const [quantity, setQuantity] = useState<number>(1);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +85,7 @@ export function RequestForm({
         location_lat: loc.lat,
         location_lng: loc.lng,
         location_address: loc.address,
-        scheduled_for: isGoods ? null : date,
+        scheduled_for: isGoods ? null : new Date(when).toISOString(),
         quantity: isGoods ? quantity : null,
         notes: notes || null,
       });
@@ -208,13 +217,7 @@ export function RequestForm({
                 <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                   {t.request.date}
                 </label>
-                <input
-                  type="date"
-                  className="input mt-1.5"
-                  min={new Date().toISOString().slice(0, 10)}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+                <DateTimePicker value={when} onChange={setWhen} />
               </div>
             )}
             <div className="sm:col-span-2">
@@ -256,7 +259,9 @@ export function RequestForm({
             ) : (
               <div className="flex justify-between">
                 <span className="text-[var(--muted)]">{t.request.date}</span>
-                <span className="font-medium">{date}</span>
+                <span className="font-medium">
+                  {when ? fmtDateTime(new Date(when).toISOString(), locale) : "—"}
+                </span>
               </div>
             )}
             {error && (

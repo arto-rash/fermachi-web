@@ -4,8 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { ListingCard } from "@/components/ListingCard";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { tListingType, tService } from "@/lib/i18n";
 import { submitBooking } from "./actions";
@@ -19,10 +20,16 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
   ),
 });
 
-const TODAY_PLUS_2 = () => {
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Format a Date as a `datetime-local` input value (local time, no tz suffix). */
+const toLocalInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** Default schedule: two days out at 08:00 local, adjustable by the user. */
+const DEFAULT_WHEN = () => {
   const d = new Date();
   d.setDate(d.getDate() + 2);
-  return d.toISOString().slice(0, 10);
+  d.setHours(8, 0, 0, 0);
+  return toLocalInput(d);
 };
 
 export function BookForm({
@@ -44,7 +51,7 @@ export function BookForm({
   // Location: pick one of your farms, or drop a pin on the map.
   const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
-  const [date, setDate] = useState(TODAY_PLUS_2());
+  const [when, setWhen] = useState(DEFAULT_WHEN());
   const [hectares, setHectares] = useState<number>(farms[0]?.size_hectares ?? 1);
   const [hours, setHours] = useState<number>(4);
   const [quantity, setQuantity] = useState<number>(1);
@@ -145,7 +152,7 @@ export function BookForm({
           : {
               listing_id: listing.id,
               farm_id: loc.farm_id,
-              scheduled_for: date,
+              scheduled_for: new Date(when).toISOString(),
               ...(amountKind === "hectares" ? { estimated_hectares: hectares } : {}),
               ...(amountKind === "hours" ? { estimated_hours: hours } : {}),
               ...(amountKind === "quantity" ? { quantity } : {}),
@@ -285,13 +292,7 @@ export function BookForm({
                   <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                     {t.farmer.book.preferredDate}
                   </label>
-                  <input
-                    type="date"
-                    className="input mt-1.5"
-                    min={new Date().toISOString().slice(0, 10)}
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                  />
+                  <DateTimePicker value={when} onChange={setWhen} />
                 </div>
                 {amountKind === "hectares" && (
                   <div>
@@ -480,7 +481,9 @@ export function BookForm({
                 )}
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">{t.farmer.book.preferredDate}</span>
-                  <span className="font-medium">{date}</span>
+                  <span className="font-medium">
+                    {when ? fmtDateTime(new Date(when).toISOString(), locale) : "—"}
+                  </span>
                 </div>
               </>
             )}
