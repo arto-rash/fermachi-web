@@ -157,9 +157,18 @@ export async function declineBooking(id: number) {
 export async function startBooking(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/start`, { method: "PATCH" });
 }
+/** Propose (or counter-propose) a price; voids any prior agreement. */
+export async function proposeBookingPrice(id: number, price: number) {
+  return apiFetch<Envelope<Booking>>(`/bookings/${id}/propose-price`, { method: "PATCH", body: { price } });
+}
+/** Agree to the counterparty's current proposal — locks the deal. */
+export async function agreeBookingPrice(id: number) {
+  return apiFetch<Envelope<Booking>>(`/bookings/${id}/agree-price`, { method: "PATCH" });
+}
+/** The bill is the pre-agreed price — completion only records actuals. */
 export async function completeBooking(
   id: number,
-  body: { final_price: number; actual_hectares?: number | null; actual_hours?: number | null; quantity?: number | null; completion_notes?: string | null },
+  body: { actual_hectares?: number | null; actual_hours?: number | null; quantity?: number | null; completion_notes?: string | null } = {},
 ) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/complete`, { method: "PATCH", body });
 }

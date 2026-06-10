@@ -55,14 +55,16 @@ export default async function ConversationThread({
   const others = (conversation.participants ?? []).filter((p) => p.id !== user.id);
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="text-sm text-[var(--muted)] mb-2">
+    // Fill the dynamic viewport (dvh tracks the mobile keyboard/URL-bar) so the
+    // composer is always on screen instead of being pushed below the fold.
+    <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-6.5rem)] min-h-[24rem]">
+      <div className="text-sm text-[var(--muted)] mb-2 shrink-0">
         <Link href="/messages" className="hover:text-[var(--foreground)]">
           ← {t.messages.back}
         </Link>
       </div>
 
-      <Card className="flex flex-col">
+      <Card className="flex flex-col flex-1 min-h-0">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={others[0]?.name ?? title} color="#1f6b3a" size={40} />
@@ -83,7 +85,7 @@ export default async function ConversationThread({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-3 min-h-[40vh] max-h-[62vh] bg-[#fafbf8]">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-[#fafbf8]">
           {ordered.length === 0 ? (
             <div className="text-center text-sm text-[var(--muted)] py-12">
               {t.messages.emptyThread}

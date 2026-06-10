@@ -5,13 +5,15 @@ import { Card, CardHeader, Field, StatusBadge, Avatar } from "@/components/ui";
 import { MapView } from "@/components/MapView";
 import { FarmMap } from "@/components/FarmMap";
 import { BookingChatLink } from "@/components/BookingChatLink";
-import { getBooking } from "@/lib/services";
+import { getBooking, listProviderListings, pickArray } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tBillingUnit, tService } from "@/lib/i18n";
 import { BookingActions } from "./BookingActions";
+import { BookingRowActions } from "@/app/owner/bookings/BookingRowActions";
+import type { User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export default async function BookingDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireUser();
+  const user = await requireUser();
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const { id } = await params;
   const bookingId = Number(id);
@@ -34,6 +36,21 @@ export default async function BookingDetail({
 
   const isLive = booking.status === "in_progress";
   const farmName = booking.farm?.name ?? "—";
+
+  // One detail page for both sides (like mobile): the customer pays/cancels,
+  // the provider accepts/negotiates/starts/completes.
+  const isCustomer = booking.customer?.id === user.id;
+  const isProvider = booking.provider?.id === user.id;
+
+  let operators: User[] = [];
+  if (isProvider) {
+    const listingsRes = await listProviderListings().catch(() => ({ data: [] }));
+    const map = new Map<number, User>();
+    for (const l of pickArray(listingsRes)) {
+      if (l.operator) map.set(l.operator.id, l.operator);
+    }
+    operators = Array.from(map.values());
+  }
 
   const timeline = [
     { label: t.farmer.bookingDetail.requested, at: booking.requested_at, done: true },
@@ -205,6 +222,14 @@ export default async function BookingDetail({
                 value={fmtMoney(booking.quoted_price ?? 0, booking.currency, locale)}
               />
               <Field
+                label={t.farmer.bookingDetail.agreedPrice}
+                value={
+                  booking.agreed_price != null
+                    ? fmtMoney(booking.agreed_price, booking.currency, locale)
+                    : "—"
+                }
+              />
+              <Field
                 label={t.farmer.bookingDetail.final}
                 value={
                   booking.final_price
@@ -257,11 +282,28 @@ export default async function BookingDetail({
 
           <BookingChatLink bookingId={booking.id} className="btn btn-outline btn-block" />
 
-          <BookingActions
-            bookingId={booking.id}
-            status={booking.status}
-            currency={booking.currency}
-          />
+          {isProvider && !isCustomer && (
+            <Card>
+              <CardHeader title={t.owner.bookings.title} />
+              <div className="p-5">
+                <BookingRowActions booking={booking} operators={operators} />
+              </div>
+            </Card>
+          )}
+
+          {isCustomer && (
+            <BookingActions
+              bookingId={booking.id}
+              status={booking.status}
+              currency={booking.currency}
+              quotedPrice={booking.quoted_price}
+              agreedPrice={booking.agreed_price}
+              hasProposal={booking.price_proposed_by != null && booking.quoted_price != null}
+              proposedByMe={booking.price_proposed_by != null && booking.price_proposed_by === user.id}
+              cancellableUntil={booking.cancellable_until}
+              suggestedAmount={booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
+            />
+          )}
         </div>
       </div>
     </div>

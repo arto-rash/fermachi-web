@@ -39,6 +39,8 @@ export function Composer({ conversationId }: { conversationId: number }) {
         }}
         className="flex items-end gap-2"
       >
+        {/* text-base on small screens: below 16px iOS Safari auto-zooms on
+            focus, which is what shoves the input under the keyboard. */}
         <textarea
           ref={inputRef}
           value={draft}
@@ -51,7 +53,7 @@ export function Composer({ conversationId }: { conversationId: number }) {
           }}
           rows={1}
           placeholder={t.messages.composerPlaceholder}
-          className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-32"
+          className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-32"
         />
         <button
           type="submit"

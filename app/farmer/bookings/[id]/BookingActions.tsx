@@ -3,25 +3,46 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { cancelBookingAction, payBookingAction } from "./actions";
+import {
+  agreePriceAction,
+  cancelBookingAction,
+  payBookingAction,
+  proposePriceAction,
+} from "./actions";
 import type { BookingStatus } from "@/lib/api-types";
 
 export function BookingActions({
   bookingId,
   status,
   currency,
+  quotedPrice,
+  agreedPrice,
+  hasProposal,
+  proposedByMe,
+  cancellableUntil,
+  suggestedAmount,
 }: {
   bookingId: number;
   status: BookingStatus;
   currency: string | null;
+  quotedPrice: number | null;
+  agreedPrice: number | null;
+  /** Someone has made a price proposal that is not agreed yet. */
+  hasProposal: boolean;
+  /** The current proposal was made by the viewer (the customer). */
+  proposedByMe: boolean;
+  cancellableUntil: string | null;
+  suggestedAmount: number | null;
 }) {
   const router = useRouter();
   const t = useT();
   const { locale } = useLocale();
   const [pending, startTransition] = useTransition();
-  const [amount, setAmount] = useState<string>("");
+  const [amount, setAmount] = useState<string>(suggestedAmount != null ? String(suggestedAmount) : "");
+  const [counter, setCounter] = useState<string>(quotedPrice != null ? String(quotedPrice) : "");
+  const [counterOpen, setCounterOpen] = useState(false);
   const [method, setMethod] = useState<"cash" | "mobile_money" | "card" | "bank_transfer">(
     "mobile_money",
   );
@@ -35,6 +56,32 @@ export function BookingActions({
       const r = await cancelBookingAction(bookingId);
       if (!r.ok) setError(r.message);
       else router.refresh();
+    });
+  }
+
+  function onAgree() {
+    startTransition(async () => {
+      setError(null);
+      const r = await agreePriceAction(bookingId);
+      if (!r.ok) setError(r.message);
+      else router.refresh();
+    });
+  }
+
+  function onPropose() {
+    const value = parseFloat(counter);
+    if (!value || value <= 0) {
+      setError(t.farmer.bookingDetail.enterValidAmount);
+      return;
+    }
+    startTransition(async () => {
+      setError(null);
+      const r = await proposePriceAction(bookingId, value);
+      if (!r.ok) setError(r.message);
+      else {
+        setCounterOpen(false);
+        router.refresh();
+      }
     });
   }
 
@@ -61,11 +108,94 @@ export function BookingActions({
     });
   }
 
-  const canCancel = ["pending", "accepted"].includes(status);
+  // Pending requests can always be withdrawn; accepted jobs only up to the
+  // 6-hours-before-start deadline the backend enforces.
+  const deadlinePassed =
+    status !== "pending" &&
+    cancellableUntil != null &&
+    new Date(cancellableUntil).getTime() < Date.now();
+  const canCancel = ["pending", "accepted"].includes(status) && !deadlinePassed;
   const canPay = ["accepted", "in_progress", "completed"].includes(status);
+  const negotiable = ["pending", "accepted", "scheduled"].includes(status);
 
   return (
     <>
+      {negotiable && agreedPrice == null && (
+        <Card>
+          <CardHeader
+            title={t.farmer.bookingDetail.priceAgreement}
+            subtitle={
+              quotedPrice != null
+                ? `${proposedByMe ? t.farmer.bookingDetail.yourProposal : t.farmer.bookingDetail.theirProposal}: ${fmtMoney(quotedPrice, currency, locale)}`
+                : t.farmer.bookingDetail.noPriceYet
+            }
+          />
+          <div className="p-5 space-y-3 text-sm">
+            {proposedByMe && (
+              <div className="text-xs text-[var(--muted)]">
+                {t.farmer.bookingDetail.waitingAgreement}
+              </div>
+            )}
+            {counterOpen ? (
+              <div className="space-y-2">
+                <label className="block">
+                  <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                    {t.farmer.bookingDetail.priceAzn}
+                  </span>
+                  <input
+                    className="input mt-1.5"
+                    type="number"
+                    step="0.01"
+                    min={0.01}
+                    value={counter}
+                    onChange={(e) => setCounter(e.target.value)}
+                  />
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={onPropose}
+                    disabled={pending}
+                    className="btn btn-primary flex-1 disabled:opacity-50"
+                  >
+                    {t.farmer.bookingDetail.proposePrice}
+                  </button>
+                  <button onClick={() => setCounterOpen(false)} className="btn btn-ghost">
+                    {t.common.cancel}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                {hasProposal && !proposedByMe && (
+                  <button
+                    onClick={onAgree}
+                    disabled={pending}
+                    className="btn btn-primary flex-1 disabled:opacity-50"
+                  >
+                    {t.farmer.bookingDetail.agreeToPrice}
+                  </button>
+                )}
+                <button
+                  onClick={() => setCounterOpen(true)}
+                  className="btn btn-outline flex-1"
+                >
+                  {quotedPrice != null
+                    ? t.farmer.bookingDetail.counterOffer
+                    : t.farmer.bookingDetail.proposePrice}
+                </button>
+              </div>
+            )}
+            <div className="text-xs text-[var(--muted)]">
+              {t.farmer.bookingDetail.negotiationExplainer}
+            </div>
+            {error && (
+              <div className="p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-xs text-[#8a2418]">
+                {error}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
       {canPay && (
         <Card>
           <CardHeader title={t.farmer.bookingDetail.pay} subtitle={t.farmer.bookingDetail.payHint} />
@@ -122,7 +252,7 @@ export function BookingActions({
       {canCancel && (
         <Card>
           <CardHeader title={t.farmer.bookingDetail.needsChange} />
-          <div className="p-5">
+          <div className="p-5 space-y-2">
             <button
               onClick={onCancel}
               disabled={pending}
@@ -130,6 +260,11 @@ export function BookingActions({
             >
               {t.farmer.bookingDetail.cancelBooking}
             </button>
+            {status !== "pending" && cancellableUntil != null && (
+              <div className="text-xs text-[var(--muted)] text-center">
+                {fmtDateTime(cancellableUntil, locale)}
+              </div>
+            )}
           </div>
         </Card>
       )}

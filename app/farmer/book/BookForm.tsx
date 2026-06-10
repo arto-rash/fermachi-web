@@ -36,17 +36,21 @@ export function BookForm({
   farms,
   categories,
   listings,
+  initialListingId = null,
 }: {
   farms: Farm[];
   categories: Category[];
   listings: Listing[];
+  initialListingId?: number | null;
 }) {
   const t = useT();
   const { locale } = useLocale();
   const [typeFilter, setTypeFilter] = useState<ListingType | "all">("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [listingId, setListingId] = useState<number | null>(listings[0]?.id ?? null);
+  const [listingId, setListingId] = useState<number | null>(
+    initialListingId ?? listings[0]?.id ?? null,
+  );
   const [farmId, setFarmId] = useState<number>(farms[0]?.id ?? 0);
   // Location: pick one of your farms, or drop a pin on the map.
   const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");

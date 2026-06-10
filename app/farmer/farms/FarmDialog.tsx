@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "@/components/LocaleProvider";
-import { addFarmAction, updateFarmAction } from "./actions";
+import { addFarmAction, deleteFarmAction, updateFarmAction } from "./actions";
 import type { PolygonResult } from "@/components/FarmMap";
 import type { Farm } from "@/lib/api-types";
 
@@ -188,6 +188,18 @@ export function FarmDialog({
     });
   }
 
+  function onDelete() {
+    if (!farm || !window.confirm(t.farmer.farms.deleteConfirm)) return;
+    startTransition(async () => {
+      const r = await deleteFarmAction(farm.id);
+      if (!r.ok) setError(r.message);
+      else {
+        close();
+        router.refresh();
+      }
+    });
+  }
+
   const mapCenter = point ?? (farm ? { lat: farm.latitude, lng: farm.longitude } : FALLBACK_CENTER);
 
   return (
@@ -320,6 +332,16 @@ export function FarmDialog({
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-2">
+                {isEdit && (
+                  <button
+                    type="button"
+                    onClick={onDelete}
+                    disabled={pending}
+                    className="btn btn-danger mr-auto disabled:opacity-50"
+                  >
+                    {t.common.delete}
+                  </button>
+                )}
                 <button type="button" onClick={close} className="btn btn-outline">
                   {t.common.cancel}
                 </button>

@@ -10,10 +10,12 @@ export function BookTabs({
   farms,
   categories,
   listings,
+  initialListingId = null,
 }: {
   farms: Farm[];
   categories: Category[];
   listings: Listing[];
+  initialListingId?: number | null;
 }) {
   const t = useT();
   const [tab, setTab] = useState<"book" | "request">("book");
@@ -46,7 +48,12 @@ export function BookTabs({
       </div>
 
       {tab === "book" ? (
-        <BookForm farms={farms} categories={categories} listings={listings} />
+        <BookForm
+          farms={farms}
+          categories={categories}
+          listings={listings}
+          initialListingId={initialListingId}
+        />
       ) : (
         <RequestForm farms={farms} categories={categories} />
       )}

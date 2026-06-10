@@ -6,9 +6,14 @@ import { getT } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
-export default async function BookListing() {
+export default async function BookListing({
+  searchParams,
+}: {
+  searchParams: Promise<{ listing_id?: string }>;
+}) {
   await requireUser();
   const t = await getT();
+  const { listing_id } = await searchParams;
   const [categories, farmsRes, listingsRes] = await Promise.all([
     listCategories(),
     listFarms(),
@@ -16,11 +21,18 @@ export default async function BookListing() {
   ]);
   const farms = pickArray(farmsRes);
   const listings = pickArray(listingsRes);
+  // Arriving from a Discover card preselects that listing.
+  const initialListingId = listing_id ? Number(listing_id) : null;
 
   return (
     <div>
       <PageHeader title={t.farmer.book.title} subtitle={t.farmer.book.subtitle} />
-      <BookTabs farms={farms} categories={categories} listings={listings} />
+      <BookTabs
+        farms={farms}
+        categories={categories}
+        listings={listings}
+        initialListingId={initialListingId}
+      />
     </div>
   );
 }

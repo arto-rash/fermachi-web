@@ -3,7 +3,14 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
-import { acceptAction, declineAction, startAction, completeAction } from "./actions";
+import {
+  acceptAction,
+  agreePriceAction,
+  completeAction,
+  declineAction,
+  proposePriceAction,
+  startAction,
+} from "./actions";
 import type { Booking, User } from "@/lib/api-types";
 
 export function BookingRowActions({
@@ -15,7 +22,7 @@ export function BookingRowActions({
 }) {
   const router = useRouter();
   const t = useT();
-  const [open, setOpen] = useState<"accept" | "complete" | null>(null);
+  const [open, setOpen] = useState<"accept" | "complete" | "counter" | null>(null);
   const [pending, start] = useTransition();
   const [operatorId, setOperatorId] = useState<number | "">("");
   const [price, setPrice] = useState<string>(String(booking.quoted_price ?? ""));
@@ -59,16 +66,34 @@ export function BookingRowActions({
   }
 
   function onComplete() {
-    const final = Number(price);
-    if (!final || final <= 0) {
+    start(async () => {
+      const r = await completeAction(booking.id, {
+        actual_hectares: actualHectares ? Number(actualHectares) : null,
+      });
+      if (!r.ok) alert(r.message);
+      else {
+        setOpen(null);
+        refresh();
+      }
+    });
+  }
+
+  function onAgree() {
+    start(async () => {
+      const r = await agreePriceAction(booking.id);
+      if (!r.ok) alert(r.message);
+      else refresh();
+    });
+  }
+
+  function onPropose() {
+    const value = Number(price);
+    if (!value || value <= 0) {
       alert(t.owner.bookings.enterFinal);
       return;
     }
     start(async () => {
-      const r = await completeAction(booking.id, {
-        final_price: final,
-        actual_hectares: actualHectares ? Number(actualHectares) : null,
-      });
+      const r = await proposePriceAction(booking.id, value);
       if (!r.ok) alert(r.message);
       else {
         setOpen(null);
@@ -127,6 +152,50 @@ export function BookingRowActions({
     );
   }
   if (booking.status === "accepted") {
+    // The job can't start until both sides have locked the price.
+    if (booking.agreed_price == null) {
+      const proposedByMe = booking.price_proposed_by != null && booking.price_proposed_by === booking.provider?.id;
+      const canAgree = booking.quoted_price != null && booking.price_proposed_by != null && !proposedByMe;
+      if (open === "counter") {
+        return (
+          <div className="flex flex-col gap-2 min-w-[220px]">
+            <input
+              className="input"
+              placeholder={t.owner.bookings.quoted}
+              type="number"
+              step="0.01"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+            <div className="flex gap-1.5">
+              <button onClick={onPropose} disabled={pending} className="btn btn-primary btn-sm flex-1">
+                {t.owner.bookings.confirm}
+              </button>
+              <button onClick={() => setOpen(null)} className="btn btn-ghost btn-sm">
+                {t.common.cancel}
+              </button>
+            </div>
+          </div>
+        );
+      }
+      return (
+        <div className="flex flex-col gap-1.5 items-end">
+          {proposedByMe && (
+            <span className="text-xs text-[var(--muted)]">{t.owner.bookings.waitingAgreement}</span>
+          )}
+          <div className="flex gap-1.5 justify-end">
+            {canAgree && (
+              <button onClick={onAgree} disabled={pending} className="btn btn-primary btn-sm">
+                {t.owner.bookings.agreeToPrice}
+              </button>
+            )}
+            <button onClick={() => setOpen("counter")} className="btn btn-outline btn-sm">
+              {t.owner.bookings.counterOffer}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
         {t.owner.bookings.start}
@@ -142,14 +211,15 @@ export function BookingRowActions({
           </button>
         ) : (
           <div className="flex flex-col gap-2 min-w-[220px]">
-            <input
-              className="input"
-              placeholder={t.owner.bookings.finalPrice}
-              type="number"
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
+            {booking.agreed_price != null && (
+              <div className="text-xs text-[var(--muted)]">
+                {t.owner.bookings.agreedPrice}:{" "}
+                <span className="font-semibold text-[var(--foreground)]">
+                  {booking.agreed_price} {booking.currency ?? "AZN"}
+                </span>
+                <div className="mt-0.5">{t.owner.bookings.priceLockedHint}</div>
+              </div>
+            )}
             <input
               className="input"
               placeholder={t.owner.bookings.actualHa}

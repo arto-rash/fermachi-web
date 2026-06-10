@@ -12,7 +12,6 @@ export function JobActions({ booking }: { booking: Booking }) {
   const router = useRouter();
   const t = useT();
   const [pending, start] = useTransition();
-  const [final, setFinal] = useState<string>(String(booking.quoted_price ?? ""));
   const [hectares, setHectares] = useState<string>(String(booking.estimated_hectares ?? ""));
 
   function refresh() {
@@ -28,20 +27,16 @@ export function JobActions({ booking }: { booking: Booking }) {
   }
 
   function onComplete() {
-    const num = Number(final);
-    if (!num || num <= 0) {
-      alert(t.operator.job.enterFinal);
-      return;
-    }
     start(async () => {
       const r = await completeAction(booking.id, {
-        final_price: num,
         actual_hectares: hectares ? Number(hectares) : null,
       });
       if (!r.ok) alert(r.message);
       else refresh();
     });
   }
+
+  const lockedPrice = booking.agreed_price ?? booking.quoted_price;
 
   return (
     <Card>
@@ -58,19 +53,19 @@ export function JobActions({ booking }: { booking: Booking }) {
         )}
         {booking.status === "in_progress" && (
           <>
-            <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                {t.operator.job.finalPrice}
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min={0}
-                value={final}
-                onChange={(e) => setFinal(e.target.value)}
-                className="input mt-1.5"
-              />
-            </label>
+            {lockedPrice != null && (
+              <div className="p-3 rounded-lg bg-[#e3f3e7] border border-[#bcdcc3] text-sm">
+                <div className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                  {t.owner.bookings.agreedPrice}
+                </div>
+                <div className="font-semibold text-[#19582f]">
+                  {lockedPrice} {booking.currency ?? "AZN"}
+                </div>
+                <div className="text-xs text-[var(--muted)] mt-0.5">
+                  {t.owner.bookings.priceLockedHint}
+                </div>
+              </div>
+            )}
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                 {t.operator.job.actualHectares}

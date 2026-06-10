@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { createFarm, updateFarm } from "@/lib/services";
+import { createFarm, deleteFarm, updateFarm } from "@/lib/services";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 
 type Result = { ok: true } | { ok: false; message: string };
@@ -80,6 +80,17 @@ export async function updateFarmAction(id: number, formData: FormData): Promise<
   }
   try {
     await updateFarm(id, body);
+    revalidatePath("/farmer/farms");
+    revalidatePath("/farmer");
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
+  }
+}
+
+export async function deleteFarmAction(id: number): Promise<Result> {
+  try {
+    await deleteFarm(id);
     revalidatePath("/farmer/farms");
     revalidatePath("/farmer");
     return { ok: true };

@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { acceptBooking, declineBooking, startBooking, completeBooking } from "@/lib/services";
+import {
+  acceptBooking,
+  agreeBookingPrice,
+  completeBooking,
+  declineBooking,
+  proposeBookingPrice,
+  startBooking,
+} from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -55,10 +62,30 @@ export async function startAction(id: number): Promise<Result> {
 
 export async function completeAction(
   id: number,
-  body: { final_price: number; actual_hectares?: number | null; actual_hours?: number | null; completion_notes?: string | null },
+  body: { actual_hectares?: number | null; actual_hours?: number | null; completion_notes?: string | null } = {},
 ): Promise<Result> {
   try {
     await completeBooking(id, body);
+    bust();
+    return { ok: true };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+export async function proposePriceAction(id: number, price: number): Promise<Result> {
+  try {
+    await proposeBookingPrice(id, price);
+    bust();
+    return { ok: true };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+export async function agreePriceAction(id: number): Promise<Result> {
+  try {
+    await agreeBookingPrice(id);
     bust();
     return { ok: true };
   } catch (e) {
