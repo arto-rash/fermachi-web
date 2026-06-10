@@ -197,6 +197,43 @@ export interface Conversation {
   messages?: Message[];
 }
 
+// ---- FermachiAI assistant ----
+
+export type AiRole = "user" | "assistant";
+
+/** A single turn in a FermachiAI conversation. */
+export interface AiMessage {
+  id: number;
+  role: AiRole;
+  content: string;
+  created_at: string;
+}
+
+/**
+ * A saved FermachiAI chat. The title auto-sets from the first user message.
+ * `messages` is only present on the show endpoint (full thread).
+ */
+export interface AiConversation {
+  id: number;
+  title: string | null;
+  last_message_at: string | null;
+  created_at: string;
+  message_count: number;
+  /** Present only on GET /ai/conversations/{id}. */
+  messages?: AiMessage[];
+}
+
+/**
+ * Total account credit usage for FermachiAI. `percent` is an integer 0–100,
+ * or `null` when there's no credit limit / it's unavailable.
+ */
+export interface AiUsage {
+  usage: number | null;
+  limit: number | null;
+  remaining: number | null;
+  percent: number | null;
+}
+
 export interface Paginated<T> {
   data: T[];
   links: {

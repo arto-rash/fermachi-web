@@ -6,6 +6,7 @@ import {
   createProviderListing,
   deleteProviderListing,
   updateProviderListing,
+  uploadImage,
   type ProviderListingBody,
 } from "@/lib/services";
 import type { ListingStatus, ListingType, PriceUnit } from "@/lib/api-types";
@@ -59,6 +60,25 @@ function parseBody(formData: FormData): ProviderListingBody {
     photo_url: get("photo_url") || null,
     attributes: Object.keys(attributes).length ? attributes : null,
   };
+}
+
+export type UploadResult =
+  | { ok: true; url: string }
+  | { ok: false; message: string };
+
+/** Upload an image file (forwarded from the client) and return its stored URL. */
+export async function uploadImageAction(formData: FormData): Promise<UploadResult> {
+  try {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, message: "No file selected." };
+    }
+    const res = await uploadImage(file);
+    return { ok: true, url: res.url };
+  } catch (e) {
+    const r = err(e);
+    return { ok: false, message: r.ok ? "Upload failed." : r.message };
+  }
 }
 
 export async function addTractorAction(formData: FormData): Promise<Result> {

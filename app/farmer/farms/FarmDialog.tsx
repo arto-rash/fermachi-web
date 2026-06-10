@@ -64,8 +64,10 @@ export function FarmDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Drawing the boundary is OPTIONAL: default to a single point.
-  const [drawMode, setDrawMode] = useState(false);
+  // Drawing the boundary is OPTIONAL: default to a single point — but when
+  // editing a farm that already has a drawn boundary, show it (draw mode) so the
+  // user sees the field as it was and it isn't lost on save.
+  const [drawMode, setDrawMode] = useState(!!farm?.boundary);
   // The chosen point (point mode). Seeded from the farm being edited.
   const [point, setPoint] = useState<Pt | null>(
     farm ? { lat: farm.latitude, lng: farm.longitude } : null,

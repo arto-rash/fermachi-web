@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
-import { Card, CardHeader, Stat, StatusBadge, ProgressBar, Avatar } from "@/components/ui";
-import { listBookings, listFarms, pickArray } from "@/lib/services";
+import { Card, CardHeader, Stat, StatusBadge, Avatar } from "@/components/ui";
+import {
+  listBookings,
+  listFarms,
+  listProviderListings,
+  pickArray,
+} from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtMoney, fmtDateTime, titleCase } from "@/lib/format";
+import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { Booking } from "@/lib/api-types";
 
@@ -13,29 +18,48 @@ export const dynamic = "force-dynamic";
 const ACTIVE: Booking["status"][] = ["accepted", "in_progress"];
 const UPCOMING: Booking["status"][] = ["pending", "accepted"];
 
-export default async function FarmerDashboard() {
+export default async function MemberDashboard() {
   const [user, t, locale] = await Promise.all([requireUser(), getT(), getLocale()]);
-  const [bookingsRes, farmsRes] = await Promise.all([listBookings(), listFarms()]);
+  const [bookingsRes, farmsRes, listingsRes] = await Promise.all([
+    listBookings(),
+    listFarms(),
+    listProviderListings(),
+  ]);
   const bookings = pickArray(bookingsRes);
   const farms = pickArray(farmsRes);
+  const listings = pickArray(listingsRes);
 
-  const active = bookings.find((b) => b.status === "in_progress");
-  const upcoming = bookings
+  // Split the unified booking feed into the two sides of the marketplace.
+  // Buying = where I'm the customer; selling = where I'm the provider.
+  const buying = bookings.filter((b) => b.customer?.id === user.id);
+  const selling = bookings.filter((b) => b.provider?.id === user.id);
+
+  // --- Buying side ---
+  const activeOrders = buying.filter((b) => ACTIVE.includes(b.status));
+  const upcoming = buying
     .filter((b) => UPCOMING.includes(b.status))
     .sort(
       (a, b) =>
         (a.scheduled_for ? +new Date(a.scheduled_for) : 0) -
         (b.scheduled_for ? +new Date(b.scheduled_for) : 0),
     );
-  const completed = bookings.filter((b) => b.status === "completed");
-
-  const totalSpent = completed.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
-  const hectaresServed = completed.reduce(
-    (s, b) => s + (b.actual_hectares ?? b.estimated_hectares ?? 0),
+  const completedBuy = buying.filter((b) => b.status === "completed");
+  const totalSpent = completedBuy.reduce(
+    (s, b) => s + (b.final_price ?? b.quoted_price ?? 0),
     0,
   );
-  const currency =
-    completed.find((b) => b.currency)?.currency ?? bookings.find((b) => b.currency)?.currency;
+
+  // --- Selling side ---
+  const incoming = selling.filter((b) => b.status === "pending");
+  const activeJobs = selling.filter((b) => b.status === "in_progress");
+  const completedSell = selling.filter((b) => b.status === "completed");
+  // Earnings: provider keeps 90% (10% platform fee), mirroring the seller view.
+  const earnings = completedSell.reduce(
+    (s, b) => s + Math.round((b.final_price ?? b.quoted_price ?? 0) * 0.9),
+    0,
+  );
+
+  const currency = bookings.find((b) => b.currency)?.currency;
 
   return (
     <div>
@@ -43,165 +67,62 @@ export default async function FarmerDashboard() {
         title={`${t.farmer.dashboard.welcome}, ${user.name.split(" ")[0]}`}
         subtitle={t.farmer.dashboard.blurb}
         actions={
-          <Link href="/farmer/book" className="btn btn-primary">
-            {t.farmer.dashboard.newBooking}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/owner/fleet" className="btn btn-outline">
+              {t.nav.myListings}
+            </Link>
+            <Link href="/farmer/book" className="btn btn-primary">
+              {t.farmer.dashboard.newBooking}
+            </Link>
+          </div>
         }
       />
 
+      {/* Buying summary */}
+      <div className="text-[11px] uppercase tracking-wider text-[var(--muted)] font-semibold mb-2">
+        {t.nav.myOrders}
+      </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Stat
           label={t.farmer.dashboard.activeBookings}
-          value={bookings.filter((b) => ACTIVE.includes(b.status)).length}
+          value={activeOrders.length}
           hint={t.farmer.dashboard.acrossFarms(farms.length)}
-        />
-        <Stat
-          label={t.farmer.dashboard.hectaresServed}
-          value={`${hectaresServed.toFixed(1)} ${t.common.hectares}`}
-          hint={t.farmer.dashboard.completedCount(completed.length)}
         />
         <Stat
           label={t.farmer.dashboard.spent}
           value={fmtMoney(totalSpent, currency, locale)}
-          hint={t.farmer.dashboard.acrossCompleted}
+          hint={t.farmer.dashboard.completedCount(completedBuy.length)}
         />
+        <Stat label={t.farmer.dashboard.myFarms} value={farms.length} />
         <Stat
-          label={t.farmer.dashboard.avgPerHa}
-          value={hectaresServed ? fmtMoney(totalSpent / hectaresServed, currency, locale) : "—"}
+          label={t.nav.myOrders}
+          value={buying.length}
+          hint={t.farmer.dashboard.completedCount(completedBuy.length)}
         />
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title={t.farmer.dashboard.activeJob}
-            subtitle={t.farmer.dashboard.operatorStatus}
-            action={
-              active && (
-                <Link href={`/farmer/bookings/${active.id}`} className="btn btn-outline btn-sm">
-                  {t.farmer.dashboard.track} →
-                </Link>
-              )
-            }
-          />
-          {active ? (
-            <div className="p-5">
-              <div className="grid md:grid-cols-2 gap-5">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    {active.operator && (
-                      <Avatar name={active.operator.name} color="#1f6b3a" size={42} />
-                    )}
-                    <div>
-                      <div className="font-semibold">
-                        {active.operator?.name ?? t.farmer.dashboard.operatorPending}
-                      </div>
-                      <div className="text-xs text-[var(--muted)]">
-                        {active.listing?.title ?? t.farmer.dashboard.tractorPending}
-                      </div>
-                    </div>
-                    <span className="ml-auto">
-                      <StatusBadge status={active.status} />
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <div className="text-xs text-[var(--muted)]">{t.common.service}</div>
-                      <div className="font-medium">
-                        {tService(t, active.category?.slug, active.category?.name)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[var(--muted)]">{t.common.field}</div>
-                      <div className="font-medium">{active.farm?.name ?? "—"}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[var(--muted)]">
-                        {t.farmer.bookingDetail.started}
-                      </div>
-                      <div className="font-medium">
-                        {fmtDateTime(active.started_at ?? active.scheduled_for, locale)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[var(--muted)]">{t.common.total}</div>
-                      <div className="font-medium">
-                        {fmtMoney(
-                          active.final_price ?? active.quoted_price ?? 0,
-                          active.currency,
-                          locale,
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  {active.actual_hectares && active.estimated_hectares && (
-                    <div>
-                      <div className="flex justify-between text-xs text-[var(--muted)] mb-1">
-                        <span>
-                          {active.actual_hectares} / {active.estimated_hectares} {t.common.hectares}
-                        </span>
-                        <span>
-                          {Math.round((active.actual_hectares / active.estimated_hectares) * 100)}%
-                        </span>
-                      </div>
-                      <ProgressBar
-                        value={(active.actual_hectares / active.estimated_hectares) * 100}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div className="rounded-xl bg-[#eef3e8] p-4 flex flex-col justify-between">
-                  <div>
-                    <div className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">
-                      {t.farmer.dashboard.booking}
-                    </div>
-                    <div className="font-mono text-sm">{active.reference}</div>
-                    <div className="text-xs text-[var(--muted)] mt-2">{t.common.notes}</div>
-                    <div className="text-sm">{active.notes || "—"}</div>
-                  </div>
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <button className="btn btn-outline btn-sm">{t.common.message}</button>
-                    <button className="btn btn-outline btn-sm">{t.common.call}</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-sm text-[var(--muted)]">
-              {t.farmer.dashboard.noActive}{" "}
-              <Link href="/farmer/book" className="text-[var(--primary)] font-medium">
-                {t.farmer.dashboard.bookOne} →
-              </Link>
-            </div>
-          )}
-        </Card>
+      {/* Selling summary */}
+      <div className="text-[11px] uppercase tracking-wider text-[var(--muted)] font-semibold mb-2">
+        {t.nav.myListings}
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Stat label={t.nav.myListings} value={listings.length} />
+        <Stat
+          label={t.owner.dashboard.pendingRequests}
+          value={incoming.length}
+          hint={t.owner.dashboard.awaitsApproval}
+        />
+        <Stat label={t.owner.dashboard.activeJobs} value={activeJobs.length} />
+        <Stat
+          label={t.owner.dashboard.earnings}
+          value={fmtMoney(earnings, currency, locale)}
+          hint={t.owner.dashboard.netHint}
+        />
+      </div>
 
+      <div className="grid lg:grid-cols-2 gap-4">
+        {/* Buying: upcoming orders */}
         <Card>
-          <CardHeader
-            title={t.farmer.dashboard.spending}
-            subtitle={t.farmer.dashboard.allCompleted}
-          />
-          <div className="p-5">
-            <div className="font-semibold text-3xl">{fmtMoney(totalSpent, currency, locale)}</div>
-            <div className="text-[var(--muted)] text-xs mt-1">
-              {t.farmer.dashboard.completedCount(completed.length)}
-            </div>
-            <div className="text-xs text-[var(--muted)] mt-3">
-              {t.farmer.dashboard.inflightEscrow}
-            </div>
-            <div className="text-lg font-semibold">
-              {fmtMoney(
-                bookings
-                  .filter((b) => ["accepted", "in_progress"].includes(b.status))
-                  .reduce((s, b) => s + (b.quoted_price ?? 0), 0),
-                currency,
-                locale,
-              )}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="lg:col-span-2">
           <CardHeader
             title={t.farmer.dashboard.upcomingBookings}
             action={
@@ -221,7 +142,9 @@ export default async function FarmerDashboard() {
                 className="flex items-center gap-4 p-4 hover:bg-[#f6f8f3] transition-colors"
               >
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-xs font-semibold bg-[var(--primary)]">
-                  {tService(t, b.category?.slug, b.category?.name).slice(0, 2).toUpperCase()}
+                  {tService(t, b.category?.slug, b.category?.name)
+                    .slice(0, 2)
+                    .toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">
@@ -230,7 +153,6 @@ export default async function FarmerDashboard() {
                   </div>
                   <div className="text-xs text-[var(--muted)]">
                     {fmtDateTime(b.scheduled_for, locale)}
-                    {b.listing?.title && ` · ${b.listing.title}`}
                   </div>
                 </div>
                 <div className="text-right">
@@ -245,12 +167,68 @@ export default async function FarmerDashboard() {
             ))}
             {upcoming.length === 0 && (
               <div className="p-8 text-center text-sm text-[var(--muted)]">
-                {t.farmer.dashboard.noUpcoming}
+                {t.farmer.dashboard.noUpcoming}{" "}
+                <Link href="/farmer/book" className="text-[var(--primary)] font-medium">
+                  {t.farmer.dashboard.bookOne} →
+                </Link>
               </div>
             )}
           </div>
         </Card>
 
+        {/* Selling: incoming requests */}
+        <Card>
+          <CardHeader
+            title={t.owner.dashboard.incomingTitle}
+            subtitle={t.owner.dashboard.incomingSubtitle}
+            action={
+              <Link
+                href="/owner/bookings"
+                className="text-sm text-[var(--primary)] font-medium"
+              >
+                {t.common.seeAll} →
+              </Link>
+            }
+          />
+          <div className="divide-soft">
+            {incoming.length === 0 && (
+              <div className="p-8 text-center text-sm text-[var(--muted)]">
+                {t.owner.dashboard.nothingToReview}
+              </div>
+            )}
+            {incoming.slice(0, 5).map((b) => (
+              <Link key={b.id} href="/owner/bookings" className="block p-4">
+                <div className="flex items-center gap-4">
+                  <Avatar name={b.customer.name} color="#1f6b3a" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium truncate">
+                      {b.customer.name} · {tService(t, b.category?.slug, b.category?.name)}
+                    </div>
+                    <div className="text-xs text-[var(--muted)]">
+                      {b.farm?.name ?? "—"}
+                      {b.estimated_hectares
+                        ? ` · ${b.estimated_hectares} ${t.common.hectares}`
+                        : ""}
+                      {" · "}
+                      {fmtDateTime(b.scheduled_for, locale)}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-semibold">
+                      {fmtMoney(b.quoted_price ?? 0, b.currency, locale)}
+                    </div>
+                    <div className="text-xs text-[var(--muted)]">
+                      {t.owner.dashboard.net}{" "}
+                      {fmtMoney(Math.round((b.quoted_price ?? 0) * 0.9), b.currency, locale)}
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Card>
+
+        {/* My farms */}
         <Card>
           <CardHeader
             title={t.farmer.dashboard.myFarms}
@@ -271,14 +249,16 @@ export default async function FarmerDashboard() {
                 </div>
               </div>
             )}
-            {farms.map((f) => (
+            {farms.slice(0, 5).map((f) => (
               <div key={f.id} className="p-4">
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="font-medium text-sm">{f.name}</div>
                     <div className="text-xs text-[var(--muted)]">
                       {[
-                        f.size_hectares != null ? `${f.size_hectares} ${t.common.hectares}` : null,
+                        f.size_hectares != null
+                          ? `${f.size_hectares} ${t.common.hectares}`
+                          : null,
                         f.primary_crop,
                         f.region,
                       ]
@@ -286,11 +266,58 @@ export default async function FarmerDashboard() {
                         .join(" · ")}
                     </div>
                   </div>
-                  {f.soil_type && (
-                    <span className="badge badge-gray">{titleCase(f.soil_type)}</span>
-                  )}
                 </div>
               </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* My listings */}
+        <Card>
+          <CardHeader
+            title={t.nav.myListings}
+            action={
+              <Link href="/owner/fleet" className="text-sm text-[var(--primary)] font-medium">
+                {t.owner.dashboard.manage} →
+              </Link>
+            }
+          />
+          <div className="divide-soft">
+            {listings.length === 0 && (
+              <div className="p-8 text-sm text-[var(--muted)] text-center">
+                {t.owner.fleet.noFleetHint}
+                <div className="mt-3">
+                  <Link href="/owner/fleet" className="btn btn-primary btn-sm">
+                    {t.owner.fleet.add}
+                  </Link>
+                </div>
+              </div>
+            )}
+            {listings.slice(0, 5).map((l) => (
+              <Link
+                key={l.id}
+                href={`/owner/fleet/${l.id}`}
+                className="flex items-center gap-3 p-4 hover:bg-[#f6f8f3] transition-colors"
+              >
+                <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[var(--primary)]">
+                  {l.photo_url && (
+                    /* Plain <img> on purpose — avoids next/image remote-host config. */
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={l.photo_url}
+                      alt={l.title}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-sm truncate">{l.title}</div>
+                  <div className="text-xs text-[var(--muted)]">
+                    {l.category?.name ?? ""}
+                  </div>
+                </div>
+                <StatusBadge status={l.status} />
+              </Link>
             ))}
           </div>
         </Card>

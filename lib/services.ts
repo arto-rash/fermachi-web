@@ -1,7 +1,10 @@
 import "server-only";
-import { apiFetch, apiFetchPublic } from "./api";
+import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
   AdminStats,
+  AiConversation,
+  AiMessage,
+  AiUsage,
   Booking,
   Category,
   Conversation,
@@ -23,6 +26,9 @@ import type {
 export async function listCategories(type?: ListingType) {
   const r = await apiFetchPublic<{ data: Category[] }>("/categories", {
     query: type ? { type } : undefined,
+    // The catalog rarely changes — cache it for an hour instead of refetching
+    // on every render of the book / discovery pages.
+    next: { revalidate: 3600 },
   });
   return r.data;
 }
@@ -194,6 +200,35 @@ export async function deleteProviderListing(id: number) {
   return apiFetch<void>(`/provider/listings/${id}`, { method: "DELETE" });
 }
 
+// ---- Uploads ----
+/** Upload an image (≤5MB) via multipart; returns the stored URL + path. */
+export async function uploadImage(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ url: string; path: string }>("/uploads/image", form);
+}
+
+// ---- Account / profile ----
+export interface UpdateProfileBody {
+  name?: string;
+  phone?: string | null;
+  avatar_url?: string | null;
+  region?: string | null;
+  /** ISO 3166-1 alpha-2 (2 letters). */
+  country?: string | null;
+  locale?: string | null;
+  home_lat?: number | null;
+  home_lng?: number | null;
+}
+/** Update the current user's profile; returns the updated User. */
+export async function updateProfile(body: UpdateProfileBody) {
+  const r = await apiFetch<Envelope<User>>("/auth/profile", {
+    method: "PATCH",
+    body,
+  });
+  return r.data;
+}
+
 // ---- Payments ----
 export async function createPayment(
   bookingId: number,
@@ -250,6 +285,45 @@ export async function markConversationRead(id: number) {
   return apiFetch<Envelope<Conversation>>(`/conversations/${id}/read`, {
     method: "PATCH",
   });
+}
+
+// ---- FermachiAI assistant ----
+/** Saved chats, newest activity first (backend default). */
+export async function listAiConversations() {
+  return apiFetch<Paginated<AiConversation>>("/ai/conversations");
+}
+export async function createAiConversation(title?: string) {
+  const r = await apiFetch<Envelope<AiConversation>>("/ai/conversations", {
+    method: "POST",
+    body: title ? { title } : {},
+  });
+  return r.data;
+}
+/** Full thread (conversation + messages). */
+export async function getAiConversation(id: number) {
+  const r = await apiFetch<Envelope<AiConversation>>(`/ai/conversations/${id}`);
+  return r.data;
+}
+export async function deleteAiConversation(id: number) {
+  return apiFetch<void>(`/ai/conversations/${id}`, { method: "DELETE" });
+}
+/**
+ * Non-streaming send. Returns the assistant reply + the updated conversation.
+ * (Streaming goes through the `/api/ai/[id]` Next route handler so the httpOnly
+ * token never leaves the server.)
+ */
+export async function sendAiMessage(id: number, content: string) {
+  return apiFetch<{ message: AiMessage; conversation: AiConversation }>(
+    `/ai/conversations/${id}/messages`,
+    { method: "POST", body: { content, stream: false } },
+  );
+}
+/**
+ * Total account credit usage. `percent` is an integer 0–100, or `null` when
+ * there's no credit limit / it's unavailable.
+ */
+export async function getAiUsage() {
+  return apiFetch<AiUsage>("/ai/usage");
 }
 
 // ---- Admin ----

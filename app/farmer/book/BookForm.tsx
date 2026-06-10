@@ -1,14 +1,23 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Card, CardHeader, StatusBadge, Badge } from "@/components/ui";
-import { MapView } from "@/components/MapView";
+import { Card, CardHeader } from "@/components/ui";
+import { ListingCard } from "@/components/ListingCard";
 import { fmtMoney } from "@/lib/format";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
+import { tListingType, tService } from "@/lib/i18n";
 import { submitBooking } from "./actions";
 import type { Category, Farm, Listing, ListingType } from "@/lib/api-types";
+
+// Real MapLibre map (MapTiler satellite or keyless OpenStreetMap) — client-only.
+const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[220px] rounded-xl border border-[var(--border)] bg-[#eef1ea] animate-pulse" />
+  ),
+});
 
 const TODAY_PLUS_2 = () => {
   const d = new Date();
@@ -28,8 +37,13 @@ export function BookForm({
   const t = useT();
   const { locale } = useLocale();
   const [typeFilter, setTypeFilter] = useState<ListingType | "all">("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [listingId, setListingId] = useState<number | null>(listings[0]?.id ?? null);
   const [farmId, setFarmId] = useState<number>(farms[0]?.id ?? 0);
+  // Location: pick one of your farms, or drop a pin on the map.
+  const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [date, setDate] = useState(TODAY_PLUS_2());
   const [hectares, setHectares] = useState<number>(farms[0]?.size_hectares ?? 1);
   const [hours, setHours] = useState<number>(4);
@@ -43,28 +57,72 @@ export function BookForm({
     () => listings.filter((l) => typeFilter === "all" || l.type === typeFilter),
     [listings, typeFilter],
   );
+  // Search by title + paginate the results.
+  const PER_PAGE = 9;
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? visible.filter((l) => l.title.toLowerCase().includes(q)) : visible;
+  }, [visible, query]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const safePage = Math.min(page, pageCount);
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE),
+    [filtered, safePage],
+  );
   const listing = useMemo(
     () => listings.find((l) => l.id === listingId) ?? null,
     [listings, listingId],
   );
   const farm = useMemo(() => farms.find((f) => f.id === farmId), [farms, farmId]);
 
+  // Effective location for the order — from the chosen farm or the dropped pin.
+  const loc = useMemo(() => {
+    if (locMode === "farm" && farm) {
+      return {
+        farm_id: farm.id as number | null,
+        lat: farm.latitude as number | null,
+        lng: farm.longitude as number | null,
+        address: (farm.address ?? null) as string | null,
+      };
+    }
+    if (locMode === "pin" && pin) {
+      return { farm_id: null, lat: pin.lat as number | null, lng: pin.lng as number | null, address: null as string | null };
+    }
+    return { farm_id: null as number | null, lat: null as number | null, lng: null as number | null, address: null as string | null };
+  }, [locMode, farm, pin]);
+
   const isGoods = listing?.type === "goods";
+
+  // Which amount the price is metered by — drives the single amount input below.
+  const amountKind: "hectares" | "hours" | "quantity" | null = useMemo(() => {
+    switch (listing?.price_unit) {
+      case "per_hectare":
+        return "hectares";
+      case "per_hour":
+        return "hours";
+      case "per_day":
+      case "per_trip":
+      case "per_item":
+      case "per_kg":
+        return "quantity";
+      default:
+        return null;
+    }
+  }, [listing]);
 
   const estTotal = useMemo(() => {
     if (!listing || listing.price == null) return 0;
-    switch (listing.price_unit) {
-      case "per_hectare":
+    switch (amountKind) {
+      case "hectares":
         return listing.price * hectares;
-      case "per_hour":
+      case "hours":
         return listing.price * hours;
-      case "per_item":
-      case "per_kg":
+      case "quantity":
         return listing.price * quantity;
       default:
         return listing.price;
     }
-  }, [listing, hectares, hours, quantity]);
+  }, [listing, amountKind, hectares, hours, quantity]);
 
   function onSubmit() {
     setError(null);
@@ -78,17 +136,22 @@ export function BookForm({
           ? {
               listing_id: listing.id,
               quantity,
+              farm_id: loc.farm_id,
+              location_lat: loc.lat,
+              location_lng: loc.lng,
+              location_address: loc.address,
               notes: notes || null,
             }
           : {
               listing_id: listing.id,
-              farm_id: farm?.id ?? null,
+              farm_id: loc.farm_id,
               scheduled_for: date,
-              estimated_hectares: hectares,
-              estimated_hours: hours,
-              location_lat: farm?.latitude ?? null,
-              location_lng: farm?.longitude ?? null,
-              location_address: farm?.address ?? null,
+              ...(amountKind === "hectares" ? { estimated_hectares: hectares } : {}),
+              ...(amountKind === "hours" ? { estimated_hours: hours } : {}),
+              ...(amountKind === "quantity" ? { quantity } : {}),
+              location_lat: loc.lat,
+              location_lng: loc.lng,
+              location_address: loc.address,
               notes: notes || null,
             },
       );
@@ -103,20 +166,22 @@ export function BookForm({
   const TYPE_FILTERS: (ListingType | "all")[] = ["all", "rental", "service", "goods"];
 
   return (
-    <div className="grid lg:grid-cols-[1fr_360px] gap-4">
-      <div className="space-y-4">
+    <div className="max-w-3xl mx-auto space-y-4">
         <Card>
           <CardHeader
             title={t.farmer.book.step1}
-            subtitle={t.farmer.book.availableHint(visible.length)}
+            subtitle={t.farmer.book.availableHint(filtered.length)}
           />
-          <div className="px-5 pt-4">
+          <div className="px-5 pt-4 space-y-3">
             <div className="flex gap-2 flex-wrap">
               {TYPE_FILTERS.map((tf) => (
                 <button
                   type="button"
                   key={tf}
-                  onClick={() => setTypeFilter(tf)}
+                  onClick={() => {
+                    setTypeFilter(tf);
+                    setPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
                     typeFilter === tf
                       ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
@@ -127,60 +192,58 @@ export function BookForm({
                 </button>
               ))}
             </div>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t.common.search}
+              className="input"
+            />
           </div>
-          <div className="divide-soft mt-4">
-            {visible.map((l) => {
-              const isPicked = listingId === l.id;
-              const hp = l.attributes?.horsepower;
-              return (
-                <button
-                  type="button"
-                  key={l.id}
-                  onClick={() => setListingId(l.id)}
-                  className={`w-full text-left p-4 flex items-center gap-4 transition-colors ${
-                    isPicked ? "bg-[#eaf2e6]" : "hover:bg-[#f6f8f3]"
-                  }`}
-                >
-                  <div className="w-14 h-14 rounded-lg shrink-0 bg-[var(--primary)]" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <div className="font-semibold">{l.title}</div>
-                      <Badge tone="blue">{tListingType(t, l.type)}</Badge>
-                      <StatusBadge status={l.status} />
-                    </div>
-                    <div className="text-xs text-[var(--muted)] mt-0.5">
-                      {hp ? `${hp as number} HP · ` : ""}
-                      {l.category?.name ? `${l.category.name} · ` : ""}
-                      {t.farmer.book.ownedBy} {l.provider.name}
-                    </div>
-                  </div>
-                  <div className="text-right text-xs">
-                    {l.price != null && (
-                      <div className="font-semibold text-sm">
-                        {fmtMoney(l.price, l.currency, locale)}
-                        {l.price_unit ? ` / ${tBillingUnit(t, l.price_unit)}` : ""}
-                      </div>
-                    )}
-                    {l.type === "goods" && l.quantity_available != null && (
-                      <div className="text-[var(--muted)]">
-                        {l.quantity_available} {l.unit ?? ""}
-                      </div>
-                    )}
-                  </div>
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 ${
-                      isPicked
-                        ? "border-[var(--primary)] bg-[var(--primary)]"
-                        : "border-[var(--border)]"
-                    }`}
-                  />
-                </button>
-              );
-            })}
-            {visible.length === 0 && (
+          <div className="p-5 pt-4">
+            {filtered.length === 0 ? (
               <div className="p-8 text-center text-sm text-[var(--muted)]">
                 {t.farmer.book.noMatches}
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {paged.map((l) => (
+                    <ListingCard
+                      key={l.id}
+                      listing={l}
+                      selected={listingId === l.id}
+                      onSelect={setListingId}
+                    />
+                  ))}
+                </div>
+                {pageCount > 1 && (
+                  <div className="mt-5 flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={safePage <= 1}
+                      className="btn btn-outline btn-sm disabled:opacity-40"
+                    >
+                      ←
+                    </button>
+                    <span className="text-xs text-[var(--muted)]">
+                      {safePage} / {pageCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                      disabled={safePage >= pageCount}
+                      className="btn btn-outline btn-sm disabled:opacity-40"
+                    >
+                      →
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </Card>
@@ -199,7 +262,6 @@ export function BookForm({
                     type="number"
                     step="1"
                     min={1}
-                    max={listing?.quantity_available ?? undefined}
                     className="input mt-1.5"
                     value={quantity}
                     onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
@@ -221,29 +283,6 @@ export function BookForm({
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                    {t.farmer.book.field}
-                  </label>
-                  <select
-                    className="input mt-1.5"
-                    value={farmId}
-                    onChange={(e) => {
-                      const id = Number(e.target.value);
-                      setFarmId(id);
-                      const f = farms.find((x) => x.id === id);
-                      if (f) setHectares(f.size_hectares ?? 1);
-                    }}
-                  >
-                    {farms.length === 0 && <option value={0}>—</option>}
-                    {farms.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                        {f.size_hectares != null ? ` · ${f.size_hectares} ${t.common.hectares}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                     {t.farmer.book.preferredDate}
                   </label>
                   <input
@@ -254,33 +293,53 @@ export function BookForm({
                     onChange={(e) => setDate(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                    {t.farmer.book.estHectares}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    className="input mt-1.5"
-                    value={hectares}
-                    onChange={(e) => setHectares(parseFloat(e.target.value) || 0)}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                    {t.farmer.book.estHours}
-                  </label>
-                  <input
-                    type="number"
-                    step={1}
-                    min={1}
-                    max={240}
-                    className="input mt-1.5"
-                    value={hours}
-                    onChange={(e) => setHours(parseInt(e.target.value) || 0)}
-                  />
-                </div>
+                {amountKind === "hectares" && (
+                  <div>
+                    <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                      {t.farmer.book.estHectares}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min={0.1}
+                      className="input mt-1.5"
+                      value={hectares}
+                      onChange={(e) => setHectares(parseFloat(e.target.value) || 0)}
+                    />
+                  </div>
+                )}
+                {amountKind === "hours" && (
+                  <div>
+                    <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                      {t.farmer.book.estHours}
+                    </label>
+                    <input
+                      type="number"
+                      step={1}
+                      min={1}
+                      max={240}
+                      className="input mt-1.5"
+                      value={hours}
+                      onChange={(e) => setHours(parseInt(e.target.value) || 0)}
+                    />
+                  </div>
+                )}
+                {amountKind === "quantity" && (
+                  <div>
+                    <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                      {t.farmer.book.quantity}
+                      {listing?.unit ? ` (${listing.unit})` : ""}
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min={1}
+                      className="input mt-1.5"
+                      value={quantity}
+                      onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                    />
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                     {t.farmer.book.notesForOp}
@@ -297,25 +356,79 @@ export function BookForm({
           </div>
         </Card>
 
-        {!isGoods && farm && (
-          <Card>
-            <CardHeader title={t.farmer.book.whereTitle} subtitle={farm.name} />
-            <div className="p-3">
-              <MapView
-                height={220}
-                markers={[{ x: 50, y: 50, label: farm.name, tone: "primary", pulse: true }]}
-                caption={
-                  farm.latitude && farm.longitude
-                    ? `lat ${farm.latitude}, lng ${farm.longitude}`
-                    : t.common.fieldCoords
-                }
-              />
+        <Card>
+          <CardHeader title={t.request.locationTitle} />
+          <div className="p-5 space-y-4">
+            <div className="flex gap-2 flex-wrap">
+              {farms.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setLocMode("farm")}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                    locMode === "farm"
+                      ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
+                      : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                  }`}
+                >
+                  {t.request.useFarm}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLocMode("pin")}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  locMode === "pin"
+                    ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
+                    : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                }`}
+              >
+                {t.request.dropPin}
+              </button>
             </div>
-          </Card>
-        )}
-      </div>
 
-      <div className="space-y-4">
+            {locMode === "farm" ? (
+              <>
+                <select
+                  className="input"
+                  value={farmId}
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    setFarmId(id);
+                    const f = farms.find((x) => x.id === id);
+                    if (f) setHectares(f.size_hectares ?? 1);
+                  }}
+                >
+                  {farms.length === 0 && <option value={0}>—</option>}
+                  {farms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                      {f.size_hectares != null ? ` · ${f.size_hectares} ${t.common.hectares}` : ""}
+                    </option>
+                  ))}
+                </select>
+                {farm && (
+                  <FarmMap
+                    readOnly
+                    height={240}
+                    initialBoundary={farm.boundary}
+                    initialPoint={farm.boundary ? null : { lat: farm.latitude, lng: farm.longitude }}
+                    center={{ lat: farm.latitude, lng: farm.longitude }}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                <FarmMap mode="point" height={280} initialPoint={pin} onPoint={setPin} />
+                <div className="text-xs text-[var(--muted)]">
+                  {pin
+                    ? `${t.request.pickedPoint}: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`
+                    : t.request.noLocation}
+                </div>
+              </>
+            )}
+          </div>
+        </Card>
+
         <Card>
           <CardHeader title={t.farmer.book.step3} />
           <div className="p-5 space-y-3 text-sm">
@@ -342,12 +455,29 @@ export function BookForm({
                   <span className="text-[var(--muted)]">{t.common.field}</span>
                   <span className="font-medium">{farm?.name ?? "—"}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--muted)]">{t.common.hectares}</span>
-                  <span className="font-medium">
-                    {hectares} {t.common.hectares}
-                  </span>
-                </div>
+                {amountKind === "hectares" && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--muted)]">{t.common.hectares}</span>
+                    <span className="font-medium">
+                      {hectares} {t.common.hectares}
+                    </span>
+                  </div>
+                )}
+                {amountKind === "hours" && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--muted)]">{t.farmer.book.estHours}</span>
+                    <span className="font-medium">{hours}</span>
+                  </div>
+                )}
+                {amountKind === "quantity" && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--muted)]">{t.farmer.book.quantity}</span>
+                    <span className="font-medium">
+                      {quantity}
+                      {listing?.unit ? ` ${listing.unit}` : ""}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">{t.farmer.book.preferredDate}</span>
                   <span className="font-medium">{date}</span>
@@ -366,20 +496,32 @@ export function BookForm({
                 {error}
               </div>
             )}
-            <button
-              onClick={onSubmit}
-              disabled={pending}
-              className="btn btn-primary w-full mt-3 disabled:opacity-50"
-            >
-              {pending
-                ? t.common.submitting
-                : isGoods
-                ? t.farmer.book.placeOrder
-                : t.farmer.book.requestBooking}
-            </button>
           </div>
         </Card>
-      </div>
+
+        {/* Sticky bottom action — stays visible while scrolling so it's always
+            clear the order is confirmed at the bottom. */}
+        <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/95 backdrop-blur border-t border-[var(--border)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+              {t.farmer.book.estimatedTotal}
+            </div>
+            <div className="text-lg font-semibold truncate">
+              {fmtMoney(estTotal, listing?.currency, locale)}
+            </div>
+          </div>
+          <button
+            onClick={onSubmit}
+            disabled={pending}
+            className="btn btn-primary shrink-0 disabled:opacity-50"
+          >
+            {pending
+              ? t.common.submitting
+              : isGoods
+              ? t.farmer.book.placeOrder
+              : t.farmer.book.requestBooking}
+          </button>
+        </div>
     </div>
   );
 }

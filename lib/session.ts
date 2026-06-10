@@ -1,10 +1,15 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetch, ApiError, getToken } from "./api";
 import type { Envelope, Role, User } from "./api-types";
 
-/** Returns the current authenticated user, or null if unauthenticated/expired token. */
-export async function getCurrentUser(): Promise<User | null> {
+/**
+ * Returns the current authenticated user, or null if unauthenticated/expired token.
+ * Wrapped in React cache() so the layout and the page (and anything else) share a
+ * SINGLE /auth/me request per render instead of refetching it each call.
+ */
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = await getToken();
   if (!token) return null;
   try {
@@ -14,7 +19,7 @@ export async function getCurrentUser(): Promise<User | null> {
     if (e instanceof ApiError && e.status === 401) return null;
     throw e;
   }
-}
+});
 
 /** Use in protected pages. Redirects to /login if not authed. */
 export async function requireUser(): Promise<User> {

@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge, Field, Avatar, Badge } from "@/components/ui";
 import { MapView } from "@/components/MapView";
-import { getProviderListing } from "@/lib/services";
+import { getProviderListing, listCategories } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import { TractorActions } from "./TractorActions";
+import { AddListingDialog } from "../AddTractorDialog";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function ListingDetail({
   params: Promise<{ id: string }>;
 }) {
   await requireUser();
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const [t, locale, categories] = await Promise.all([getT(), getLocale(), listCategories()]);
   const { id } = await params;
   let listing;
   try {
@@ -44,7 +45,12 @@ export default async function ListingDetail({
         subtitle={`${tListingType(t, listing.type)}${
           listing.category ? ` · ${listing.category.name}` : ""
         }`}
-        actions={<TractorActions tractorId={listing.id} />}
+        actions={
+          <>
+            <AddListingDialog categories={categories} editing={listing} trigger="outline" />
+            <TractorActions tractorId={listing.id} />
+          </>
+        }
       />
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
@@ -63,6 +69,17 @@ export default async function ListingDetail({
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
+          {listing.photo_url && (
+            <Card className="overflow-hidden">
+              {/* Plain <img> on purpose — avoids next/image remote-host config. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={listing.photo_url}
+                alt={listing.title}
+                className="w-full max-h-80 object-cover"
+              />
+            </Card>
+          )}
           {!isGoods && (
             <Card>
               <CardHeader title={t.owner.tractor.location} />

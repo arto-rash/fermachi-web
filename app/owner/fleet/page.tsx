@@ -36,7 +36,19 @@ export default async function ListingsList() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {listings.map((l) => (
             <Card key={l.id}>
-              <div className="h-32 relative bg-[var(--primary)]">
+              <div className="h-32 relative bg-[var(--primary)] overflow-hidden rounded-t-2xl">
+                {l.photo_url && (
+                  /* Plain <img> on purpose — avoids next/image remote-host config. */
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={l.photo_url}
+                    alt={l.title}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                {l.photo_url && (
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                )}
                 <div className="absolute top-3 right-3">
                   <StatusBadge status={l.status} />
                 </div>

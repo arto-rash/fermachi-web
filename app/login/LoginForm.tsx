@@ -1,20 +1,25 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { loginAction, registerAction, type AuthState } from "./actions";
-import { useT } from "@/components/LocaleProvider";
+import { useLocale, useT } from "@/components/LocaleProvider";
+import { CountryCombobox } from "@/components/CountryCombobox";
+import { localizedCountries, DEFAULT_COUNTRY } from "@/lib/countries";
 
 // Seeded demo accounts (all password `password`) for one-tap testing.
+// Two members are provided so you can emulate the order flow end-to-end:
+// sign in as the buyer to order the seller's listing, then as the seller to accept.
 const DEMO_ACCOUNTS = [
-  { email: "demo@fermachi.test", labelKey: "demoBoth" },
-  { email: "owner@fermachi.test", labelKey: "demoSeller" },
-  { email: "farmer@fermachi.test", labelKey: "demoBuyer" },
+  { email: "owner@fermachi.test", labelKey: "demoMemberSeller" },
+  { email: "farmer@fermachi.test", labelKey: "demoMemberBuyer" },
   { email: "operator@fermachi.test", labelKey: "demoOperator" },
   { email: "admin@fermachi.test", labelKey: "demoAdmin" },
 ] as const;
 
 export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "register" }) {
   const t = useT();
+  const { locale } = useLocale();
+  const countries = useMemo(() => localizedCountries(locale), [locale]);
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [loginState, loginRun, loginPending] = useActionState<AuthState | null, FormData>(
     loginAction,
@@ -156,7 +161,13 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
               {t.login.phone}
             </span>
-            <input name="phone" type="tel" className="input mt-1.5" placeholder="+994 50 123 45 67" />
+            <input
+              name="phone"
+              type="tel"
+              defaultValue="+994 "
+              className="input mt-1.5"
+              placeholder="+994 50 123 45 67"
+            />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
@@ -169,7 +180,13 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
               <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                 {t.login.countryLabel}
               </span>
-              <input name="country" maxLength={2} className="input mt-1.5" placeholder="az" />
+              <CountryCombobox
+                name="country"
+                defaultValue={DEFAULT_COUNTRY}
+                countries={countries}
+                placeholder={t.common.search}
+                disabled
+              />
             </label>
           </div>
           <label className="block">

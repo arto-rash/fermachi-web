@@ -9,19 +9,19 @@ function tag(locale?: Locale): string {
 export function fmtMoney(
   amount: number | null | undefined,
   currency: string | null | undefined = DEFAULT_CURRENCY,
-  locale?: Locale,
+  // locale kept for signature compatibility; formatting is deterministic so SSR
+  // (Node) and the browser never disagree (no Intl currency-symbol resolution,
+  // which differs between Node's ICU and browsers — e.g. "AZN 2" vs "2 ₼").
+  _locale?: Locale,
 ): string {
   if (amount === null || amount === undefined) return "—";
   const ccy = ((currency ?? DEFAULT_CURRENCY) || DEFAULT_CURRENCY).toUpperCase();
-  try {
-    return new Intl.NumberFormat(tag(locale), {
-      style: "currency",
-      currency: ccy,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${ccy} ${amount.toFixed(0)}`;
-  }
+  const sym = ccy === "AZN" ? "₼" : ccy;
+  // Round to a whole unit and group thousands with a space ("1 200 ₼").
+  const num = Math.round(amount)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${num} ${sym}`;
 }
 
 export function fmtCompactMoney(

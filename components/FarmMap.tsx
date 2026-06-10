@@ -281,6 +281,9 @@ export function FarmMap({
             ],
             { padding: 40, duration: 0 },
           );
+          // Seed the parent with the existing polygon so editing without
+          // redrawing preserves the boundary (instead of clearing it on save).
+          if (mode === "polygon" && !readOnly) emitPolygon();
         }
 
         // Seed initial point marker (point mode display).
@@ -344,6 +347,58 @@ export function FarmMap({
     // Re-init only when the structural inputs change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, readOnly]);
+
+  // Read-only display maps must follow their inputs: when the parent shows a
+  // different farm (new boundary / point / center), recenter and redraw without
+  // remounting the map. (Fixes the map "sticking" on the first selected farm.)
+  const lastInputKeyRef = useRef<string>("");
+  useEffect(() => {
+    if (!ready || !readOnly) return;
+    const map = mapRef.current;
+    const ml = mlRef.current;
+    if (!map || !ml) return;
+
+    const key = JSON.stringify([initialBoundary, initialPoint, center]);
+    if (key === lastInputKeyRef.current) return;
+    lastInputKeyRef.current = key;
+
+    // Refresh the polygon shape from the new boundary (if any).
+    const ring = polygonOuterRing(initialBoundary);
+    ptsRef.current = ring;
+    closedRef.current = ring.length >= 3;
+    refreshShape();
+
+    // Replace the point marker.
+    if (pointMarkerRef.current) {
+      pointMarkerRef.current.remove();
+      pointMarkerRef.current = null;
+    }
+    if (!initialBoundary && initialPoint) {
+      const el = document.createElement("div");
+      el.style.cssText =
+        "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
+      pointMarkerRef.current = new ml.Marker({ element: el, draggable: false })
+        .setLngLat([initialPoint.lng, initialPoint.lat])
+        .addTo(map as never) as unknown as MlMarker;
+    }
+
+    // Recenter: fit the boundary, else fly to the point/center.
+    if (ring.length >= 3) {
+      const lngs = ring.map((p) => p[0]);
+      const lats = ring.map((p) => p[1]);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: 40, duration: 0 },
+      );
+    } else {
+      const c = center ?? initialPoint;
+      if (c) map.flyTo({ center: [c.lng, c.lat], zoom, duration: 0 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, readOnly, initialBoundary, initialPoint, center]);
 
   const showDrawTools = mode === "polygon" && !readOnly;
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
-import { addTractorAction } from "./actions";
+import { addTractorAction, editTractorAction, uploadImageAction } from "./actions";
 import { tListingType } from "@/lib/i18n";
-import type { Category, PriceUnit } from "@/lib/api-types";
+import type { Category, Listing, PriceUnit } from "@/lib/api-types";
 
 const PRICE_UNITS: PriceUnit[] = [
   "per_hour",
@@ -16,24 +16,45 @@ const PRICE_UNITS: PriceUnit[] = [
   "per_kg",
 ];
 
-export function AddListingDialog({ categories }: { categories: Category[] }) {
+export function AddListingDialog({
+  categories,
+  editing,
+  trigger = "button",
+}: {
+  categories: Category[];
+  /** When provided, the dialog edits this listing instead of creating a new one. */
+  editing?: Listing;
+  /** How the opener renders: a primary button (default) or a small outline button. */
+  trigger?: "button" | "outline";
+}) {
   const t = useT();
+  const isEdit = !!editing;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 0);
+  const initialCategoryId =
+    editing?.category_id ?? categories[0]?.id ?? 0;
+  const [categoryId, setCategoryId] = useState<number>(initialCategoryId);
   const category = useMemo(
     () => categories.find((c) => c.id === categoryId) ?? null,
     [categories, categoryId],
   );
-  const type = category?.type ?? "rental";
+  const type = category?.type ?? editing?.type ?? "rental";
   const isGoods = type === "goods";
+
+  const [photoUrl, setPhotoUrl] = useState<string>(editing?.photo_url ?? "");
+  const editHp =
+    typeof editing?.attributes?.horsepower === "number"
+      ? (editing.attributes.horsepower as number)
+      : undefined;
 
   function onSubmit(formData: FormData) {
     start(async () => {
-      const r = await addTractorAction(formData);
+      const r = isEdit
+        ? await editTractorAction(editing!.id, formData)
+        : await addTractorAction(formData);
       if (!r.ok) setError(r.message);
       else {
         setOpen(false);
@@ -44,14 +65,19 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="btn btn-primary">
-        {t.owner.fleet.add}
+      <button
+        onClick={() => setOpen(true)}
+        className={trigger === "outline" ? "btn btn-outline" : "btn btn-primary"}
+      >
+        {isEdit ? t.owner.fleet.edit : t.owner.fleet.add}
       </button>
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-5 border-b flex items-center justify-between">
-              <h3 className="font-semibold">{t.owner.fleet.dialogTitle}</h3>
+              <h3 className="font-semibold">
+                {isEdit ? t.owner.fleet.editTitle : t.owner.fleet.dialogTitle}
+              </h3>
               <button onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
                 ✕
               </button>
@@ -59,6 +85,8 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
             <form action={onSubmit} className="p-5 space-y-3">
               {/* Hidden type, derived from the selected category. */}
               <input type="hidden" name="type" value={type} />
+              {/* photo_url is set by the image field below (upload or pasted URL). */}
+              <input type="hidden" name="photo_url" value={photoUrl} />
 
               <div>
                 <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
@@ -84,6 +112,14 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                 label={t.owner.fleet.titleLabel}
                 required
                 placeholder={t.owner.fleet.titlePh}
+                defaultValue={editing?.title}
+              />
+
+              <ImageField
+                t={t}
+                value={photoUrl}
+                onChange={setPhotoUrl}
+                onUpload={uploadImageAction}
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -93,6 +129,7 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                   type="number"
                   step="0.01"
                   min={0}
+                  defaultValue={editing?.price ?? undefined}
                 />
                 <div>
                   <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
@@ -100,8 +137,18 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                   </label>
                   <select
                     name="price_unit"
-                    defaultValue={category?.default_price_unit ?? "per_hour"}
-                    key={category?.id ?? "none"}
+                    defaultValue={
+                      (isEdit && categoryId === editing?.category_id
+                        ? editing?.price_unit
+                        : null) ??
+                      category?.default_price_unit ??
+                      "per_hour"
+                    }
+                    key={`${category?.id ?? "none"}-${
+                      isEdit && categoryId === editing?.category_id
+                        ? editing?.price_unit
+                        : ""
+                    }`}
                     className="input mt-1.5"
                   >
                     {PRICE_UNITS.map((u) => (
@@ -117,7 +164,11 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                 <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                   {t.owner.fleet.statusLabel}
                 </label>
-                <select name="status" defaultValue="available" className="input mt-1.5">
+                <select
+                  name="status"
+                  defaultValue={editing?.status ?? "available"}
+                  className="input mt-1.5"
+                >
                   <option value="available">{t.status.available}</option>
                   <option value="busy">{t.status.busy}</option>
                   <option value="maintenance">{t.status.maintenance}</option>
@@ -133,8 +184,14 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                     type="number"
                     step="1"
                     min={0}
+                    defaultValue={editing?.quantity_available ?? undefined}
                   />
-                  <Input name="unit" label={t.owner.fleet.unitLabel} maxLength={32} />
+                  <Input
+                    name="unit"
+                    label={t.owner.fleet.unitLabel}
+                    maxLength={32}
+                    defaultValue={editing?.unit ?? undefined}
+                  />
                 </div>
               ) : (
                 <>
@@ -144,12 +201,14 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                       label={t.owner.fleet.latLabel}
                       type="number"
                       step="0.000001"
+                      defaultValue={editing?.location.lat ?? undefined}
                     />
                     <Input
                       name="current_lng"
                       label={t.owner.fleet.lngLabel}
                       type="number"
                       step="0.000001"
+                      defaultValue={editing?.location.lng ?? undefined}
                     />
                     <Input
                       name="service_radius_km"
@@ -157,6 +216,7 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                       type="number"
                       min={1}
                       max={500}
+                      defaultValue={editing?.location.service_radius_km ?? undefined}
                     />
                   </div>
                   {type === "rental" && (
@@ -166,6 +226,7 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                       type="number"
                       min={10}
                       max={800}
+                      defaultValue={editHp}
                     />
                   )}
                 </>
@@ -179,6 +240,7 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                   name="description"
                   className="input mt-1.5 min-h-[60px]"
                   placeholder={t.common.optional}
+                  defaultValue={editing?.description ?? undefined}
                 />
               </label>
               {error && (
@@ -191,7 +253,13 @@ export function AddListingDialog({ categories }: { categories: Category[] }) {
                   {t.common.cancel}
                 </button>
                 <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-50">
-                  {pending ? t.owner.fleet.submitting : t.owner.fleet.add}
+                  {pending
+                    ? isEdit
+                      ? t.owner.fleet.saving
+                      : t.owner.fleet.submitting
+                    : isEdit
+                    ? t.owner.fleet.save
+                    : t.owner.fleet.add}
                 </button>
               </div>
             </form>
@@ -215,5 +283,106 @@ function Input({
       <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">{label}</span>
       <input name={name} className="input mt-1.5" {...rest} />
     </label>
+  );
+}
+
+/**
+ * Image picker: uploads the chosen file through the upload server action (which
+ * forwards it to the API), shows a preview, and also accepts a pasted URL as a
+ * fallback. The resolved URL is lifted up via `onChange` and submitted in the
+ * hidden `photo_url` field. File APIs are only touched in this client component.
+ */
+function ImageField({
+  t,
+  value,
+  onChange,
+  onUpload,
+}: {
+  t: ReturnType<typeof useT>;
+  value: string;
+  onChange: (url: string) => void;
+  onUpload: (formData: FormData) => Promise<
+    { ok: true; url: string } | { ok: false; message: string }
+  >;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function handleFile(file: File) {
+    setErr(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await onUpload(fd);
+      if (r.ok) onChange(r.url);
+      else setErr(r.message);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <div>
+      <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+        {t.owner.fleet.photoLabel}
+      </span>
+      <div className="mt-1.5 flex items-start gap-3">
+        <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea] flex items-center justify-center">
+          {value ? (
+            // Plain <img> on purpose — avoids next/image remote-host config.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-[10px] text-[var(--muted)] text-center px-1">
+              {t.card.noPhoto}
+            </span>
+          )}
+        </div>
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="btn btn-outline btn-sm disabled:opacity-50"
+            >
+              {uploading ? t.owner.fleet.photoUploading : t.owner.fleet.photoUpload}
+            </button>
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange("")}
+                className="btn btn-ghost btn-sm"
+              >
+                {t.owner.fleet.photoRemove}
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFile(f);
+            }}
+          />
+          <input
+            type="url"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={t.owner.fleet.photoUrlPh}
+            aria-label={t.owner.fleet.photoUrlLabel}
+            className="input"
+          />
+          <p className="text-[11px] text-[var(--muted)]">{t.owner.fleet.photoHint}</p>
+          {err && <p className="text-[11px] text-[var(--danger)]">{err}</p>}
+        </div>
+      </div>
+    </div>
   );
 }

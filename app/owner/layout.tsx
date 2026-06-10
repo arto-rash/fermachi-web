@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 export default async function SellLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   return (
-    <AppShell section="owner" user={user}>
+    <AppShell section="member" user={user}>
       {children}
     </AppShell>
   );

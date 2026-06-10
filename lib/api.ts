@@ -64,7 +64,10 @@ export async function apiFetch<T = unknown>(
       ...rest,
       headers: finalHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      cache: cache ?? "no-store",
+      // Default to no-store, but if a caller opts into time-based revalidation
+      // (next.revalidate) leave cache unset so Next can actually cache it —
+      // "no-store" + revalidate conflict and Next would ignore the revalidate.
+      cache: cache ?? (next?.revalidate != null ? undefined : "no-store"),
       next,
     });
   } catch (e) {
@@ -95,4 +98,56 @@ export async function apiFetch<T = unknown>(
 /** Build a public (unauth) call without the token header. */
 export function apiFetchPublic<T = unknown>(path: string, init: Omit<ApiInit, "token"> = {}) {
   return apiFetch<T>(path, { ...init, token: null });
+}
+
+/**
+ * Multipart upload helper. `apiFetch` JSON-stringifies its body, so it can't send
+ * a `FormData`/file. This variant posts the FormData as-is and lets the runtime set
+ * the `multipart/form-data` boundary itself (we must NOT set Content-Type manually).
+ * Auth uses the same bearer token as the JSON calls.
+ */
+export async function apiUpload<T = unknown>(
+  path: string,
+  form: FormData,
+  init: { method?: string; token?: string | null } = {},
+): Promise<T> {
+  const token = init.token === undefined ? await getToken() : init.token;
+  const url = buildUrl(path);
+
+  const finalHeaders: Record<string, string> = {
+    Accept: "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: init.method ?? "POST",
+      headers: finalHeaders,
+      body: form,
+      cache: "no-store",
+    });
+  } catch (e) {
+    throw new ApiError(0, `Network error contacting ${url}: ${(e as Error).message}`);
+  }
+
+  const text = await res.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = text;
+    }
+  }
+
+  if (!res.ok) {
+    const msg =
+      (parsed && typeof parsed === "object" && "message" in parsed
+        ? String((parsed as { message?: unknown }).message ?? "")
+        : "") || res.statusText;
+    throw new ApiError(res.status, msg || `Upload failed (${res.status})`, parsed);
+  }
+
+  return parsed as T;
 }

@@ -10,45 +10,65 @@ import { getT } from "@/lib/locale";
 import { listNotifications } from "@/lib/services";
 import type { User } from "@/lib/api-types";
 
-// A "section" is a UI area, not a user role. Every member can use the buy
-// (farmer) and sell (owner) sections; operator/admin are gated by role.
-export type Section = "farmer" | "owner" | "operator" | "admin";
+// A "section" is a UI area, not a user role. Every member uses the single,
+// unified "member" marketplace section (which merges buying + selling);
+// operator/admin are separate areas, gated by role.
+export type Section = "member" | "operator" | "admin";
 
 // Chat bubble — shared across every section's nav so messages are always reachable.
 const MESSAGES_ICON = "M21 11.5a8.38 8.38 0 0 1-9 8.32L3 21l1.18-3.55A8.38 8.38 0 1 1 21 11.5z";
 
-const NAV_PATHS: Record<Section, { key: string; href: string; icon: string }[]> = {
-  farmer: [
-    { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10" },
-    { key: "bookTractor", href: "/farmer/book", icon: "M12 5v14M5 12h14" },
-    { key: "myBookings", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
+// Sparkle — the FermachiAI mark, reachable from every section.
+const AI_ICON = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z";
+
+// Person — the profile/account section, reachable from every section.
+const PROFILE_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0";
+
+type NavItem = { key: string; href: string; icon: string; exact?: boolean };
+
+// The member section is ONE menu spanning both sides of the marketplace:
+// buying (dashboard, browse/book, my orders, my farms) AND selling (my
+// listings, incoming + nearby requests). Routes stay where they live today.
+const NAV_PATHS: Record<Section, NavItem[]> = {
+  member: [
+    { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
+    { key: "marketplace", href: "/farmer/book", icon: "M3 9h18M3 9l1.5-5h15L21 9M3 9v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M9 13a3 3 0 0 0 6 0" },
+    { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myFarms", href: "/farmer/farms", icon: "M2 20h20M4 20V10l8-6 8 6v10" },
-    { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-  ],
-  owner: [
-    { key: "dashboard", href: "/owner", icon: "M3 12 12 3l9 9M5 10v10h14V10" },
-    { key: "fleet", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
-    { key: "bookings", href: "/owner/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
+    { key: "myListings", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
+    { key: "requests", href: "/owner/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "openRequests", href: "/owner/requests", icon: "M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0zM12 7v6m-3-3h6" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
+    { key: "ai", href: "/ai", icon: AI_ICON },
+    { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
   operator: [
-    { key: "today", href: "/operator", icon: "M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" },
+    { key: "today", href: "/operator", icon: "M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", exact: true },
     { key: "jobQueue", href: "/operator/jobs", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
+    { key: "ai", href: "/ai", icon: AI_ICON },
+    { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
   admin: [
-    { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10" },
+    { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
     { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
+    { key: "ai", href: "/ai", icon: AI_ICON },
+    { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
 };
 
+// Home route for each section's dashboard (used to detect the active root).
+const SECTION_HOME: Record<Section, string> = {
+  member: "/farmer",
+  operator: "/operator",
+  admin: "/admin",
+};
+
 const SECTION_COLOR: Record<Section, string> = {
-  farmer: "#1f6b3a",
-  owner: "#19582f",
+  member: "#1f6b3a",
   operator: "#2c6fb0",
   admin: "#0f1a14",
 };
@@ -83,14 +103,15 @@ export async function AppShell({
   const t = await getT();
   const nav = NAV_PATHS[section];
 
-  // Sections this account can switch to. Everyone can buy and sell; operator
-  // and admin areas appear only when the user holds that role.
-  const availableSections: Section[] = [
-    "farmer",
-    "owner",
+  // Sections this account can switch to. A plain member has just the one unified
+  // marketplace section (no switcher); operator/admin areas appear as extra
+  // destinations only when the user actually holds that role.
+  const switchableSections: Section[] = [
+    "member",
     ...(user.roles.includes("operator") ? (["operator"] as Section[]) : []),
     ...(user.roles.includes("admin") ? (["admin"] as Section[]) : []),
   ];
+  const otherSections = switchableSections.filter((s) => s !== section);
 
   // Best-effort: failures shouldn't break the shell.
   const notif = await listNotifications().catch(() => ({ data: [], unread_count: 0 }));
@@ -124,42 +145,45 @@ export async function AppShell({
             key={item.href}
             href={item.href}
             icon={<Icon d={item.icon} />}
-            exact={item.href === `/${section}`}
+            exact={item.exact}
           >
             {(t.nav as Record<string, string>)[item.key] ?? item.key}
           </NavLink>
         ))}
       </nav>
 
-      <div className="px-3 py-3 border-t border-[var(--border)]">
-        <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] px-2 mb-1.5">
-          {t.nav.switchSection}
-        </div>
-        <div className="grid grid-cols-1 gap-0.5">
-          {availableSections
-            .filter((s) => s !== section)
-            .map((s) => (
+      {/* Section switcher: only shown when there's actually somewhere else to go
+          (i.e. the user holds an operator/admin role). Plain members see nothing. */}
+      {otherSections.length > 0 && (
+        <div className="px-3 py-3 border-t border-[var(--border)]">
+          <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] px-2 mb-1.5">
+            {t.nav.switchSection}
+          </div>
+          <div className="grid grid-cols-1 gap-0.5">
+            {otherSections.map((s) => (
               <Link
                 key={s}
-                href={`/${s}`}
+                href={SECTION_HOME[s]}
                 className="px-2 py-1.5 rounded-md text-xs text-[var(--muted)] hover:bg-[#f0f3ec]"
               >
                 {t.role[s]} →
               </Link>
             ))}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col">
+    <div className="h-dvh overflow-hidden flex">
+      {/* Fixed sidebar — stays put; only the main area scrolls. */}
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
         {sidebarBody}
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-[var(--border)] bg-white px-4 sm:px-6 flex items-center justify-between gap-2">
+      <div className="flex-1 flex flex-col min-w-0 h-full">
+        <header className="h-14 shrink-0 border-b border-[var(--border)] bg-white px-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <MobileSidebar>{sidebarBody}</MobileSidebar>
             <span className="badge badge-green shrink-0">{t.role[section]}</span>
@@ -169,6 +193,15 @@ export async function AppShell({
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <Link
+              href="/ai"
+              aria-label={t.ai.open}
+              title={t.ai.open}
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
+            >
+              <Icon d={AI_ICON} />
+              <span className="hidden sm:inline">{t.ai.navLabel}</span>
+            </Link>
             <NotificationsBell initialItems={items} initialUnread={unread} />
             <LocaleToggle />
             <Avatar name={user.name} color={SECTION_COLOR[section]} size={32} />
@@ -183,7 +216,9 @@ export async function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto">
+          <div className="px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</div>
+        </main>
       </div>
     </div>
   );
