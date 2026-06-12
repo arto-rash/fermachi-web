@@ -85,6 +85,32 @@ export interface Farm {
   created_at: string;
 }
 
+export type EquipmentTrackingStatus = "coming_soon" | "manual" | "live";
+
+/** A machine the user owns. `category` is the type (a rental category) or null
+ *  for free-text "Other"; `functions` are the service categories it performs. */
+export interface Equipment {
+  id: number;
+  name: string;
+  serial_number: string | null;
+  category_id: number | null;
+  type_other: string | null;
+  /** Slug of the equipment type category, or "other". */
+  type_slug: string;
+  /** Display name of the type (category name, or the free-text "Other" label). */
+  type_name: string;
+  category: Category | null;
+  functions: Category[];
+  function_ids: number[];
+  tracking_status: EquipmentTrackingStatus;
+  last_lat: number | null;
+  last_lng: number | null;
+  last_location_at: string | null;
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
 export interface Listing {
   id: number;
   type: ListingType;

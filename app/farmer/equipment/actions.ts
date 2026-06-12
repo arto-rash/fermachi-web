@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ApiError } from "@/lib/api";
+import {
+  createEquipment,
+  deleteEquipment,
+  updateEquipment,
+  type EquipmentBody,
+} from "@/lib/services";
+
+type Result = { ok: true } | { ok: false; message: string };
+
+function toErr(e: unknown): { ok: false; message: string } {
+  if (e instanceof ApiError) {
+    const b = e.body as { message?: string; errors?: Record<string, string[]> } | null;
+    const detail = b?.errors && Object.values(b.errors).flat().join(" · ");
+    return { ok: false, message: detail || b?.message || e.message };
+  }
+  return { ok: false, message: (e as Error).message };
+}
+
+/** Build an equipment body. `category_id` is the type ("other" / "" → free-text). */
+function buildBody(formData: FormData): EquipmentBody {
+  const get = (k: string) => {
+    const v = formData.get(k);
+    return typeof v === "string" ? v.trim() : "";
+  };
+
+  const rawType = get("category_id");
+  const isOther = rawType === "" || rawType === "other";
+  const category_id = isOther ? null : Number(rawType) || null;
+
+  const fnRaw = get("function_ids");
+  const function_ids = fnRaw
+    ? fnRaw.split(",").map((s) => Number(s)).filter((n) => Number.isFinite(n))
+    : [];
+
+  return {
+    name: get("name"),
+    serial_number: get("serial_number") || null,
+    category_id,
+    type_other: isOther ? get("type_other") || null : null,
+    function_ids,
+    notes: get("notes") || null,
+  };
+}
+
+export async function addEquipmentAction(formData: FormData): Promise<Result> {
+  const body = buildBody(formData);
+  if (!body.name) return { ok: false, message: "Name is required." };
+  try {
+    await createEquipment(body);
+    revalidatePath("/farmer/equipment");
+    revalidatePath("/farmer");
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
+  }
+}
+
+export async function updateEquipmentAction(id: number, formData: FormData): Promise<Result> {
+  const body = buildBody(formData);
+  if (!body.name) return { ok: false, message: "Name is required." };
+  try {
+    await updateEquipment(id, body);
+    revalidatePath("/farmer/equipment");
+    revalidatePath("/farmer");
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
+  }
+}
+
+export async function deleteEquipmentAction(id: number): Promise<Result> {
+  try {
+    await deleteEquipment(id);
+    revalidatePath("/farmer/equipment");
+    revalidatePath("/farmer");
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
+  }
+}

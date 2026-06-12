@@ -42,6 +42,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
     { key: "myFarms", href: "/farmer/farms", icon: "M2 20h20M4 20V10l8-6 8 6v10" },
+    { key: "myEquipment", href: "/farmer/equipment", icon: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2 2.5-2.5z" },
     { key: "openRequests", href: "/owner/requests", icon: "M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0zM12 7v6m-3-3h6" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
     { key: "ai", href: "/ai", icon: AI_ICON },

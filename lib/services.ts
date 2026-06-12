@@ -9,6 +9,7 @@ import type {
   Category,
   Conversation,
   Envelope,
+  Equipment,
   Farm,
   GeoJSONPolygon,
   Listing,
@@ -85,6 +86,34 @@ export async function updateFarm(
 }
 export async function deleteFarm(id: number) {
   return apiFetch<void>(`/farms/${id}`, { method: "DELETE" });
+}
+
+// ---- Equipment / machinery ----
+export interface EquipmentBody {
+  name: string;
+  serial_number?: string | null;
+  /** Equipment type as a rental category id; omit/null for "Other". */
+  category_id?: number | null;
+  type_other?: string | null;
+  /** Service category ids this machine can perform. */
+  function_ids?: number[];
+  notes?: string | null;
+}
+export async function listEquipment() {
+  return apiFetch<Paginated<Equipment>>("/equipment");
+}
+export async function getEquipment(id: number) {
+  const r = await apiFetch<Envelope<Equipment>>(`/equipment/${id}`);
+  return r.data;
+}
+export async function createEquipment(body: EquipmentBody) {
+  return apiFetch<Envelope<Equipment>>("/equipment", { method: "POST", body });
+}
+export async function updateEquipment(id: number, body: EquipmentBody) {
+  return apiFetch<Envelope<Equipment>>(`/equipment/${id}`, { method: "PUT", body });
+}
+export async function deleteEquipment(id: number) {
+  return apiFetch<void>(`/equipment/${id}`, { method: "DELETE" });
 }
 
 // ---- Bookings & orders ----
