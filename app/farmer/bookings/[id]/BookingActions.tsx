@@ -23,6 +23,7 @@ export function BookingActions({
   proposedByMe,
   cancellableUntil,
   suggestedAmount,
+  isPaid = false,
 }: {
   bookingId: number;
   status: BookingStatus;
@@ -35,6 +36,7 @@ export function BookingActions({
   proposedByMe: boolean;
   cancellableUntil: string | null;
   suggestedAmount: number | null;
+  isPaid?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
@@ -115,7 +117,7 @@ export function BookingActions({
     cancellableUntil != null &&
     new Date(cancellableUntil).getTime() < Date.now();
   const canCancel = ["pending", "accepted"].includes(status) && !deadlinePassed;
-  const canPay = ["accepted", "in_progress", "completed"].includes(status);
+  const canPay = ["accepted", "in_progress", "completed"].includes(status) && !isPaid;
   const negotiable = ["pending", "accepted", "scheduled"].includes(status);
 
   return (

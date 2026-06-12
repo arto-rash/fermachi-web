@@ -64,6 +64,19 @@ export function fmtTime(iso: string | null | undefined, locale?: Locale): string
   });
 }
 
+// Localized duration units + wrappers per locale:
+// az "21 saat əvvəl" · en "21h ago" · ru "21 ч назад".
+const RELATIVE_UNITS: Record<Locale, { sep: string; m: string; h: string; d: string }> = {
+  az: { sep: " ", m: "dəq", h: "saat", d: "gün" },
+  en: { sep: "", m: "m", h: "h", d: "d" },
+  ru: { sep: " ", m: "мин", h: "ч", d: "дн" },
+};
+const RELATIVE_WRAP: Record<Locale, { past: (s: string) => string; future: (s: string) => string }> = {
+  az: { past: (s) => `${s} əvvəl`, future: (s) => `${s} sonra` },
+  en: { past: (s) => `${s} ago`, future: (s) => `in ${s}` },
+  ru: { past: (s) => `${s} назад`, future: (s) => `через ${s}` },
+};
+
 export function relative(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "—";
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -73,16 +86,15 @@ export function relative(iso: string | null | undefined, locale?: Locale): strin
   const days = Math.round(abs / 86_400_000);
   const past = diffMs < 0;
   const loc = locale ?? DEFAULT_LOCALE;
-  const labelMin = loc === "az" ? "dəq" : "m";
-  const labelHr = loc === "az" ? "saat" : "h";
-  const labelDay = loc === "az" ? "gün" : "d";
-  const agoTpl = (n: number, l: string) =>
-    loc === "az" ? `${n} ${l} əvvəl` : `${n}${l} ago`;
-  const futTpl = (n: number, l: string) =>
-    loc === "az" ? `${n} ${l} sonra` : `in ${n}${l}`;
-  if (mins < 60) return past ? agoTpl(mins, labelMin) : futTpl(mins, labelMin);
-  if (hrs < 24) return past ? agoTpl(hrs, labelHr) : futTpl(hrs, labelHr);
-  return past ? agoTpl(days, labelDay) : futTpl(days, labelDay);
+  const u = RELATIVE_UNITS[loc] ?? RELATIVE_UNITS.az;
+  const w = RELATIVE_WRAP[loc] ?? RELATIVE_WRAP.az;
+  const fmt = (n: number, unit: string) => {
+    const s = `${n}${u.sep}${unit}`;
+    return past ? w.past(s) : w.future(s);
+  };
+  if (mins < 60) return fmt(mins, u.m);
+  if (hrs < 24) return fmt(hrs, u.h);
+  return fmt(days, u.d);
 }
 
 export function initials(name: string): string {

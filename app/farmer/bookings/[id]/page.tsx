@@ -302,6 +302,7 @@ export default async function BookingDetail({
               proposedByMe={booking.price_proposed_by != null && booking.price_proposed_by === user.id}
               cancellableUntil={booking.cancellable_until}
               suggestedAmount={booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
+              isPaid={booking.is_paid ?? false}
             />
           )}
         </div>

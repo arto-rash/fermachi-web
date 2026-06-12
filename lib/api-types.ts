@@ -137,6 +137,10 @@ export interface Booking {
   final_price: number | null;
   /** Customers can cancel an accepted job until this moment (6h before start). */
   cancellable_until: string | null;
+  /** A completed payment exists — hide the pay action. */
+  is_paid?: boolean;
+  /** The current user already left a review. */
+  has_my_review?: boolean;
   location: {
     lat: number | null;
     lng: number | null;
