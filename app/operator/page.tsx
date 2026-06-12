@@ -5,7 +5,7 @@ import { MapView } from "@/components/MapView";
 import { listBookings, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtMoney, fmtDateTime, fmtTime } from "@/lib/format";
+import { fmtMoney, fmtDateTime, fmtTime, fmtLongDate } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -45,11 +45,7 @@ export default async function OperatorToday() {
     <div>
       <PageHeader
         title={`${t.operator.today.title}, ${user.name.split(" ")[0]}`}
-        subtitle={new Date().toLocaleDateString(locale === "az" ? "az-AZ" : "en-GB", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        })}
+        subtitle={fmtLongDate(new Date(), locale, false)}
         actions={
           <Link href="/operator/jobs" className="btn btn-outline">
             {t.operator.today.viewQueue}

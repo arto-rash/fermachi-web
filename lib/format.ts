@@ -1,10 +1,6 @@
-import { DEFAULT_LOCALE, INTL_TAG, type Locale } from "./i18n";
+import { DEFAULT_LOCALE, type Locale } from "./i18n";
 
 export const DEFAULT_CURRENCY = "AZN";
-
-function tag(locale?: Locale): string {
-  return INTL_TAG[locale ?? DEFAULT_LOCALE];
-}
 
 export function fmtMoney(
   amount: number | null | undefined,
@@ -37,31 +33,75 @@ export function fmtCompactMoney(
   return `${amount}${sep}${sym}`;
 }
 
+// Deterministic month names — the runtime's Intl `az` data is incomplete
+// (renders months as "M06"), and Node-vs-browser Intl differences would also
+// cause SSR hydration mismatches. These tables keep dates correct everywhere.
+const MONTHS_SHORT: Record<Locale, string[]> = {
+  az: ["Yan", "Fev", "Mar", "Apr", "May", "İyun", "İyul", "Avq", "Sen", "Okt", "Noy", "Dek"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  ru: ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"],
+};
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
 export function fmtDate(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(tag(locale), {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  const d = new Date(iso);
+  const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
+  return `${pad2(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function fmtDateTime(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(tag(locale), {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const d = new Date(iso);
+  const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
+  return `${pad2(d.getDate())} ${months[d.getMonth()]}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 export function fmtTime(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString(tag(locale), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const d = new Date(iso);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// Long month + weekday tables (same rationale as MONTHS_SHORT above).
+const MONTHS_LONG: Record<Locale, string[]> = {
+  az: ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ru: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+};
+// Weekday names indexed by getDay() (0 = Sunday).
+const WEEKDAYS_LONG: Record<Locale, string[]> = {
+  az: ["Bazar", "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ru: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+};
+const WEEKDAYS_SHORT: Record<Locale, string[]> = {
+  az: ["B.", "B.E", "Ç.A", "Ç.", "C.A", "C.", "Ş."],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  ru: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"],
+};
+
+/** Calendar header, e.g. "İyun 2026". */
+export function fmtMonthYear(date: Date, locale: Locale = DEFAULT_LOCALE): string {
+  return `${MONTHS_LONG[locale][date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** Monday-first short weekday labels for a calendar grid header. */
+export function weekdayLabels(locale: Locale = DEFAULT_LOCALE): string[] {
+  const w = WEEKDAYS_SHORT[locale];
+  return [w[1], w[2], w[3], w[4], w[5], w[6], w[0]];
+}
+
+/** Full date, e.g. "Cümə, 12 İyun 2026" (weekday, day month [year]). */
+export function fmtLongDate(date: Date, locale: Locale = DEFAULT_LOCALE, withYear = true): string {
+  const base = `${WEEKDAYS_LONG[locale][date.getDay()]}, ${date.getDate()} ${MONTHS_LONG[locale][date.getMonth()]}`;
+  return withYear ? `${base} ${date.getFullYear()}` : base;
+}
+
+/** Short weekday + day + short month, e.g. "Cümə 12 İyun". */
+export function fmtWeekdayDayMonth(date: Date, locale: Locale = DEFAULT_LOCALE): string {
+  return `${WEEKDAYS_SHORT[locale][date.getDay()]} ${date.getDate()} ${MONTHS_SHORT[locale][date.getMonth()]}`;
 }
 
 // Localized duration units + wrappers per locale:

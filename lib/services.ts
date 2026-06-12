@@ -157,13 +157,20 @@ export async function declineBooking(id: number) {
 export async function startBooking(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/start`, { method: "PATCH" });
 }
-/** Propose (or counter-propose) a price; voids any prior agreement. */
-export async function proposeBookingPrice(id: number, price: number) {
-  return apiFetch<Envelope<Booking>>(`/bookings/${id}/propose-price`, { method: "PATCH", body: { price } });
+/** Propose (or counter-propose) new terms — price, a new time, or both. */
+export async function proposeBookingPrice(
+  id: number,
+  body: { price?: number | null; scheduled_for?: string | null },
+) {
+  return apiFetch<Envelope<Booking>>(`/bookings/${id}/propose-price`, { method: "PATCH", body });
 }
-/** Agree to the counterparty's current proposal — locks the deal. */
+/** Agree to the counterparty's current proposal — locks price + applies any new time. */
 export async function agreeBookingPrice(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/agree-price`, { method: "PATCH" });
+}
+/** Provider backs out before work starts (open request reopens; direct booking declines). */
+export async function withdrawBooking(id: number, reason?: string) {
+  return apiFetch<Envelope<Booking>>(`/bookings/${id}/withdraw`, { method: "PATCH", body: { reason } });
 }
 /** The bill is the pre-agreed price — completion only records actuals. */
 export async function completeBooking(

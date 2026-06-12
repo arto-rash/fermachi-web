@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { INTL_TAG } from "@/lib/i18n";
+import { fmtMonthYear, fmtWeekdayDayMonth, weekdayLabels } from "@/lib/format";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -48,7 +48,6 @@ export function DateTimePicker({
 }) {
   const t = useT();
   const { locale } = useLocale();
-  const tag = INTL_TAG[locale];
   const min = useMemo(() => dateOnly(minDate ?? new Date()), [minDate]);
 
   const selected = useMemo(() => parseLocal(value), [value]);
@@ -103,16 +102,8 @@ export function DateTimePicker({
     };
   }, [open, place]);
 
-  const weekdays = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) =>
-        new Date(MONDAY_REF.getFullYear(), MONDAY_REF.getMonth(), MONDAY_REF.getDate() + i).toLocaleDateString(tag, {
-          weekday: "short",
-        }),
-      ),
-    [tag],
-  );
-  const monthTitle = new Date(view.y, view.m, 1).toLocaleDateString(tag, { month: "long", year: "numeric" });
+  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
+  const monthTitle = fmtMonthYear(new Date(view.y, view.m, 1), locale);
 
   // Calendar grid: leading blanks (Mon-first) + the month's days.
   const firstWeekday = (new Date(view.y, view.m, 1).getDay() + 6) % 7;
@@ -122,11 +113,7 @@ export function DateTimePicker({
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
 
-  const triggerLabel = `${selected.toLocaleDateString(tag, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  })} · ${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
+  const triggerLabel = `${fmtWeekdayDayMonth(selected, locale)} · ${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
 
   function commit(next: Date) {
     onChange(toLocalInput(next));

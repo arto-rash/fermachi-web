@@ -20,6 +20,13 @@ const az = {
     name: "Fermachi",
     tagline: "Aqro bazar",
   },
+  legal: {
+    privacy: "Məxfilik siyasəti",
+    terms: "İstifadə şərtləri",
+    agreePrefix: "Davam etməklə",
+    agreeAnd: "və",
+    agreeSuffix: " ilə razılaşırsınız.",
+  },
   notFound: {
     title: "Səhifə tapılmadı",
     message: "Axtardığınız səhifə mövcud deyil və ya köçürülüb.",
@@ -390,6 +397,15 @@ const az = {
       negotiationExplainer:
         "İş başlamazdan əvvəl hər iki tərəf qiymətə razı olmalıdır. Razılaşmasanız, sifarişi işə ən az 6 saat qalmış ləğv edə bilərsiniz.",
       priceAzn: "Qiymət (AZN)",
+      proposedNewTime: "Təklif edilən yeni vaxt",
+      delivery: "Çatdırılma",
+      deliveryPickup: "Alıcı özü götürür",
+      deliverySeller: "Satıcı çatdırır",
+      deliveryFee: "Çatdırılma haqqı",
+      cancellationFee: "Ləğvetmə haqqı",
+      youReceive: "Siz alacaqsınız",
+      afterCommission: "{rate}% komissiyadan sonra",
+      lateCancelWarning: "Pulsuz ləğv müddəti keçib — razılaşdırılmış qiymətin 15%-i həcmində ləğvetmə haqqı tutulacaq. Davam edilsin?",
     },
     farms: {
       title: "Təsərrüfatlarım",
@@ -435,7 +451,7 @@ const az = {
       escrow: "Eskroda saxlanır",
       activeJobs: "Aktiv işlər",
       pendingRequests: "Gözlənilən sorğular",
-      netHint: "10% platforma haqqı çıxılıb",
+      netHint: "5% platforma komissiyası çıxılıb",
       releasedHint: "Tamamlanmadan sonra sərbəst buraxılır",
       awaitsApproval: "Təsdiqinizi gözləyir",
       incomingTitle: "Gələn sorğular",
@@ -554,6 +570,8 @@ const az = {
       counterOffer: "Qarşı təklif",
       noPriceYet: "Qiymət razılaşdırılmayıb",
       priceLockedHint: "Qiymət əvvəlcədən razılaşdırılıb — yekun məbləğ budur.",
+      withdraw: "İmtina et",
+      withdrawConfirm: "Bu sifarişdən imtina edilsin? Açıq sorğu digər təchizatçılara yenidən açılacaq.",
     },
   },
   operator: {
@@ -842,6 +860,13 @@ const en: typeof az = {
   brand: {
     name: "Fermachi",
     tagline: "Agricultural marketplace",
+  },
+  legal: {
+    privacy: "Privacy Policy",
+    terms: "Terms of Service",
+    agreePrefix: "By continuing, you agree to the",
+    agreeAnd: "and",
+    agreeSuffix: ".",
   },
   notFound: {
     title: "Page not found",
@@ -1211,6 +1236,15 @@ const en: typeof az = {
       negotiationExplainer:
         "Both sides must agree on the price before work starts. If you can't agree, you can cancel up to 6 hours before the scheduled start.",
       priceAzn: "Price (AZN)",
+      proposedNewTime: "Proposed new time",
+      delivery: "Delivery",
+      deliveryPickup: "Buyer picks up",
+      deliverySeller: "Seller delivers",
+      deliveryFee: "Delivery fee",
+      cancellationFee: "Cancellation fee",
+      youReceive: "You receive",
+      afterCommission: "after {rate}% commission",
+      lateCancelWarning: "The free-cancellation window has passed — a cancellation fee of 15% of the agreed price will apply. Continue?",
     },
     farms: {
       title: "My farms",
@@ -1256,7 +1290,7 @@ const en: typeof az = {
       escrow: "Held in escrow",
       activeJobs: "Active jobs",
       pendingRequests: "Pending requests",
-      netHint: "Net of 10% platform fee",
+      netHint: "Net of 5% platform commission",
       releasedHint: "Released on completion",
       awaitsApproval: "Awaiting your approval",
       incomingTitle: "Incoming requests",
@@ -1375,6 +1409,8 @@ const en: typeof az = {
       counterOffer: "Counter-offer",
       noPriceYet: "Price not agreed yet",
       priceLockedHint: "The price was agreed up front — this is the final amount.",
+      withdraw: "Withdraw",
+      withdrawConfirm: "Withdraw from this job? An open request reopens for other providers.",
     },
   },
   operator: {
@@ -1663,6 +1699,13 @@ const ru: typeof az = {
   brand: {
     name: "Fermachi",
     tagline: "Агробиржа",
+  },
+  legal: {
+    privacy: "Политика конфиденциальности",
+    terms: "Условия использования",
+    agreePrefix: "Продолжая, вы соглашаетесь с",
+    agreeAnd: "и",
+    agreeSuffix: ".",
   },
   notFound: {
     title: "Страница не найдена",
@@ -2032,6 +2075,15 @@ const ru: typeof az = {
       negotiationExplainer:
         "Обе стороны должны согласовать цену до начала работы. Если договориться не удалось, вы можете отменить заказ не позднее чем за 6 часов до начала.",
       priceAzn: "Цена (AZN)",
+      proposedNewTime: "Предложенное новое время",
+      delivery: "Доставка",
+      deliveryPickup: "Покупатель забирает сам",
+      deliverySeller: "Доставит продавец",
+      deliveryFee: "Стоимость доставки",
+      cancellationFee: "Сбор за отмену",
+      youReceive: "Вы получите",
+      afterCommission: "после комиссии {rate}%",
+      lateCancelWarning: "Период бесплатной отмены прошёл — будет удержан сбор за отмену в размере 15% от согласованной цены. Продолжить?",
     },
     farms: {
       title: "Мои хозяйства",
@@ -2077,7 +2129,7 @@ const ru: typeof az = {
       escrow: "На эскроу-счёте",
       activeJobs: "Активные работы",
       pendingRequests: "Ожидающие заявки",
-      netHint: "За вычетом 10% комиссии платформы",
+      netHint: "За вычетом 5% комиссии платформы",
       releasedHint: "Перечисляется после завершения",
       awaitsApproval: "Ожидает вашего одобрения",
       incomingTitle: "Входящие заявки",
@@ -2196,6 +2248,8 @@ const ru: typeof az = {
       counterOffer: "Встречное предложение",
       noPriceYet: "Цена не согласована",
       priceLockedHint: "Цена согласована заранее — это итоговая сумма.",
+      withdraw: "Отказаться",
+      withdrawConfirm: "Отказаться от этого заказа? Открытая заявка снова станет доступна другим поставщикам.",
     },
   },
   operator: {

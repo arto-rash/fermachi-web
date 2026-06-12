@@ -10,6 +10,7 @@ import {
   declineAction,
   proposePriceAction,
   startAction,
+  withdrawAction,
 } from "./actions";
 import type { Booking, User } from "@/lib/api-types";
 
@@ -81,6 +82,15 @@ export function BookingRowActions({
   function onAgree() {
     start(async () => {
       const r = await agreePriceAction(booking.id);
+      if (!r.ok) alert(r.message);
+      else refresh();
+    });
+  }
+
+  function onWithdraw() {
+    if (!confirm(t.owner.bookings.withdrawConfirm)) return;
+    start(async () => {
+      const r = await withdrawAction(booking.id);
       if (!r.ok) alert(r.message);
       else refresh();
     });
@@ -197,9 +207,14 @@ export function BookingRowActions({
       );
     }
     return (
-      <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
-        {t.owner.bookings.start}
-      </button>
+      <div className="flex gap-1.5 justify-end">
+        <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
+          {t.owner.bookings.start}
+        </button>
+        <button onClick={onWithdraw} disabled={pending} className="btn btn-ghost btn-sm text-[var(--danger)]">
+          {t.owner.bookings.withdraw}
+        </button>
+      </div>
     );
   }
   if (booking.status === "in_progress") {

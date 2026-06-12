@@ -10,7 +10,7 @@ import {
 } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtCompactMoney, fmtMoney, fmtDateTime } from "@/lib/format";
+import { fmtCompactMoney, fmtMoney, fmtDateTime, fmtLongDate } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { AdminStats } from "@/lib/api-types";
 
@@ -58,12 +58,7 @@ export default async function AdminOverview() {
     <div>
       <PageHeader
         title={t.admin.overview.title}
-        subtitle={new Date().toLocaleDateString(locale === "az" ? "az-AZ" : "en-GB", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })}
+        subtitle={fmtLongDate(new Date(), locale, true)}
       />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

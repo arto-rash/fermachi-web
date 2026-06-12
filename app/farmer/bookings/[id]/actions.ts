@@ -28,7 +28,7 @@ export async function cancelBookingAction(id: number): Promise<Result> {
 
 export async function proposePriceAction(id: number, price: number): Promise<Result> {
   try {
-    await proposeBookingPrice(id, price);
+    await proposeBookingPrice(id, { price });
     revalidatePath(`/farmer/bookings/${id}`);
     revalidatePath("/farmer/bookings");
     return { ok: true };

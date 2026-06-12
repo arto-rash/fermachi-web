@@ -237,6 +237,37 @@ export default async function BookingDetail({
                     : "—"
                 }
               />
+              {booking.delivery_method && (
+                <Field
+                  label={t.farmer.bookingDetail.delivery}
+                  value={
+                    booking.delivery_method === "pickup"
+                      ? t.farmer.bookingDetail.deliveryPickup
+                      : t.farmer.bookingDetail.deliverySeller
+                  }
+                />
+              )}
+              {booking.delivery_method === "seller_delivery" && booking.delivery_fee != null && (
+                <Field
+                  label={t.farmer.bookingDetail.deliveryFee}
+                  value={fmtMoney(booking.delivery_fee, booking.currency, locale)}
+                />
+              )}
+              {(booking.cancellation_fee ?? 0) > 0 && (
+                <Field
+                  label={t.farmer.bookingDetail.cancellationFee}
+                  value={fmtMoney(booking.cancellation_fee, booking.currency, locale)}
+                />
+              )}
+              {isProvider && booking.provider_net != null && (booking.cancellation_fee ?? 0) === 0 && (
+                <Field
+                  label={t.farmer.bookingDetail.youReceive}
+                  value={`${fmtMoney(booking.provider_net, booking.currency, locale)} · ${t.farmer.bookingDetail.afterCommission.replace(
+                    "{rate}",
+                    String(Math.round((booking.commission_rate ?? 0.05) * 100)),
+                  )}`}
+                />
+              )}
             </div>
           </Card>
 
@@ -301,8 +332,9 @@ export default async function BookingDetail({
               hasProposal={booking.price_proposed_by != null && booking.quoted_price != null}
               proposedByMe={booking.price_proposed_by != null && booking.price_proposed_by === user.id}
               cancellableUntil={booking.cancellable_until}
-              suggestedAmount={booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
+              suggestedAmount={booking.total_due ?? booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
               isPaid={booking.is_paid ?? false}
+              proposedScheduledFor={booking.proposed_scheduled_for}
             />
           )}
         </div>

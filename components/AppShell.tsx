@@ -180,6 +180,17 @@ export async function AppShell({
           </div>
         </div>
       )}
+
+      {/* Legal footer — always reachable from the shell. */}
+      <div className="px-5 py-3 border-t border-[var(--border)] flex items-center gap-3 text-[11px] text-[var(--muted)]">
+        <Link href="/terms" className="hover:text-[var(--foreground)]">
+          {t.legal.terms}
+        </Link>
+        <span aria-hidden>·</span>
+        <Link href="/privacy" className="hover:text-[var(--foreground)]">
+          {t.legal.privacy}
+        </Link>
+      </div>
     </>
   );
 

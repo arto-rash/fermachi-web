@@ -24,6 +24,7 @@ export function BookingActions({
   cancellableUntil,
   suggestedAmount,
   isPaid = false,
+  proposedScheduledFor = null,
 }: {
   bookingId: number;
   status: BookingStatus;
@@ -37,6 +38,8 @@ export function BookingActions({
   cancellableUntil: string | null;
   suggestedAmount: number | null;
   isPaid?: boolean;
+  /** A schedule-change proposal awaiting consent (applied on agree). */
+  proposedScheduledFor?: string | null;
 }) {
   const router = useRouter();
   const t = useT();
@@ -52,7 +55,16 @@ export function BookingActions({
   const [success, setSuccess] = useState<string | null>(null);
 
   function onCancel() {
-    if (!confirm(t.farmer.bookingDetail.cancelConfirm)) return;
+    // Past the free window with a committed price → confirm with the fee warning.
+    const late =
+      status !== "pending" &&
+      agreedPrice != null &&
+      cancellableUntil != null &&
+      new Date(cancellableUntil).getTime() < Date.now();
+    const message = late
+      ? t.farmer.bookingDetail.lateCancelWarning
+      : t.farmer.bookingDetail.cancelConfirm;
+    if (!confirm(message)) return;
     startTransition(async () => {
       setError(null);
       const r = await cancelBookingAction(bookingId);
@@ -110,13 +122,10 @@ export function BookingActions({
     });
   }
 
-  // Pending requests can always be withdrawn; accepted jobs only up to the
-  // 6-hours-before-start deadline the backend enforces.
-  const deadlinePassed =
-    status !== "pending" &&
-    cancellableUntil != null &&
-    new Date(cancellableUntil).getTime() < Date.now();
-  const canCancel = ["pending", "accepted"].includes(status) && !deadlinePassed;
+  // Cancelling is free while pending or before the free-cancel deadline;
+  // later it's still possible but the late-cancellation fee applies
+  // (warned in the confirm dialog).
+  const canCancel = ["pending", "accepted", "scheduled"].includes(status);
   const canPay = ["accepted", "in_progress", "completed"].includes(status) && !isPaid;
   const negotiable = ["pending", "accepted", "scheduled"].includes(status);
 
@@ -133,6 +142,12 @@ export function BookingActions({
             }
           />
           <div className="p-5 space-y-3 text-sm">
+            {proposedScheduledFor && (
+              <div className="text-xs font-semibold text-[#8a5a14]">
+                {t.farmer.bookingDetail.proposedNewTime}:{" "}
+                {fmtDateTime(proposedScheduledFor, locale)}
+              </div>
+            )}
             {proposedByMe && (
               <div className="text-xs text-[var(--muted)]">
                 {t.farmer.bookingDetail.waitingAgreement}

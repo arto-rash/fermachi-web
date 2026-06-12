@@ -9,6 +9,7 @@ import {
   declineBooking,
   proposeBookingPrice,
   startBooking,
+  withdrawBooking,
 } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
@@ -75,7 +76,7 @@ export async function completeAction(
 
 export async function proposePriceAction(id: number, price: number): Promise<Result> {
   try {
-    await proposeBookingPrice(id, price);
+    await proposeBookingPrice(id, { price });
     bust();
     return { ok: true };
   } catch (e) {
@@ -86,6 +87,16 @@ export async function proposePriceAction(id: number, price: number): Promise<Res
 export async function agreePriceAction(id: number): Promise<Result> {
   try {
     await agreeBookingPrice(id);
+    bust();
+    return { ok: true };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+export async function withdrawAction(id: number, reason?: string): Promise<Result> {
+  try {
+    await withdrawBooking(id, reason);
     bust();
     return { ok: true };
   } catch (e) {

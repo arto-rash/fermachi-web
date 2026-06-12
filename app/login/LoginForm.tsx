@@ -221,7 +221,20 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         </form>
       )}
 
+      {/* Consent: signing in / registering implies accepting the legal terms. */}
       <p className="text-xs text-[var(--muted)] mt-6">
+        {t.legal.agreePrefix}{" "}
+        <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">
+          {t.legal.terms}
+        </a>{" "}
+        {t.legal.agreeAnd}{" "}
+        <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">
+          {t.legal.privacy}
+        </a>
+        {t.legal.agreeSuffix}
+      </p>
+
+      <p className="text-xs text-[var(--muted)] mt-3">
         {t.login.apiHint}:{" "}
         <code className="kbd">
           {(process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com") + "/api"}
