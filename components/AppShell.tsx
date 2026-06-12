@@ -6,7 +6,9 @@ import { LogoutButton } from "./LogoutButton";
 import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
 import { MobileSidebar } from "./MobileSidebar";
+import { RealtimeBridge } from "./RealtimeBridge";
 import { getT } from "@/lib/locale";
+import { getToken } from "@/lib/api";
 import { listNotifications } from "@/lib/services";
 import type { User } from "@/lib/api-types";
 
@@ -121,6 +123,9 @@ export async function AppShell({
   const items = notif.data ?? [];
   const unread = notif.unread_count ?? items.filter((n) => !n.read_at).length;
 
+  // Token for the browser realtime client (the auth cookie is httpOnly).
+  const realtimeToken = await getToken();
+
   // Shared sidebar body — rendered both in the fixed desktop rail and inside
   // the mobile drawer, so the two never drift out of sync.
   const sidebarBody = (
@@ -180,6 +185,7 @@ export async function AppShell({
 
   return (
     <div className="h-dvh overflow-hidden flex">
+      {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar — stays put; only the main area scrolls. */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
         {sidebarBody}
