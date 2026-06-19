@@ -9,12 +9,11 @@ import type { Conversation, User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
-/** Title for a thread: the subject, else the other participants' names. */
+/** Title for a thread: the other participants' names (messaging is person-to-person). */
 function threadTitle(c: Conversation, meId: number, fallback: string): string {
-  if (c.subject) return c.subject;
   const others = (c.participants ?? []).filter((p) => p.id !== meId);
   if (others.length) return others.map((p) => p.name).join(", ");
-  return fallback;
+  return c.subject || fallback;
 }
 
 function counterparty(c: Conversation, meId: number): User | undefined {
@@ -68,9 +67,7 @@ export default async function MessagesPage() {
                         </div>
                       </div>
                       <div className="text-xs text-[var(--muted)] truncate mt-0.5">
-                        {c.booking_id
-                          ? `${t.messages.booking} #${c.booking_id}`
-                          : other?.phone ?? t.messages.lastMessageNone}
+                        {other?.phone ?? t.messages.lastMessageNone}
                       </div>
                     </div>
                   </Link>

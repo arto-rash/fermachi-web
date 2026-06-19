@@ -77,7 +77,7 @@ export default async function OperatorJobDetail({
         <div className="space-y-4">
           <JobActions booking={booking} />
 
-          <BookingChatLink bookingId={booking.id} className="btn btn-outline btn-block" />
+          <BookingChatLink bookingId={booking.id} conversationId={booking.conversation_id} className="btn btn-outline btn-block" />
 
           <Card>
             <CardHeader title={t.operator.job.progress} />

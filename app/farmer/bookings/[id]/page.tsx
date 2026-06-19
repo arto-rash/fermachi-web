@@ -330,7 +330,7 @@ export default async function BookingDetail({
             </div>
           </Card>
 
-          <BookingChatLink bookingId={booking.id} className="btn btn-outline btn-block" />
+          <BookingChatLink bookingId={booking.id} conversationId={booking.conversation_id} className="btn btn-outline btn-block" />
 
           {isProvider && !isCustomer && (
             <Card>

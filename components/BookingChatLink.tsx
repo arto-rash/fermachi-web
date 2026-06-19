@@ -3,28 +3,34 @@ import { listConversations, pickArray } from "@/lib/services";
 import { getT } from "@/lib/locale";
 
 /**
- * Renders a link to the chat for a booking. The backend creates a conversation
- * when a booking is accepted / an open request is claimed, so we resolve it by
- * matching `booking_id` across the user's conversations. Falls back to the
- * messages inbox if no thread exists yet. Best-effort: failures degrade to /messages.
+ * Renders a link to the chat for a booking. The backend creates a shared,
+ * per-user-pair conversation when a booking is accepted / an open request is
+ * claimed and exposes it as `booking.conversation_id`. Prefer that; fall back to
+ * the older match-by-`booking_id` lookup for an un-updated API. Best-effort:
+ * failures degrade to the /messages inbox.
  */
 export async function BookingChatLink({
   bookingId,
+  conversationId,
   className = "btn btn-outline btn-sm",
 }: {
   bookingId: number;
+  conversationId?: number | null;
   className?: string;
 }) {
   const t = await getT();
-  const conversations = await listConversations()
-    .then(pickArray)
-    .catch(() => []);
-  const convo = conversations.find((c) => c.booking_id === bookingId);
-  const href = convo ? `/messages/${convo.id}` : "/messages";
+  let id = conversationId ?? null;
+  if (id == null) {
+    const conversations = await listConversations()
+      .then(pickArray)
+      .catch(() => []);
+    id = conversations.find((c) => c.booking_id === bookingId)?.id ?? null;
+  }
+  const href = id != null ? `/messages/${id}` : "/messages";
 
   return (
     <Link href={href} className={className}>
-      {convo ? t.messages.openChat : t.messages.title}
+      {id != null ? t.messages.openChat : t.messages.title}
     </Link>
   );
 }

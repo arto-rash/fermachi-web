@@ -18,10 +18,9 @@ import { Composer } from "./Composer";
 export const dynamic = "force-dynamic";
 
 function threadTitle(c: Conversation, meId: number, fallback: string): string {
-  if (c.subject) return c.subject;
   const others = (c.participants ?? []).filter((p) => p.id !== meId);
   if (others.length) return others.map((p) => p.name).join(", ");
-  return fallback;
+  return c.subject || fallback;
 }
 
 export default async function ConversationThread({
