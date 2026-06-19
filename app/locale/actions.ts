@@ -21,7 +21,7 @@ export async function setLocaleAction(locale: Locale) {
   try {
     await updateProfile({ locale });
   } catch {
-    // not signed in, or API unavailable — the cookie still drives the UI.
+    // not signed in, or API unavailable – the cookie still drives the UI.
   }
 
   revalidatePath("/", "layout");

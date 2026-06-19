@@ -32,9 +32,9 @@ export function EquipmentDialog({
   equipment,
   compact = false,
 }: {
-  /** Rental categories — the equipment type options. */
+  /** Rental categories – the equipment type options. */
   types: Category[];
-  /** Service categories — the function options. */
+  /** Service categories – the function options. */
   functions: Category[];
   equipment?: Equipment;
   compact?: boolean;
@@ -178,7 +178,7 @@ export function EquipmentDialog({
                 defaultValue={equipment?.serial_number ?? ""}
               />
 
-              {/* Functions — only those the selected type can perform. */}
+              {/* Functions – only those the selected type can perform. */}
               {visibleFunctions.length > 0 && (
                 <div>
                   <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
@@ -212,7 +212,7 @@ export function EquipmentDialog({
                 />
               </label>
 
-              {/* GPS — coming soon */}
+              {/* GPS – coming soon */}
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface,#f7f9f4)] p-3 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-medium">{t.farmer.equipment.trackingLabel}</div>

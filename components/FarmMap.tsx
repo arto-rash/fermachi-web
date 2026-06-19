@@ -1,7 +1,7 @@
 "use client";
 
 // Reusable MapLibre GL map. MapLibre needs `window`, so the library is imported
-// dynamically inside useEffect — it never runs during SSR / the build.
+// dynamically inside useEffect – it never runs during SSR / the build.
 //
 // Modes:
 //   - "polygon": click to add vertices, finish to close the ring; emits
@@ -21,7 +21,7 @@ import {
 } from "@/lib/geo";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 
-// Minimal structural typings for the dynamically-imported maplibre module —
+// Minimal structural typings for the dynamically-imported maplibre module –
 // avoids a hard top-level dependency that could leak into the server bundle.
 type MlMap = {
   on: (ev: string, cb: (e: unknown) => void) => void;
@@ -53,7 +53,7 @@ const FALLBACK_CENTER: [number, number] = [49.8671, 40.4093]; // Baku, AZ (lng, 
 function buildStyle(): unknown {
   const key = process.env.NEXT_PUBLIC_MAPTILER_KEY;
   if (key) {
-    // MapTiler satellite/hybrid — best for tracing fields.
+    // MapTiler satellite/hybrid – best for tracing fields.
     return `https://api.maptiler.com/maps/hybrid/style.json?key=${key}`;
   }
   // Keyless fallback: raw OpenStreetMap raster tiles (attribution required).
@@ -222,7 +222,7 @@ export function FarmMap({
     let cleanup: (() => void) | undefined;
 
     (async () => {
-      // Dynamic import — keeps the maplibre JS out of the SSR render path; it
+      // Dynamic import – keeps the maplibre JS out of the SSR render path; it
       // only loads in the browser after this client component mounts.
       const ml = await import("maplibre-gl");
       if (cancelled || !containerRef.current) return;
@@ -307,13 +307,13 @@ export function FarmMap({
           const ev = e as { lngLat: { lng: number; lat: number } };
           const lngLat: LngLat = [ev.lngLat.lng, ev.lngLat.lat];
           if (mode === "polygon") {
-            if (closedRef.current) return; // finished — clear to redraw
+            if (closedRef.current) return; // finished – clear to redraw
             ptsRef.current = [...ptsRef.current, lngLat];
             const idx = ptsRef.current.length - 1;
             vertexMarkersRef.current.push(makeVertexMarker(lngLat, idx));
             refreshShape();
           } else {
-            // point mode — single marker
+            // point mode – single marker
             if (pointMarkerRef.current) pointMarkerRef.current.remove();
             const el = document.createElement("div");
             el.style.cssText =

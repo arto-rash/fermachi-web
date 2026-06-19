@@ -44,11 +44,11 @@ export default async function OperatorJobs() {
                     {tService(t, b.category?.slug, b.category?.name)}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-medium">{b.farm?.name ?? "—"}</div>
+                    <div className="font-medium">{b.farm?.name ?? "–"}</div>
                     <div className="text-xs text-[var(--muted)]">{b.customer.name}</div>
                   </td>
-                  <td className="px-4 py-3 text-xs">{b.listing?.title ?? "—"}</td>
-                  <td className="px-4 py-3 text-right">{b.estimated_hectares ?? "—"}</td>
+                  <td className="px-4 py-3 text-xs">{b.listing?.title ?? "–"}</td>
+                  <td className="px-4 py-3 text-right">{b.estimated_hectares ?? "–"}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={b.status} />
                   </td>

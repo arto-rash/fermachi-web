@@ -12,7 +12,7 @@ import { tListingType, tService } from "@/lib/i18n";
 import { submitBooking } from "./actions";
 import type { Category, Farm, Listing, ListingType } from "@/lib/api-types";
 
-// Real MapLibre map (MapTiler satellite or keyless OpenStreetMap) — client-only.
+// Real MapLibre map (MapTiler satellite or keyless OpenStreetMap) – client-only.
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
   ssr: false,
   loading: () => (
@@ -86,7 +86,7 @@ export function BookForm({
   );
   const farm = useMemo(() => farms.find((f) => f.id === farmId), [farms, farmId]);
 
-  // Effective location for the order — from the chosen farm or the dropped pin.
+  // Effective location for the order – from the chosen farm or the dropped pin.
   const loc = useMemo(() => {
     if (locMode === "farm" && farm) {
       return {
@@ -104,7 +104,7 @@ export function BookForm({
 
   const isGoods = listing?.type === "goods";
 
-  // Which amount the price is metered by — drives the single amount input below.
+  // Which amount the price is metered by – drives the single amount input below.
   const amountKind: "hectares" | "hours" | "quantity" | null = useMemo(() => {
     switch (listing?.price_unit) {
       case "per_hectare":
@@ -403,7 +403,7 @@ export function BookForm({
                     if (f) setHectares(f.size_hectares ?? 1);
                   }}
                 >
-                  {farms.length === 0 && <option value={0}>—</option>}
+                  {farms.length === 0 && <option value={0}>–</option>}
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
@@ -439,7 +439,7 @@ export function BookForm({
           <div className="p-5 space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-[var(--muted)]">{t.farmer.book.listing}</span>
-              <span className="font-medium text-right">{listing?.title ?? "—"}</span>
+              <span className="font-medium text-right">{listing?.title ?? "–"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--muted)]">{t.common.service}</span>
@@ -458,7 +458,7 @@ export function BookForm({
               <>
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">{t.common.field}</span>
-                  <span className="font-medium">{farm?.name ?? "—"}</span>
+                  <span className="font-medium">{farm?.name ?? "–"}</span>
                 </div>
                 {amountKind === "hectares" && (
                   <div className="flex justify-between">
@@ -486,7 +486,7 @@ export function BookForm({
                 <div className="flex justify-between">
                   <span className="text-[var(--muted)]">{t.farmer.book.preferredDate}</span>
                   <span className="font-medium">
-                    {when ? fmtDateTime(new Date(when).toISOString(), locale) : "—"}
+                    {when ? fmtDateTime(new Date(when).toISOString(), locale) : "–"}
                   </span>
                 </div>
               </>
@@ -506,7 +506,7 @@ export function BookForm({
           </div>
         </Card>
 
-        {/* Sticky bottom action — stays visible while scrolling so it's always
+        {/* Sticky bottom action – stays visible while scrolling so it's always
             clear the order is confirmed at the bottom. */}
         <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/95 backdrop-blur border-t border-[var(--border)] flex items-center justify-between gap-3">
           <div className="min-w-0">

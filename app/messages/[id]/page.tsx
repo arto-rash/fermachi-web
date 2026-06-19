@@ -46,7 +46,7 @@ export default async function ConversationThread({
     throw e;
   }
 
-  // Mark the thread read on open — best effort, never block render.
+  // Mark the thread read on open – best effort, never block render.
   await markConversationRead(conversationId).catch(() => undefined);
 
   // Backend returns newest-first; show oldest at top, newest at the bottom.
@@ -71,7 +71,7 @@ export default async function ConversationThread({
             <div className="min-w-0">
               <div className="font-semibold leading-tight truncate">{title}</div>
               <div className="text-xs text-[var(--muted)] truncate">
-                {others.map((p) => p.name).join(", ") || "—"}
+                {others.map((p) => p.name).join(", ") || "–"}
               </div>
             </div>
           </div>

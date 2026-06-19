@@ -42,7 +42,7 @@ function Chip({
   );
 }
 
-/** One merged list for both marketplace sides — like the mobile Sifarişlərim
+/** One merged list for both marketplace sides – like the mobile Sifarişlərim
  *  tab: a buying/selling filter instead of two separate pages. */
 export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: number }) {
   const t = useT();
@@ -123,7 +123,7 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
                         {b.listing?.title ?? tService(t, b.category?.slug, b.category?.name)}
                       </div>
                       <div className="text-xs text-[var(--muted)]">
-                        {b.farm?.name ?? "—"}
+                        {b.farm?.name ?? "–"}
                         {b.estimated_hectares
                           ? ` · ${b.estimated_hectares} ${t.common.hectares}`
                           : ""}

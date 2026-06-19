@@ -20,7 +20,7 @@ type ApiInit = Omit<RequestInit, "body"> & {
   body?: unknown;
   token?: string | null;
   query?: Record<string, string | number | boolean | undefined | null>;
-  /** Pass false to disable Next caching for this call (default: false — server data is dynamic). */
+  /** Pass false to disable Next caching for this call (default: false – server data is dynamic). */
   cache?: RequestCache;
   next?: { revalidate?: number; tags?: string[] };
 };
@@ -65,7 +65,7 @@ export async function apiFetch<T = unknown>(
       headers: finalHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       // Default to no-store, but if a caller opts into time-based revalidation
-      // (next.revalidate) leave cache unset so Next can actually cache it —
+      // (next.revalidate) leave cache unset so Next can actually cache it –
       // "no-store" + revalidate conflict and Next would ignore the revalidate.
       cache: cache ?? (next?.revalidate != null ? undefined : "no-store"),
       next,

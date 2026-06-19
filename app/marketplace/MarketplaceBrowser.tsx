@@ -9,7 +9,7 @@ import type { Category, Listing, ListingType } from "@/lib/api-types";
 
 const NEAR_ME_KM = 150;
 
-/** Great-circle distance in km — used for the opt-in "near me" filter. */
+/** Great-circle distance in km – used for the opt-in "near me" filter. */
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;

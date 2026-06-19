@@ -58,7 +58,7 @@ export function ListingCard({
       {/* Photo or tinted placeholder */}
       <div className="relative h-40 w-full shrink-0">
         {listing.photo_url ? (
-          // Plain <img> on purpose — avoids next/image remote-host config.
+          // Plain <img> on purpose – avoids next/image remote-host config.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={listing.photo_url}
@@ -117,7 +117,7 @@ export function ListingCard({
                   : ""}
               </div>
             ) : (
-              <div className="text-sm text-[var(--muted)]">—</div>
+              <div className="text-sm text-[var(--muted)]">–</div>
             )}
             {listing.type === "goods" && listing.quantity_available != null && (
               <div className="text-xs text-[var(--muted)]">

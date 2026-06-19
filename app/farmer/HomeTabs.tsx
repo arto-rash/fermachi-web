@@ -13,7 +13,7 @@ import type { Booking, Category, Listing } from "@/lib/api-types";
 type Context = "buy" | "sell";
 
 /** Web twin of the mobile home screen: one Buy / Sell toggle, the same cards,
- *  the same wording — instead of a stats-wall dashboard. */
+ *  the same wording – instead of a stats-wall dashboard. */
 export function HomeTabs({
   meId,
   bookings,
@@ -30,7 +30,7 @@ export function HomeTabs({
 
   return (
     <div className="space-y-4">
-      {/* Buy / Sell toggle — mirrors mobile's segmented control */}
+      {/* Buy / Sell toggle – mirrors mobile's segmented control */}
       <div className="flex rounded-full bg-[#eef1ea] p-1">
         {(
           [
@@ -267,7 +267,7 @@ function SellRow({ booking: b }: { booking: Booking }) {
             {b.customer.name} · {b.listing?.title ?? tService(t, b.category?.slug, b.category?.name)}
           </div>
           <div className="text-xs text-[var(--muted)]">
-            {b.farm?.name ?? "—"}
+            {b.farm?.name ?? "–"}
             {b.estimated_hectares ? ` · ${b.estimated_hectares} ${t.common.hectares}` : ""}
             {" · "}
             {fmtDateTime(b.scheduled_for, locale)}

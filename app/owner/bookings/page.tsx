@@ -30,7 +30,7 @@ export default async function OwnerBookings() {
       (b.scheduled_for ? +new Date(b.scheduled_for) : 0) -
       (a.scheduled_for ? +new Date(a.scheduled_for) : 0),
   );
-  // Operators the provider can assign — derived from their listings.
+  // Operators the provider can assign – derived from their listings.
   const operatorMap = new Map<number, User>();
   for (const l of pickArray(listingsRes)) {
     if (l.operator) operatorMap.set(l.operator.id, l.operator);
@@ -78,7 +78,7 @@ export default async function OwnerBookings() {
                           <Avatar name={b.customer.name} color="#1f6b3a" size={28} />
                           <div>
                             <div className="font-medium">{b.customer.name}</div>
-                            <div className="text-xs text-[var(--muted)]">{b.customer.phone ?? "—"}</div>
+                            <div className="text-xs text-[var(--muted)]">{b.customer.phone ?? "–"}</div>
                           </div>
                         </div>
                       </td>
@@ -87,16 +87,16 @@ export default async function OwnerBookings() {
                           {tService(t, b.category?.slug, b.category?.name)}
                         </div>
                         <div className="text-xs text-[var(--muted)]">
-                          {b.farm?.name ?? "—"}
+                          {b.farm?.name ?? "–"}
                           {b.estimated_hectares
                             ? ` · ${b.estimated_hectares} ${t.common.hectares}`
                             : ""}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium">{b.listing?.title ?? "—"}</div>
+                        <div className="font-medium">{b.listing?.title ?? "–"}</div>
                         <div className="text-xs text-[var(--muted)]">
-                          {b.operator?.name ?? "—"}
+                          {b.operator?.name ?? "–"}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>

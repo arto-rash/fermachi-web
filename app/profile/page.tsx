@@ -31,7 +31,7 @@ export default async function ProfilePage() {
             <div className="flex items-center gap-4">
               {user.avatar_url ? (
                 <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea]">
-                  {/* Plain <img> on purpose — avoids next/image remote-host config. */}
+                  {/* Plain <img> on purpose – avoids next/image remote-host config. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
                 </div>
@@ -47,18 +47,18 @@ export default async function ProfilePage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label={t.profile.phoneLabel} value={user.phone ?? "—"} />
-              <Field label={t.profile.regionLabel} value={user.region ?? "—"} />
+              <Field label={t.profile.phoneLabel} value={user.phone ?? "–"} />
+              <Field label={t.profile.regionLabel} value={user.region ?? "–"} />
               <Field
                 label={t.profile.countryLabel}
-                value={user.country ? user.country.toUpperCase() : "—"}
+                value={user.country ? user.country.toUpperCase() : "–"}
               />
               <Field
                 label={t.profile.ratingLabel}
                 value={
                   ratingCount > 0
                     ? `${user.rating_avg.toFixed(1)} · ${ratingCount} ${t.common.reviews}`
-                    : "—"
+                    : "–"
                 }
               />
               <Field
@@ -77,7 +77,7 @@ export default async function ProfilePage() {
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-sm">—</span>
+                    <span className="text-sm">–</span>
                   )}
                 </div>
               </div>

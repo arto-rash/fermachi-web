@@ -332,7 +332,7 @@ function ImageField({
       <div className="mt-1.5 flex items-start gap-3">
         <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea] flex items-center justify-center">
           {value ? (
-            // Plain <img> on purpose — avoids next/image remote-host config.
+            // Plain <img> on purpose – avoids next/image remote-host config.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="" className="w-full h-full object-cover" />
           ) : (

@@ -52,8 +52,8 @@ export default async function AdminBookings() {
                   <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
                   <td className="px-4 py-3 text-xs">{b.customer.name}</td>
                   <td className="px-4 py-3">
-                    <div className="font-medium">{b.listing?.title ?? "—"}</div>
-                    <div className="text-xs text-[var(--muted)]">{b.provider?.name ?? "—"}</div>
+                    <div className="font-medium">{b.listing?.title ?? "–"}</div>
+                    <div className="text-xs text-[var(--muted)]">{b.provider?.name ?? "–"}</div>
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {tService(t, b.category?.slug, b.category?.name)}

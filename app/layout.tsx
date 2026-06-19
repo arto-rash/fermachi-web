@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Fermachi — Traktor marketplace",
+  title: "Fermachi – Traktor marketplace",
   description:
     "Marketplace fermerləri, traktor sahiblərini, operatorları və admin dispetçerləri birləşdirən platforma.",
 };

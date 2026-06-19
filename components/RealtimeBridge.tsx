@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 
-// Read the public API base directly — importing lib/api here would pull in
+// Read the public API base directly – importing lib/api here would pull in
 // next/headers (server-only) and break the client bundle.
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com";
 

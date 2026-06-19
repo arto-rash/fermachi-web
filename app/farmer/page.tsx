@@ -11,7 +11,7 @@ import { HomeTabs } from "./HomeTabs";
 
 export const dynamic = "force-dynamic";
 
-// Home ("Əsas") — mirrors the mobile app's home screen: a Buy / Sell context
+// Home ("Əsas") – mirrors the mobile app's home screen: a Buy / Sell context
 // toggle over the same cards and lists, rather than a separate dashboard UI.
 export default async function MemberDashboard() {
   const [user, t] = await Promise.all([requireUser(), getT()]);

@@ -37,8 +37,8 @@ export default async function OperatorJobDetail({
         <Link href="/operator/jobs">{t.operator.job.back}</Link>
       </div>
       <PageHeader
-        title={`${booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name)} · ${booking.farm?.name ?? "—"}`}
-        subtitle={`${booking.estimated_hectares ?? "—"} ${t.common.hectares} · ${fmtDateTime(booking.scheduled_for, locale)}`}
+        title={`${booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name)} · ${booking.farm?.name ?? "–"}`}
+        subtitle={`${booking.estimated_hectares ?? "–"} ${t.common.hectares} · ${fmtDateTime(booking.scheduled_for, locale)}`}
         actions={<StatusBadge status={booking.status} />}
       />
 
@@ -107,7 +107,7 @@ export default async function OperatorJobDetail({
                 <Avatar name={booking.customer.name} color="#1f6b3a" />
                 <div>
                   <div className="font-medium">{booking.customer.name}</div>
-                  <div className="text-xs text-[var(--muted)]">{booking.customer.phone ?? "—"}</div>
+                  <div className="text-xs text-[var(--muted)]">{booking.customer.phone ?? "–"}</div>
                 </div>
               </div>
             </div>
@@ -125,12 +125,12 @@ export default async function OperatorJobDetail({
                 value={
                   booking.estimated_hectares
                     ? `${booking.estimated_hectares} ${t.common.hectares}`
-                    : "—"
+                    : "–"
                 }
               />
               <Field
                 label={t.common.tractor}
-                value={booking.listing?.title ?? "—"}
+                value={booking.listing?.title ?? "–"}
               />
               <Field
                 label={t.operator.job.yourShare}

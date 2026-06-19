@@ -57,7 +57,7 @@ export function AiChat({
   const activeIdRef = useRef<number | null>(active?.id ?? null);
 
   // When the route (active thread) changes, reset to the server-rendered history.
-  // React's "adjust state during render" pattern — no effect, no cascading render.
+  // React's "adjust state during render" pattern – no effect, no cascading render.
   const [seenId, setSeenId] = useState<number | null>(active?.id ?? null);
   if (seenId !== (active?.id ?? null)) {
     setSeenId(active?.id ?? null);

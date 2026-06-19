@@ -10,6 +10,7 @@ import {
   cancelBookingAction,
   payBookingAction,
   proposePriceAction,
+  reviewBookingAction,
 } from "./actions";
 import type { BookingStatus } from "@/lib/api-types";
 
@@ -23,7 +24,9 @@ export function BookingActions({
   proposedByMe,
   cancellableUntil,
   suggestedAmount,
+  cancellationFee = null,
   isPaid = false,
+  hasMyReview = false,
   proposedScheduledFor = null,
 }: {
   bookingId: number;
@@ -37,7 +40,11 @@ export function BookingActions({
   proposedByMe: boolean;
   cancellableUntil: string | null;
   suggestedAmount: number | null;
+  /** Late-cancellation fee owed on a cancelled booking, if any. */
+  cancellationFee?: number | null;
   isPaid?: boolean;
+  /** The customer already reviewed this booking – hide the review form. */
+  hasMyReview?: boolean;
   /** A schedule-change proposal awaiting consent (applied on agree). */
   proposedScheduledFor?: string | null;
 }) {
@@ -53,6 +60,10 @@ export function BookingActions({
   );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [rating, setRating] = useState<number>(0);
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewDone, setReviewDone] = useState<boolean>(false);
 
   function onCancel() {
     // Past the free window with a committed price → confirm with the fee warning.
@@ -122,11 +133,36 @@ export function BookingActions({
     });
   }
 
+  function onReview() {
+    if (!rating) {
+      setReviewError(t.farmer.bookingDetail.selectRating);
+      return;
+    }
+    startTransition(async () => {
+      setReviewError(null);
+      const r = await reviewBookingAction(bookingId, {
+        rating,
+        comment: reviewComment.trim() || undefined,
+      });
+      if (!r.ok) setReviewError(r.message);
+      else {
+        setReviewDone(true);
+        router.refresh();
+      }
+    });
+  }
+
   // Cancelling is free while pending or before the free-cancel deadline;
   // later it's still possible but the late-cancellation fee applies
   // (warned in the confirm dialog).
   const canCancel = ["pending", "accepted", "scheduled"].includes(status);
-  const canPay = ["accepted", "in_progress", "completed"].includes(status) && !isPaid;
+  // Reviews are left once per user, only after the job is completed.
+  const canReview = status === "completed" && !hasMyReview && !reviewDone;
+  // Mirror BookingPolicy::pay: a job is payable once in progress or completed,
+  // or when a cancelled booking still owes a late-cancellation fee. An accepted
+  // (not yet started) booking is NOT payable – don't offer a form the server rejects.
+  const owesCancellationFee = status === "cancelled" && (cancellationFee ?? 0) > 0;
+  const canPay = (["in_progress", "completed"].includes(status) || owesCancellationFee) && !isPaid;
   const negotiable = ["pending", "accepted", "scheduled"].includes(status);
 
   return (
@@ -264,6 +300,52 @@ export function BookingActions({
             )}
           </div>
         </Card>
+      )}
+
+      {canReview && (
+        <Card>
+          <CardHeader title={t.farmer.bookingDetail.reviewTitle} subtitle={t.farmer.bookingDetail.reviewHint} />
+          <div className="p-5 space-y-3 text-sm">
+            <div className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setRating(n)}
+                  aria-label={`${n}`}
+                  className="text-2xl leading-none"
+                  style={{ color: n <= rating ? "#f5a623" : "#d4d8cf" }}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+            <textarea
+              className="input"
+              rows={3}
+              placeholder={t.farmer.bookingDetail.reviewComment}
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+            />
+            <button
+              onClick={onReview}
+              disabled={pending}
+              className="btn btn-primary w-full disabled:opacity-50"
+            >
+              {t.farmer.bookingDetail.submitReview}
+            </button>
+            {reviewError && (
+              <div className="p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-xs text-[#8a2418]">
+                {reviewError}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+      {(hasMyReview || reviewDone) && status === "completed" && (
+        <div className="p-3 rounded-lg bg-[#e3f3e7] border border-[#bcdcc3] text-xs text-[#19582f] text-center">
+          {t.farmer.bookingDetail.reviewThanks}
+        </div>
       )}
 
       {canCancel && (

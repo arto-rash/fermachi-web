@@ -1,4 +1,4 @@
-// Pure geometry helpers — safe to import from both client and server (no "window").
+// Pure geometry helpers – safe to import from both client and server (no "window").
 import type { GeoJSONPolygon } from "./api-types";
 
 /** A drawn-map vertex / ring point as [lng, lat]. */

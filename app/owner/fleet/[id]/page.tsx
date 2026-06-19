@@ -57,7 +57,7 @@ export default async function ListingDetail({
         <Stat label={t.owner.tractor.status} value={<StatusBadge status={listing.status} />} />
         <Stat
           label={t.owner.tractor.hourlyRate}
-          value={listing.price != null ? fmtMoney(listing.price, listing.currency, locale) : "—"}
+          value={listing.price != null ? fmtMoney(listing.price, listing.currency, locale) : "–"}
         />
         <Stat label={t.owner.tractor.perHectare} value={tBillingUnit(t, listing.price_unit)} />
         <Stat
@@ -71,7 +71,7 @@ export default async function ListingDetail({
         <div className="space-y-4">
           {listing.photo_url && (
             <Card className="overflow-hidden">
-              {/* Plain <img> on purpose — avoids next/image remote-host config. */}
+              {/* Plain <img> on purpose – avoids next/image remote-host config. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={listing.photo_url}
@@ -118,18 +118,18 @@ export default async function ListingDetail({
             <CardHeader title={t.owner.tractor.specs} />
             <div className="p-5 grid grid-cols-2 gap-4">
               <Field label={t.owner.tractor.make} value={tListingType(t, listing.type)} />
-              <Field label={t.owner.tractor.model} value={listing.category?.name ?? "—"} />
+              <Field label={t.owner.tractor.model} value={listing.category?.name ?? "–"} />
               <Field
                 label={t.owner.tractor.hp}
-                value={listing.quantity_available ?? "—"}
+                value={listing.quantity_available ?? "–"}
               />
-              <Field label={t.owner.tractor.reg} value={listing.unit ?? "—"} />
+              <Field label={t.owner.tractor.reg} value={listing.unit ?? "–"} />
               <Field
                 label={t.owner.tractor.radius}
                 value={
                   listing.location.service_radius_km
                     ? `${listing.location.service_radius_km} km`
-                    : "—"
+                    : "–"
                 }
               />
             </div>
@@ -159,7 +159,7 @@ export default async function ListingDetail({
                   <div>
                     <div className="font-medium">{listing.operator.name}</div>
                     <div className="text-xs text-[var(--muted)]">
-                      ★ {listing.operator.rating_avg.toFixed(1)} · {listing.operator.phone ?? "—"}
+                      ★ {listing.operator.rating_avg.toFixed(1)} · {listing.operator.phone ?? "–"}
                     </div>
                   </div>
                 </div>

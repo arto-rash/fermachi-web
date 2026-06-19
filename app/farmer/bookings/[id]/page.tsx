@@ -35,7 +35,7 @@ export default async function BookingDetail({
   }
 
   const isLive = booking.status === "in_progress";
-  const farmName = booking.farm?.name ?? "—";
+  const farmName = booking.farm?.name ?? "–";
 
   // One detail page for both sides (like mobile): the customer pays/cancels,
   // the provider accepts/negotiates/starts/completes.
@@ -134,7 +134,11 @@ export default async function BookingDetail({
                     <div className={`text-sm font-medium ${it.done ? "" : "text-[var(--muted)]"}`}>
                       {it.label}
                     </div>
-                    <div className="text-xs text-[var(--muted)]">{fmtDateTime(it.at, locale)}</div>
+                    {/* Only show a timestamp for steps that have actually happened;
+                        otherwise a pending booking looks accepted/started/completed. */}
+                    <div className="text-xs text-[var(--muted)]">
+                      {it.done && it.at ? fmtDateTime(it.at, locale) : "–"}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -156,7 +160,7 @@ export default async function BookingDetail({
                   booking.farm.size_hectares != null
                     ? `${booking.farm.size_hectares} ${t.common.hectares} · `
                     : ""
-                }${booking.farm.primary_crop ?? "—"}`}
+                }${booking.farm.primary_crop ?? "–"}`}
               />
               <div className="p-3">
                 <FarmMap
@@ -214,7 +218,7 @@ export default async function BookingDetail({
                     ? `${booking.estimated_hectares} ${t.common.hectares}`
                     : booking.estimated_hours
                     ? `${booking.estimated_hours} h`
-                    : "—"
+                    : "–"
                 }
               />
               <Field
@@ -226,7 +230,7 @@ export default async function BookingDetail({
                 value={
                   booking.agreed_price != null
                     ? fmtMoney(booking.agreed_price, booking.currency, locale)
-                    : "—"
+                    : "–"
                 }
               />
               <Field
@@ -234,7 +238,7 @@ export default async function BookingDetail({
                 value={
                   booking.final_price
                     ? fmtMoney(booking.final_price, booking.currency, locale)
-                    : "—"
+                    : "–"
                 }
               />
               {booking.delivery_method && (
@@ -257,6 +261,21 @@ export default async function BookingDetail({
                 <Field
                   label={t.farmer.bookingDetail.cancellationFee}
                   value={fmtMoney(booking.cancellation_fee, booking.currency, locale)}
+                />
+              )}
+              {isCustomer && (booking.buyer_fee ?? 0) > 0 && (
+                <Field
+                  label={t.farmer.bookingDetail.serviceFee.replace(
+                    "{rate}",
+                    String(Math.round((booking.buyer_commission_rate ?? 0.05) * 100)),
+                  )}
+                  value={fmtMoney(booking.buyer_fee, booking.currency, locale)}
+                />
+              )}
+              {isCustomer && booking.total_due != null && (booking.cancellation_fee ?? 0) === 0 && (
+                <Field
+                  label={t.farmer.bookingDetail.totalDueLabel}
+                  value={fmtMoney(booking.total_due, booking.currency, locale)}
                 />
               )}
               {isProvider && booking.provider_net != null && (booking.cancellation_fee ?? 0) === 0 && (
@@ -299,7 +318,7 @@ export default async function BookingDetail({
                     <div className="font-medium text-sm">{booking.operator.name}</div>
                     <div className="text-xs text-[var(--muted)]">
                       ★ {booking.operator.rating_avg.toFixed(1)} ·{" "}
-                      {booking.operator.phone ?? "—"}
+                      {booking.operator.phone ?? "–"}
                     </div>
                   </div>
                 </div>
@@ -333,7 +352,9 @@ export default async function BookingDetail({
               proposedByMe={booking.price_proposed_by != null && booking.price_proposed_by === user.id}
               cancellableUntil={booking.cancellable_until}
               suggestedAmount={booking.total_due ?? booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
+              cancellationFee={booking.cancellation_fee}
               isPaid={booking.is_paid ?? false}
+              hasMyReview={booking.has_my_review ?? false}
               proposedScheduledFor={booking.proposed_scheduled_for}
             />
           )}

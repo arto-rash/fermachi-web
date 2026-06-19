@@ -112,7 +112,7 @@ export function RequestForm({
                 value={categoryId}
                 onChange={(e) => setCategoryId(Number(e.target.value))}
               >
-                {categories.length === 0 && <option value={0}>—</option>}
+                {categories.length === 0 && <option value={0}>–</option>}
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {tService(t, c.slug, c.name)} · {tListingType(t, c.type)}
@@ -242,13 +242,13 @@ export function RequestForm({
             <div className="flex justify-between">
               <span className="text-[var(--muted)]">{t.request.category}</span>
               <span className="font-medium text-right">
-                {category ? tService(t, category.slug, category.name) : "—"}
+                {category ? tService(t, category.slug, category.name) : "–"}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--muted)]">{t.request.locationTitle}</span>
               <span className="font-medium text-right">
-                {locMode === "farm" ? farm?.name ?? "—" : pin ? t.request.pickedPoint : t.request.noLocation}
+                {locMode === "farm" ? farm?.name ?? "–" : pin ? t.request.pickedPoint : t.request.noLocation}
               </span>
             </div>
             {isGoods ? (
@@ -260,7 +260,7 @@ export function RequestForm({
               <div className="flex justify-between">
                 <span className="text-[var(--muted)]">{t.request.date}</span>
                 <span className="font-medium">
-                  {when ? fmtDateTime(new Date(when).toISOString(), locale) : "—"}
+                  {when ? fmtDateTime(new Date(when).toISOString(), locale) : "–"}
                 </span>
               </div>
             )}

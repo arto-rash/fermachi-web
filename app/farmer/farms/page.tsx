@@ -43,7 +43,7 @@ export default async function MyFarms() {
                 title={f.name}
                 subtitle={`${
                   f.size_hectares != null ? `${f.size_hectares} ${t.common.hectares} · ` : ""
-                }${f.primary_crop ?? "—"}`}
+                }${f.primary_crop ?? "–"}`}
                 action={
                   <div className="flex items-center gap-2">
                     {f.soil_type ? <Badge tone="gray">{f.soil_type}</Badge> : null}
@@ -63,9 +63,9 @@ export default async function MyFarms() {
                 />
               </div>
               <div className="p-5 grid grid-cols-2 gap-4 border-t">
-                <Field label={t.farmer.farms.regionLabel} value={f.region ?? "—"} />
-                <Field label={t.farmer.farms.countryLabel} value={(f.country ?? "—").toUpperCase()} />
-                <Field label={t.farmer.farms.primaryCrop} value={f.primary_crop ?? "—"} />
+                <Field label={t.farmer.farms.regionLabel} value={f.region ?? "–"} />
+                <Field label={t.farmer.farms.countryLabel} value={(f.country ?? "–").toUpperCase()} />
+                <Field label={t.farmer.farms.primaryCrop} value={f.primary_crop ?? "–"} />
                 <Field label={t.farmer.farms.createdAt} value={fmtDate(f.created_at, locale)} />
               </div>
             </Card>

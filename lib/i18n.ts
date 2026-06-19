@@ -232,7 +232,7 @@ const az = {
     nearMe: "Yaxınlıqda",
   },
   landing: {
-    promoTitle: "Tələbə görə mexanizasiya — sifarişdən məhsul yığımına qədər.",
+    promoTitle: "Tələbə görə mexanizasiya – sifarişdən məhsul yığımına qədər.",
     promoBlurb:
       "Fermachi kiçik fermerləri yaxınlıqdakı traktor sahibləri, traktorları idarə edən operatorlar və admin dispetçerlərlə birləşdirir.",
     demoFooter: "© Fermachi · demo versiyası",
@@ -278,7 +278,7 @@ const az = {
       save: "Yadda saxla",
       saving: "Yadda saxlanılır…",
       deleteConfirm: "Bu texnika silinsin? Geri qaytarmaq olmaz.",
-      noEquipmentBlurb: "Hələ texnika əlavə etməmisiniz. Traktor, dron və ya digər texnikanızı əlavə edin — yalnız uyğun texnikası olanlar həmin işi qəbul edə bilər.",
+      noEquipmentBlurb: "Hələ texnika əlavə etməmisiniz. Traktor, dron və ya digər texnikanızı əlavə edin – yalnız uyğun texnikası olanlar həmin işi qəbul edə bilər.",
       typeLabel: "Texnikanın növü",
       typeOther: "Digər",
       otherTypeLabel: "Növün adı",
@@ -293,7 +293,7 @@ const az = {
       trackingLabel: "GPS izləmə",
       trackingComingSoon: "Tezliklə",
       trackingNote: "Canlı GPS izləmə hazırlanır. İndilik məkan əl ilə qeyd olunur.",
-      none: "—",
+      none: "–",
     },
     dashboard: {
       welcome: "Yenidən xoş gəldiniz",
@@ -398,7 +398,7 @@ const az = {
       reference: "İstinad",
       billing: "Hesablaşma",
       estimated: "Təxmini",
-      quotedLabel: "Razılaşdırılmış",
+      quotedLabel: "Təxmini qiymət",
       final: "Yekun",
       ownerNoTractor: "Sahib hələ traktor təyin etməyib.",
       operatorPending: "Operator tezliklə təyin ediləcək.",
@@ -411,6 +411,12 @@ const az = {
       needsChange: "Planları dəyişmək lazımdır?",
       submittingPayment: "Göndərilir…",
       submitPayment: "Ödənişi göndər",
+      reviewTitle: "Rəy yazın",
+      reviewHint: "Təcrübənizi qiymətləndirin",
+      reviewComment: "Şərh (istəyə bağlı)",
+      submitReview: "Rəyi göndər",
+      reviewThanks: "Rəyiniz üçün təşəkkürlər!",
+      selectRating: "Zəhmət olmasa qiymət seçin.",
       enterValidAmount: "Düzgün məbləğ daxil edin.",
       priceAgreement: "Qiymət razılaşması",
       agreedPrice: "Razılaşdırılmış qiymət",
@@ -432,7 +438,9 @@ const az = {
       cancellationFee: "Ləğvetmə haqqı",
       youReceive: "Siz alacaqsınız",
       afterCommission: "{rate}% komissiyadan sonra",
-      lateCancelWarning: "Pulsuz ləğv müddəti keçib — razılaşdırılmış qiymətin 15%-i həcmində ləğvetmə haqqı tutulacaq. Davam edilsin?",
+      serviceFee: "Xidmət haqqı ({rate}%)",
+      totalDueLabel: "Ödəniləcək cəm",
+      lateCancelWarning: "Pulsuz ləğv müddəti keçib – razılaşdırılmış qiymətin 15%-i həcmində ləğvetmə haqqı tutulacaq. Davam edilsin?",
     },
     farms: {
       title: "Təsərrüfatlarım",
@@ -587,6 +595,7 @@ const az = {
       quoted: "Təklif edilən qiymət",
       confirm: "Təsdiqlə",
       start: "Başlat",
+      startWindowHint: "İşə planlaşdırılan vaxtdan ən çox 2 saat əvvəl başlamaq olar.",
       complete: "Tamamla",
       finalPrice: "Yekun qiymət",
       actualHa: "Faktiki hektar (ixtiyari)",
@@ -596,7 +605,7 @@ const az = {
       agreeToPrice: "Qiymətə razıyam",
       counterOffer: "Qarşı təklif",
       noPriceYet: "Qiymət razılaşdırılmayıb",
-      priceLockedHint: "Qiymət əvvəlcədən razılaşdırılıb — yekun məbləğ budur.",
+      priceLockedHint: "Qiymət əvvəlcədən razılaşdırılıb – yekun məbləğ budur.",
       withdraw: "İmtina et",
       withdrawConfirm: "Bu sifarişdən imtina edilsin? Açıq sorğu digər təchizatçılara yenidən açılacaq.",
     },
@@ -637,7 +646,7 @@ const az = {
     job: {
       back: "← İş növbəsi",
       fieldMap: "Sahə xəritəsi",
-      live: "Canlı — son siqnal bayaq",
+      live: "Canlı – son siqnal bayaq",
       plotWillUpdate: "Başladığınız zaman güncəllənəcək",
       noteFromFarmer: "Fermerin qeydi",
       progress: "Tərəqqi",
@@ -1099,7 +1108,7 @@ const en: typeof az = {
     nearMe: "Near me",
   },
   landing: {
-    promoTitle: "Mechanization, on demand — from request to harvest.",
+    promoTitle: "Mechanization, on demand – from request to harvest.",
     promoBlurb:
       "Fermachi connects smallholder farmers with nearby tractor owners, the operators who drive them, and the dispatch admins behind the network.",
     demoFooter: "© Fermachi · demo build",
@@ -1145,7 +1154,7 @@ const en: typeof az = {
       save: "Save",
       saving: "Saving…",
       deleteConfirm: "Delete this equipment? This can't be undone.",
-      noEquipmentBlurb: "You haven't added any equipment yet. Add your tractor, drone or other machinery — only owners of the matching equipment can take that job.",
+      noEquipmentBlurb: "You haven't added any equipment yet. Add your tractor, drone or other machinery – only owners of the matching equipment can take that job.",
       typeLabel: "Equipment type",
       typeOther: "Other",
       otherTypeLabel: "Type name",
@@ -1160,7 +1169,7 @@ const en: typeof az = {
       trackingLabel: "GPS tracking",
       trackingComingSoon: "Coming soon",
       trackingNote: "Live GPS tracking is in the works. For now location is set manually.",
-      none: "—",
+      none: "–",
     },
     dashboard: {
       welcome: "Welcome back",
@@ -1277,6 +1286,12 @@ const en: typeof az = {
       needsChange: "Need to change plans?",
       submittingPayment: "Submitting…",
       submitPayment: "Submit payment",
+      reviewTitle: "Leave a review",
+      reviewHint: "Rate your experience",
+      reviewComment: "Comment (optional)",
+      submitReview: "Submit review",
+      reviewThanks: "Thanks for your review!",
+      selectRating: "Please select a rating.",
       enterValidAmount: "Enter a valid amount.",
       priceAgreement: "Price agreement",
       agreedPrice: "Agreed price",
@@ -1298,7 +1313,9 @@ const en: typeof az = {
       cancellationFee: "Cancellation fee",
       youReceive: "You receive",
       afterCommission: "after {rate}% commission",
-      lateCancelWarning: "The free-cancellation window has passed — a cancellation fee of 15% of the agreed price will apply. Continue?",
+      serviceFee: "Service fee ({rate}%)",
+      totalDueLabel: "Total due",
+      lateCancelWarning: "The free-cancellation window has passed – a cancellation fee of 15% of the agreed price will apply. Continue?",
     },
     farms: {
       title: "My farms",
@@ -1352,7 +1369,7 @@ const en: typeof az = {
       nothingToReview: "Nothing to review right now",
       net: "Net",
       fleetStatus: "Fleet status",
-      noTractors: "No tractors yet —",
+      noTractors: "No tractors yet –",
       addOne: "add one",
       activeJobsTitle: "Active jobs",
       noActiveJobs: "No jobs in progress",
@@ -1453,6 +1470,7 @@ const en: typeof az = {
       quoted: "Quoted price",
       confirm: "Confirm",
       start: "Start",
+      startWindowHint: "A job can be started at most 2 hours before its scheduled time.",
       complete: "Complete",
       finalPrice: "Final price",
       actualHa: "Actual hectares (optional)",
@@ -1462,7 +1480,7 @@ const en: typeof az = {
       agreeToPrice: "Agree to price",
       counterOffer: "Counter-offer",
       noPriceYet: "Price not agreed yet",
-      priceLockedHint: "The price was agreed up front — this is the final amount.",
+      priceLockedHint: "The price was agreed up front – this is the final amount.",
       withdraw: "Withdraw",
       withdrawConfirm: "Withdraw from this job? An open request reopens for other providers.",
     },
@@ -1503,7 +1521,7 @@ const en: typeof az = {
     job: {
       back: "← Job queue",
       fieldMap: "Field map",
-      live: "Live — last ping just now",
+      live: "Live – last ping just now",
       plotWillUpdate: "Plot will update once you start",
       noteFromFarmer: "Note from farmer",
       progress: "Progress",
@@ -1965,7 +1983,7 @@ const ru: typeof az = {
     nearMe: "Рядом",
   },
   landing: {
-    promoTitle: "Механизация по запросу — от заказа до сбора урожая.",
+    promoTitle: "Механизация по запросу – от заказа до сбора урожая.",
     promoBlurb:
       "Fermachi связывает мелких фермеров с ближайшими владельцами тракторов, операторами, которые ими управляют, и администраторами-диспетчерами сети.",
     demoFooter: "© Fermachi · демоверсия",
@@ -1979,7 +1997,7 @@ const ru: typeof az = {
     signingIn: "Вход…",
     register: "Регистрация",
     creating: "Создание учётной записи…",
-    iAmA: "Я —",
+    iAmA: "Я –",
     fullName: "Полное имя",
     email: "Эл. почта",
     phone: "Телефон (необязательно)",
@@ -2011,7 +2029,7 @@ const ru: typeof az = {
       save: "Сохранить",
       saving: "Сохранение…",
       deleteConfirm: "Удалить эту технику? Действие необратимо.",
-      noEquipmentBlurb: "Вы ещё не добавили технику. Добавьте трактор, дрон или другую технику — только владельцы подходящей техники могут взять такой заказ.",
+      noEquipmentBlurb: "Вы ещё не добавили технику. Добавьте трактор, дрон или другую технику – только владельцы подходящей техники могут взять такой заказ.",
       typeLabel: "Тип техники",
       typeOther: "Другое",
       otherTypeLabel: "Название типа",
@@ -2026,7 +2044,7 @@ const ru: typeof az = {
       trackingLabel: "GPS-отслеживание",
       trackingComingSoon: "Скоро",
       trackingNote: "Живое GPS-отслеживание в разработке. Пока местоположение задаётся вручную.",
-      none: "—",
+      none: "–",
     },
     dashboard: {
       welcome: "С возвращением",
@@ -2130,7 +2148,7 @@ const ru: typeof az = {
       reference: "Ссылка",
       billing: "Расчёт",
       estimated: "Примерно",
-      quotedLabel: "Согласовано",
+      quotedLabel: "Ориентировочная цена",
       final: "Итого",
       ownerNoTractor: "Владелец ещё не назначил трактор.",
       operatorPending: "Оператор будет назначен в ближайшее время.",
@@ -2143,6 +2161,12 @@ const ru: typeof az = {
       needsChange: "Нужно изменить планы?",
       submittingPayment: "Отправка…",
       submitPayment: "Отправить платёж",
+      reviewTitle: "Оставить отзыв",
+      reviewHint: "Оцените опыт",
+      reviewComment: "Комментарий (необязательно)",
+      submitReview: "Отправить отзыв",
+      reviewThanks: "Спасибо за отзыв!",
+      selectRating: "Пожалуйста, выберите оценку.",
       enterValidAmount: "Введите корректную сумму.",
       priceAgreement: "Согласование цены",
       agreedPrice: "Согласованная цена",
@@ -2164,7 +2188,9 @@ const ru: typeof az = {
       cancellationFee: "Сбор за отмену",
       youReceive: "Вы получите",
       afterCommission: "после комиссии {rate}%",
-      lateCancelWarning: "Период бесплатной отмены прошёл — будет удержан сбор за отмену в размере 15% от согласованной цены. Продолжить?",
+      serviceFee: "Сервисный сбор ({rate}%)",
+      totalDueLabel: "Итого к оплате",
+      lateCancelWarning: "Период бесплатной отмены прошёл – будет удержан сбор за отмену в размере 15% от согласованной цены. Продолжить?",
     },
     farms: {
       title: "Мои хозяйства",
@@ -2218,7 +2244,7 @@ const ru: typeof az = {
       nothingToReview: "Сейчас нет заявок на рассмотрение",
       net: "Чистыми",
       fleetStatus: "Статус техники",
-      noTractors: "Пока нет тракторов —",
+      noTractors: "Пока нет тракторов –",
       addOne: "добавить",
       activeJobsTitle: "Активные работы",
       noActiveJobs: "Нет выполняемых работ",
@@ -2319,6 +2345,7 @@ const ru: typeof az = {
       quoted: "Предложенная цена",
       confirm: "Подтвердить",
       start: "Начать",
+      startWindowHint: "Работу можно начать не раньше чем за 2 часа до запланированного времени.",
       complete: "Завершить",
       finalPrice: "Итоговая цена",
       actualHa: "Фактические гектары (необязательно)",
@@ -2328,7 +2355,7 @@ const ru: typeof az = {
       agreeToPrice: "Согласиться с ценой",
       counterOffer: "Встречное предложение",
       noPriceYet: "Цена не согласована",
-      priceLockedHint: "Цена согласована заранее — это итоговая сумма.",
+      priceLockedHint: "Цена согласована заранее – это итоговая сумма.",
       withdraw: "Отказаться",
       withdrawConfirm: "Отказаться от этого заказа? Открытая заявка снова станет доступна другим поставщикам.",
     },
@@ -2369,7 +2396,7 @@ const ru: typeof az = {
     job: {
       back: "← Очередь работ",
       fieldMap: "Карта поля",
-      live: "В реальном времени — последний сигнал только что",
+      live: "В реальном времени – последний сигнал только что",
       plotWillUpdate: "Участок обновится, когда вы начнёте",
       noteFromFarmer: "Заметка от фермера",
       progress: "Прогресс",
@@ -2625,7 +2652,7 @@ export function getDict(locale: Locale): Dict {
 
 /** Translate a backend status string to the user's locale; falls back to the raw string. */
 export function tStatus(t: Dict, status: string | null | undefined): string {
-  if (!status) return "—";
+  if (!status) return "–";
   const key = status as keyof Dict["status"];
   return (t.status as Record<string, string>)[key] ?? status.replace(/_/g, " ");
 }
@@ -2636,19 +2663,19 @@ export function tService(
   slug: string | null | undefined,
   fallback?: string | null,
 ): string {
-  if (!slug) return fallback ?? "—";
+  if (!slug) return fallback ?? "–";
   return (
     (t.service as Record<string, string>)[slug] ?? fallback ?? slug.replace(/-/g, " ")
   );
 }
 
 export function tPaymentMethod(t: Dict, m: string | null | undefined): string {
-  if (!m) return "—";
+  if (!m) return "–";
   return (t.paymentMethod as Record<string, string>)[m] ?? m.replace(/_/g, " ");
 }
 
 export function tBillingUnit(t: Dict, unit: string | null | undefined): string {
-  if (!unit) return "—";
+  if (!unit) return "–";
   if (unit === "per_hour") return t.common.perHour;
   if (unit === "per_hectare") return t.common.perHectare;
   if (unit === "per_trip") return t.common.perTrip;
@@ -2659,6 +2686,6 @@ export function tBillingUnit(t: Dict, unit: string | null | undefined): string {
 }
 
 export function tListingType(t: Dict, type: string | null | undefined): string {
-  if (!type) return "—";
+  if (!type) return "–";
   return (t.listingType as Record<string, string>)[type] ?? type;
 }

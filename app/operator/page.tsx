@@ -76,7 +76,7 @@ export default async function OperatorToday() {
           {active ? (
             <Card>
               <CardHeader
-                title={`${active.listing?.title ?? tService(t, active.category?.slug, active.category?.name)} · ${active.farm?.name ?? "—"}`}
+                title={`${active.listing?.title ?? tService(t, active.category?.slug, active.category?.name)} · ${active.farm?.name ?? "–"}`}
                 subtitle={active.reference}
                 action={<StatusBadge status={active.status} />}
               />
@@ -105,7 +105,7 @@ export default async function OperatorToday() {
                 />
                 <Field
                   label={t.operator.today.hectares}
-                  value={`${active.actual_hectares ?? "—"} / ${active.estimated_hectares ?? "—"}`}
+                  value={`${active.actual_hectares ?? "–"} / ${active.estimated_hectares ?? "–"}`}
                 />
                 <Field
                   label={t.operator.today.quoted}
@@ -113,7 +113,7 @@ export default async function OperatorToday() {
                 />
                 <Field
                   label={t.operator.today.tractor}
-                  value={active.listing?.title ?? "—"}
+                  value={active.listing?.title ?? "–"}
                 />
               </div>
               {active.estimated_hectares && active.actual_hectares && (
@@ -157,12 +157,12 @@ export default async function OperatorToday() {
                 />
                 <Field
                   label={t.operator.today.hectares}
-                  value={next.estimated_hectares ? `${next.estimated_hectares} ${t.common.hectares}` : "—"}
+                  value={next.estimated_hectares ? `${next.estimated_hectares} ${t.common.hectares}` : "–"}
                 />
-                <Field label={t.operator.today.farm} value={next.farm?.name ?? "—"} />
+                <Field label={t.operator.today.farm} value={next.farm?.name ?? "–"} />
                 <Field
                   label={t.operator.today.tractor}
-                  value={next.listing?.title ?? "—"}
+                  value={next.listing?.title ?? "–"}
                 />
               </div>
               <div className="px-5 pb-5">
@@ -183,7 +183,7 @@ export default async function OperatorToday() {
                   <Avatar name={active.customer.name} color="#1f6b3a" />
                   <div>
                     <div className="font-medium">{active.customer.name}</div>
-                    <div className="text-xs text-[var(--muted)]">{active.customer.phone ?? "—"}</div>
+                    <div className="text-xs text-[var(--muted)]">{active.customer.phone ?? "–"}</div>
                   </div>
                 </div>
                 {active.notes && (

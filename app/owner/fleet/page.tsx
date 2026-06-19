@@ -38,7 +38,7 @@ export default async function ListingsList() {
             <Card key={l.id}>
               <div className="h-32 relative bg-[var(--primary)] overflow-hidden rounded-t-2xl">
                 {l.photo_url && (
-                  /* Plain <img> on purpose — avoids next/image remote-host config. */
+                  /* Plain <img> on purpose – avoids next/image remote-host config. */
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={l.photo_url}
@@ -67,7 +67,7 @@ export default async function ListingsList() {
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--muted)]">{t.owner.fleet.hourly}</span>
                   <span className="font-semibold">
-                    {l.price != null ? fmtMoney(l.price, l.currency, locale) : "—"}
+                    {l.price != null ? fmtMoney(l.price, l.currency, locale) : "–"}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -78,7 +78,7 @@ export default async function ListingsList() {
                   <div className="flex justify-between text-xs text-[var(--muted)]">
                     <span>{t.common.quantity}</span>
                     <span className="font-medium text-[var(--foreground)]">
-                      {l.quantity_available != null ? `${l.quantity_available} ${l.unit ?? ""}` : "—"}
+                      {l.quantity_available != null ? `${l.quantity_available} ${l.unit ?? ""}` : "–"}
                     </span>
                   </div>
                 ) : (
@@ -92,7 +92,7 @@ export default async function ListingsList() {
                     <div className="flex justify-between text-xs text-[var(--muted)]">
                       <span>{t.owner.fleet.serviceRadius}</span>
                       <span className="font-medium text-[var(--foreground)]">
-                        {l.location.service_radius_km ? `${l.location.service_radius_km} km` : "—"}
+                        {l.location.service_radius_km ? `${l.location.service_radius_km} km` : "–"}
                       </span>
                     </div>
                   </>

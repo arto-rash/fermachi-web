@@ -206,14 +206,26 @@ export function BookingRowActions({
         </div>
       );
     }
+    // The job can only be started close to its scheduled time (mirrors
+    // BookingPolicy::start). Hide the start button until the window opens and
+    // explain why, instead of showing a button that the server will reject.
+    const startOpensAt = booking.startable_at ? new Date(booking.startable_at) : null;
+    const withinStartWindow = !startOpensAt || startOpensAt.getTime() <= Date.now();
     return (
-      <div className="flex gap-1.5 justify-end">
-        <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
-          {t.owner.bookings.start}
-        </button>
-        <button onClick={onWithdraw} disabled={pending} className="btn btn-ghost btn-sm text-[var(--danger)]">
-          {t.owner.bookings.withdraw}
-        </button>
+      <div className="flex flex-col gap-1.5 items-end">
+        {!withinStartWindow && (
+          <span className="text-xs text-[var(--muted)] text-right">{t.owner.bookings.startWindowHint}</span>
+        )}
+        <div className="flex gap-1.5 justify-end">
+          {withinStartWindow && (
+            <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
+              {t.owner.bookings.start}
+            </button>
+          )}
+          <button onClick={onWithdraw} disabled={pending} className="btn btn-ghost btn-sm text-[var(--danger)]">
+            {t.owner.bookings.withdraw}
+          </button>
+        </div>
       </div>
     );
   }
@@ -256,5 +268,5 @@ export function BookingRowActions({
       </>
     );
   }
-  return <span className="text-xs text-[var(--muted)]">—</span>;
+  return <span className="text-xs text-[var(--muted)]">–</span>;
 }

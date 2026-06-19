@@ -57,7 +57,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[id]">) {
     );
   }
 
-  // If the upstream failed (e.g. missing AI_API_KEY) it won't return a stream —
+  // If the upstream failed (e.g. missing AI_API_KEY) it won't return a stream –
   // surface its body/status so the client can show a friendly error.
   if (!upstream.ok || !upstream.body) {
     const text = await upstream.text().catch(() => "");

@@ -1,7 +1,7 @@
 import type { Locale } from "./i18n";
 
 // Every ISO 3166-1 alpha-2 region code. Display names are produced by the
-// built-in Intl.DisplayNames, localized to the active UI language — so there is
+// built-in Intl.DisplayNames, localized to the active UI language – so there is
 // no hand-maintained name list to keep in sync.
 export const COUNTRY_CODES = [
   "AD","AE","AF","AG","AI","AL","AM","AO","AR","AS","AT","AU","AW","AX","AZ",
@@ -25,7 +25,7 @@ export const COUNTRY_CODES = [
 
 export const DEFAULT_COUNTRY = "az";
 
-// Curated names where a runtime's CLDR is unreliable — e.g. some browsers return
+// Curated names where a runtime's CLDR is unreliable – e.g. some browsers return
 // "Azerbaijani" for AZ in the `az` locale instead of "Azərbaycan". These win over
 // Intl.DisplayNames and are identical on server and client (no hydration drift).
 const NAME_OVERRIDES: Record<string, Record<string, string>> = {

@@ -17,13 +17,13 @@ import type { User } from "@/lib/api-types";
 // operator/admin are separate areas, gated by role.
 export type Section = "member" | "operator" | "admin";
 
-// Chat bubble — shared across every section's nav so messages are always reachable.
+// Chat bubble – shared across every section's nav so messages are always reachable.
 const MESSAGES_ICON = "M21 11.5a8.38 8.38 0 0 1-9 8.32L3 21l1.18-3.55A8.38 8.38 0 1 1 21 11.5z";
 
-// Sparkle — the FermachiAI mark, reachable from every section.
+// Sparkle – the FermachiAI mark, reachable from every section.
 const AI_ICON = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z";
 
-// Person — the profile/account section, reachable from every section.
+// Person – the profile/account section, reachable from every section.
 const PROFILE_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0";
 
 type NavItem = { key: string; href: string; icon: string; exact?: boolean };
@@ -33,7 +33,7 @@ type NavItem = { key: string; href: string; icon: string; exact?: boolean };
 // listings, incoming + nearby requests). Routes stay where they live today.
 // Ordered to mirror the mobile app's tabs: Əsas, Kəşf et, Sifariş ver,
 // Sifarişlərim (one merged list, both sides), Elanlarım, Təsərrüfatlarım,
-// Yaxınlıqdakı sorğular — so the two clients feel like the same product.
+// Yaxınlıqdakı sorğular – so the two clients feel like the same product.
 const NAV_PATHS: Record<Section, NavItem[]> = {
   member: [
     { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
@@ -127,7 +127,7 @@ export async function AppShell({
   // Token for the browser realtime client (the auth cookie is httpOnly).
   const realtimeToken = await getToken();
 
-  // Shared sidebar body — rendered both in the fixed desktop rail and inside
+  // Shared sidebar body – rendered both in the fixed desktop rail and inside
   // the mobile drawer, so the two never drift out of sync.
   const sidebarBody = (
     <>
@@ -182,7 +182,7 @@ export async function AppShell({
         </div>
       )}
 
-      {/* Legal footer — always reachable from the shell. */}
+      {/* Legal footer – always reachable from the shell. */}
       <div className="px-5 py-3 border-t border-[var(--border)] flex items-center gap-3 text-[11px] text-[var(--muted)]">
         <Link href="/terms" className="hover:text-[var(--foreground)]">
           {t.legal.terms}
@@ -198,7 +198,7 @@ export async function AppShell({
   return (
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
-      {/* Fixed sidebar — stays put; only the main area scrolls. */}
+      {/* Fixed sidebar – stays put; only the main area scrolls. */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
         {sidebarBody}
       </aside>
@@ -229,7 +229,7 @@ export async function AppShell({
             <div className="hidden sm:block">
               <div className="text-sm font-medium leading-tight">{user.name}</div>
               <div className="text-[10px] text-[var(--muted)]">
-                {user.region ? `${user.region}` : "—"}
+                {user.region ? `${user.region}` : "–"}
                 {user.country ? ` · ${user.country.toUpperCase()}` : ""}
               </div>
             </div>

@@ -168,7 +168,7 @@ export function OpenRequestsFeed({
                     <div>
                       <div className="font-medium">{b.customer.name}</div>
                       <div className="text-xs text-[var(--muted)]">
-                        {b.location?.address ?? b.customer.region ?? "—"}
+                        {b.location?.address ?? b.customer.region ?? "–"}
                       </div>
                     </div>
                     <div className="flex-1" />
@@ -188,7 +188,7 @@ export function OpenRequestsFeed({
                         <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
                           {t.request.quantity}
                         </div>
-                        <div className="font-medium">{b.quantity ?? "—"}</div>
+                        <div className="font-medium">{b.quantity ?? "–"}</div>
                       </div>
                     ) : (
                       <div>

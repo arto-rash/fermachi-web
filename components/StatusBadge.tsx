@@ -25,7 +25,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 
 export function StatusBadge({ status }: { status: string | null | undefined }) {
   const t = useT();
-  if (!status) return <span className="badge badge-gray">—</span>;
+  if (!status) return <span className="badge badge-gray">–</span>;
   const tone = STATUS_TONE[status] ?? "gray";
   return <span className={`badge badge-${tone}`}>{tStatus(t, status)}</span>;
 }

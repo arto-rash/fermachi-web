@@ -15,7 +15,7 @@ function parseBoundary(raw: string): GeoJSONPolygon | null {
       return parsed as GeoJSONPolygon;
     }
   } catch {
-    // Ignore malformed boundary — fall back to lat/lng.
+    // Ignore malformed boundary – fall back to lat/lng.
   }
   return null;
 }

@@ -27,7 +27,7 @@ import type {
 export async function listCategories(type?: ListingType) {
   const r = await apiFetchPublic<{ data: Category[] }>("/categories", {
     query: type ? { type } : undefined,
-    // The catalog rarely changes — cache it for an hour instead of refetching
+    // The catalog rarely changes – cache it for an hour instead of refetching
     // on every render of the book / discovery pages.
     next: { revalidate: 3600 },
   });
@@ -186,22 +186,26 @@ export async function declineBooking(id: number) {
 export async function startBooking(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/start`, { method: "PATCH" });
 }
-/** Propose (or counter-propose) new terms — price, a new time, or both. */
+/** Propose (or counter-propose) new terms – price, a new time, or both. */
 export async function proposeBookingPrice(
   id: number,
   body: { price?: number | null; scheduled_for?: string | null },
 ) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/propose-price`, { method: "PATCH", body });
 }
-/** Agree to the counterparty's current proposal — locks price + applies any new time. */
+/** Agree to the counterparty's current proposal – locks price + applies any new time. */
 export async function agreeBookingPrice(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/agree-price`, { method: "PATCH" });
+}
+/** Leave a review (1–5 + optional comment) on a completed booking – once per user. */
+export async function reviewBooking(id: number, body: { rating: number; comment?: string }) {
+  return apiFetch(`/bookings/${id}/review`, { method: "POST", body });
 }
 /** Provider backs out before work starts (open request reopens; direct booking declines). */
 export async function withdrawBooking(id: number, reason?: string) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/withdraw`, { method: "PATCH", body: { reason } });
 }
-/** The bill is the pre-agreed price — completion only records actuals. */
+/** The bill is the pre-agreed price – completion only records actuals. */
 export async function completeBooking(
   id: number,
   body: { actual_hectares?: number | null; actual_hours?: number | null; quantity?: number | null; completion_notes?: string | null } = {},

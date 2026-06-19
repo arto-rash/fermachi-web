@@ -57,10 +57,10 @@ export default async function AdminUsers() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {(u.roles ?? []).map((r) => t.userRole[r]).join(", ") || "—"}
+                    {(u.roles ?? []).map((r) => t.userRole[r]).join(", ") || "–"}
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {u.region ?? "—"}
+                    {u.region ?? "–"}
                     {u.country ? ` · ${u.country.toUpperCase()}` : ""}
                   </td>
                   <td className="px-4 py-3 text-xs">{fmtDate(u.created_at, locale)}</td>

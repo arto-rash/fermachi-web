@@ -169,7 +169,7 @@ textarea.input { min-height: auto; }
 }
 .animate-bounce { animation: ai-bounce 1s infinite ease-in-out; }
 
-/* Markdown rendered in assistant bubbles — readable, compact, on-brand. */
+/* Markdown rendered in assistant bubbles – readable, compact, on-brand. */
 .ai-markdown { line-height: 1.55; }
 .ai-markdown > :first-child { margin-top: 0; }
 .ai-markdown > :last-child { margin-bottom: 0; }

@@ -7,10 +7,10 @@ export function fmtMoney(
   currency: string | null | undefined = DEFAULT_CURRENCY,
   // locale kept for signature compatibility; formatting is deterministic so SSR
   // (Node) and the browser never disagree (no Intl currency-symbol resolution,
-  // which differs between Node's ICU and browsers — e.g. "AZN 2" vs "2 ₼").
+  // which differs between Node's ICU and browsers – e.g. "AZN 2" vs "2 ₼").
   _locale?: Locale,
 ): string {
-  if (amount === null || amount === undefined) return "—";
+  if (amount === null || amount === undefined) return "–";
   const ccy = ((currency ?? DEFAULT_CURRENCY) || DEFAULT_CURRENCY).toUpperCase();
   const sym = ccy === "AZN" ? "₼" : ccy;
   // Round to a whole unit and group thousands with a space ("1 200 ₼").
@@ -33,7 +33,7 @@ export function fmtCompactMoney(
   return `${amount}${sep}${sym}`;
 }
 
-// Deterministic month names — the runtime's Intl `az` data is incomplete
+// Deterministic month names – the runtime's Intl `az` data is incomplete
 // (renders months as "M06"), and Node-vs-browser Intl differences would also
 // cause SSR hydration mismatches. These tables keep dates correct everywhere.
 const MONTHS_SHORT: Record<Locale, string[]> = {
@@ -45,21 +45,21 @@ const MONTHS_SHORT: Record<Locale, string[]> = {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function fmtDate(iso: string | null | undefined, locale?: Locale): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   const d = new Date(iso);
   const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
   return `${pad2(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function fmtDateTime(iso: string | null | undefined, locale?: Locale): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   const d = new Date(iso);
   const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
   return `${pad2(d.getDate())} ${months[d.getMonth()]}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 export function fmtTime(iso: string | null | undefined, locale?: Locale): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   const d = new Date(iso);
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
@@ -118,7 +118,7 @@ const RELATIVE_WRAP: Record<Locale, { past: (s: string) => string; future: (s: s
 };
 
 export function relative(iso: string | null | undefined, locale?: Locale): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   const diffMs = new Date(iso).getTime() - Date.now();
   const abs = Math.abs(diffMs);
   const mins = Math.round(abs / 60_000);

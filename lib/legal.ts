@@ -4,7 +4,7 @@ import type { Locale } from "./i18n";
  * Privacy Policy + Terms of Service content, per locale. Rendered at
  * /privacy and /terms (public pages). The text mirrors what the product
  * actually does (marketplace mediation, consent-based terms, late-cancel fee,
- * delivery options, AI assistant, notifications) — keep it in sync with
+ * delivery options, AI assistant, notifications) – keep it in sync with
  * FLOWS.md when rules change.
  */
 
@@ -46,7 +46,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: "3. Məlumatların paylaşılması",
         paragraphs: [
-          "Qarşı tərəf: sifariş zamanı adınız, reytinqiniz, telefonunuz və işin yeri (təsərrüfat) qarşı tərəfə görünür — bu, xidmətin işləməsi üçün zəruridir.",
+          "Qarşı tərəf: sifariş zamanı adınız, reytinqiniz, telefonunuz və işin yeri (təsərrüfat) qarşı tərəfə görünür – bu, xidmətin işləməsi üçün zəruridir.",
           "Xidmət təminatçıları: hostinq, push bildiriş xidməti (Expo) və AI təminatçısı. Onlar məlumatları yalnız bizim adımızdan emal edir.",
           "Məlumatlarınızı reklam məqsədilə üçüncü tərəflərə satmırıq.",
         ],
@@ -107,7 +107,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: "3. Sharing",
         paragraphs: [
-          "Counterparties: during a booking your name, rating, phone and the job location (farm) are visible to the other side — this is necessary for the service to work.",
+          "Counterparties: during a booking your name, rating, phone and the job location (farm) are visible to the other side – this is necessary for the service to work.",
           "Service providers: hosting, the push-notification service (Expo) and the AI provider. They process data only on our behalf.",
           "We do not sell your data to third parties for advertising.",
         ],
@@ -143,7 +143,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
     title: "Политика конфиденциальности",
     updated: `Последнее обновление: ${UPDATED}`,
     intro:
-      "Fermachi («мы») — маркетплейс, соединяющий фермеров с поставщиками техники, услуг и товаров. Эта политика объясняет, какие данные мы собираем, как используем их и какие у вас права.",
+      "Fermachi («мы») – маркетплейс, соединяющий фермеров с поставщиками техники, услуг и товаров. Эта политика объясняет, какие данные мы собираем, как используем их и какие у вас права.",
     sections: [
       {
         heading: "1. Какие данные мы собираем",
@@ -165,7 +165,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: "3. Передача данных",
         paragraphs: [
-          "Контрагент: при заказе ваша имя, рейтинг, телефон и место работы (хозяйство) видны другой стороне — это необходимо для работы сервиса.",
+          "Контрагент: при заказе ваша имя, рейтинг, телефон и место работы (хозяйство) видны другой стороне – это необходимо для работы сервиса.",
           "Поставщики услуг: хостинг, сервис push-уведомлений (Expo) и поставщик ИИ. Они обрабатывают данные только по нашему поручению.",
           "Мы не продаём ваши данные третьим лицам для рекламы.",
         ],
@@ -185,7 +185,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: "6. Безопасность",
         paragraphs: [
-          "Данные передаются по защищённым соединениям (HTTPS/WSS), доступ защищён токенами. Ни одна система не безопасна на 100% — сообщайте нам о подозрительной активности.",
+          "Данные передаются по защищённым соединениям (HTTPS/WSS), доступ защищён токенами. Ни одна система не безопасна на 100% – сообщайте нам о подозрительной активности.",
         ],
       },
       { heading: "7. Дети", paragraphs: ["Сервис не предназначен для лиц младше 18 лет."] },
@@ -211,7 +211,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "1. Xidmətin mahiyyəti",
         paragraphs: [
-          "Fermachi vasitəçi platformadır: fermerlərlə texnika, xidmət və ləvazimat təchizatçılarını birləşdirir. İş və ya satış müqaviləsi birbaşa istifadəçilər arasında bağlanır — Fermachi bu müqavilənin tərəfi deyil.",
+          "Fermachi vasitəçi platformadır: fermerlərlə texnika, xidmət və ləvazimat təchizatçılarını birləşdirir. İş və ya satış müqaviləsi birbaşa istifadəçilər arasında bağlanır – Fermachi bu müqavilənin tərəfi deyil.",
         ],
       },
       {
@@ -223,14 +223,14 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "3. Sifarişlər və qiymət razılaşması",
         paragraphs: [
-          "Qiymət (və dəyişdirilərsə, vaxt və çatdırılma haqqı) iş başlamazdan ƏVVƏL hər iki tərəfin razılığı ilə təsdiqlənir. Razılaşdırılmış məbləğ yekun fakturadır — sonradan birtərəfli dəyişdirilə bilməz.",
+          "Qiymət (və dəyişdirilərsə, vaxt və çatdırılma haqqı) iş başlamazdan ƏVVƏL hər iki tərəfin razılığı ilə təsdiqlənir. Razılaşdırılmış məbləğ yekun fakturadır – sonradan birtərəfli dəyişdirilə bilməz.",
           "İş yalnız planlaşdırılan vaxta yaxın (ən tezi 2 saat əvvəl) başlana bilər. Vaxtında qəbul edilməyən sorğular qüvvədən düşür.",
         ],
       },
       {
         heading: "4. Ləğvetmə qaydaları",
         paragraphs: [
-          "Sorğu qəbul edilməyibsə — istənilən vaxt pulsuz ləğv. Qəbul edildikdən sonra işin başlanmasına 6 saatdan çox qalıbsa — pulsuz.",
+          "Sorğu qəbul edilməyibsə – istənilən vaxt pulsuz ləğv. Qəbul edildikdən sonra işin başlanmasına 6 saatdan çox qalıbsa – pulsuz.",
           "6 saatdan az qalmış ləğvetmədə razılaşdırılmış qiymətin 15%-i həcmində ləğvetmə haqqı tutulur. İş başladıqdan sonra ləğvetmə mümkün deyil.",
           "Təchizatçı iş başlamazdan əvvəl sifarişdən imtina edə bilər; açıq sorğu bu halda digər təchizatçılara yenidən açılır.",
         ],
@@ -238,7 +238,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "5. Çatdırılma (mallar)",
         paragraphs: [
-          "Alıcı malı özü götürə bilər (pulsuz) və ya satıcının çatdırmasını seçə bilər — bu halda çatdırılma haqqı satıcı tərəfindən təklif olunur və alıcının razılığı ilə təsdiqlənir. Platforma vasitəsilə çatdırılma hazırlanır (\"tezliklə\").",
+          "Alıcı malı özü götürə bilər (pulsuz) və ya satıcının çatdırmasını seçə bilər – bu halda çatdırılma haqqı satıcı tərəfindən təklif olunur və alıcının razılığı ilə təsdiqlənir. Platforma vasitəsilə çatdırılma hazırlanır (\"tezliklə\").",
         ],
       },
       {
@@ -288,7 +288,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "1. What the service is",
         paragraphs: [
-          "Fermachi is an intermediary platform connecting farmers with equipment, service and supply providers. The work or sale contract is concluded directly between users — Fermachi is not a party to it.",
+          "Fermachi is an intermediary platform connecting farmers with equipment, service and supply providers. The work or sale contract is concluded directly between users – Fermachi is not a party to it.",
         ],
       },
       {
@@ -300,14 +300,14 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "3. Bookings & price agreement",
         paragraphs: [
-          "The price (and, if changed, the time and delivery fee) is confirmed by BOTH sides BEFORE work starts. The agreed amount is the final bill — it cannot be changed unilaterally afterwards.",
+          "The price (and, if changed, the time and delivery fee) is confirmed by BOTH sides BEFORE work starts. The agreed amount is the final bill – it cannot be changed unilaterally afterwards.",
           "A job may start only close to its scheduled time (at most 2 hours early). Requests not accepted in time expire.",
         ],
       },
       {
         heading: "4. Cancellation",
         paragraphs: [
-          "Before acceptance — free, anytime. After acceptance — free until 6 hours before the scheduled start.",
+          "Before acceptance – free, anytime. After acceptance – free until 6 hours before the scheduled start.",
           "Cancelling later incurs a cancellation fee of 15% of the agreed price. Once work has started, cancellation is no longer possible.",
           "A provider may withdraw before work starts; an open request then reopens for other providers.",
         ],
@@ -315,7 +315,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "5. Delivery (goods)",
         paragraphs: [
-          "The buyer may pick goods up (free) or choose seller delivery — the delivery fee is proposed by the seller and confirmed with the buyer's consent. Platform-provided transportation is in preparation (\"coming soon\").",
+          "The buyer may pick goods up (free) or choose seller delivery – the delivery fee is proposed by the seller and confirmed with the buyer's consent. Platform-provided transportation is in preparation (\"coming soon\").",
         ],
       },
       {
@@ -365,7 +365,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "1. Суть сервиса",
         paragraphs: [
-          "Fermachi — платформа-посредник, соединяющая фермеров с поставщиками техники, услуг и товаров. Договор о работе или продаже заключается напрямую между пользователями — Fermachi не является его стороной.",
+          "Fermachi – платформа-посредник, соединяющая фермеров с поставщиками техники, услуг и товаров. Договор о работе или продаже заключается напрямую между пользователями – Fermachi не является его стороной.",
         ],
       },
       {
@@ -377,14 +377,14 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "3. Заказы и согласование цены",
         paragraphs: [
-          "Цена (а при изменении — время и стоимость доставки) подтверждается ОБЕИМИ сторонами ДО начала работы. Согласованная сумма — это итоговый счёт; изменить её в одностороннем порядке нельзя.",
+          "Цена (а при изменении – время и стоимость доставки) подтверждается ОБЕИМИ сторонами ДО начала работы. Согласованная сумма – это итоговый счёт; изменить её в одностороннем порядке нельзя.",
           "Работу можно начать только близко к назначенному времени (максимум за 2 часа). Непринятые вовремя заявки истекают.",
         ],
       },
       {
         heading: "4. Отмена",
         paragraphs: [
-          "До принятия — бесплатно в любое время. После принятия — бесплатно до 6 часов до назначенного начала.",
+          "До принятия – бесплатно в любое время. После принятия – бесплатно до 6 часов до назначенного начала.",
           "При более поздней отмене удерживается сбор в размере 15% от согласованной цены. После начала работы отмена невозможна.",
           "Поставщик может отказаться до начала работы; открытая заявка в этом случае снова становится доступной другим поставщикам.",
         ],
@@ -392,7 +392,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "5. Доставка (товары)",
         paragraphs: [
-          "Покупатель может забрать товар сам (бесплатно) или выбрать доставку продавцом — стоимость доставки предлагается продавцом и подтверждается согласием покупателя. Доставка силами платформы готовится («скоро»).",
+          "Покупатель может забрать товар сам (бесплатно) или выбрать доставку продавцом – стоимость доставки предлагается продавцом и подтверждается согласием покупателя. Доставка силами платформы готовится («скоро»).",
         ],
       },
       {
