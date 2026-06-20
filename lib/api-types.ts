@@ -134,6 +134,9 @@ export interface Listing {
   rating_avg: number;
   rating_count: number;
   photo_url: string | null;
+  photos?: string[];
+  approval_status?: "pending" | "approved" | "rejected";
+  rejection_reason?: string | null;
   provider: User;
   operator: User | null;
 }

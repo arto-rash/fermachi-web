@@ -237,6 +237,7 @@ export interface ProviderListingBody {
   unit?: string | null;
   operator_id?: number | null;
   photo_url?: string | null;
+  photo_urls?: string[];
   attributes?: Record<string, unknown> | null;
 }
 export async function createProviderListing(body: ProviderListingBody) {
@@ -390,6 +391,17 @@ export async function adminListBookings() {
 }
 export async function adminListPayments() {
   return apiFetch<Paginated<Payment> | { data: Payment[] }>("/admin/payments");
+}
+export async function adminListListings(status?: string) {
+  return apiFetch<Paginated<Listing> | { data: Listing[] }>("/admin/listings", {
+    query: status ? { status } : undefined,
+  });
+}
+export async function adminApproveListing(id: number) {
+  return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/approve`, { method: "PATCH" });
+}
+export async function adminRejectListing(id: number, reason?: string) {
+  return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/reject`, { method: "PATCH", body: { reason } });
 }
 export async function adminStats() {
   const r = await apiFetch<Envelope<AdminStats> | AdminStats>("/admin/stats");

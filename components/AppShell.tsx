@@ -58,6 +58,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
   admin: [
     { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
+    { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
     { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },

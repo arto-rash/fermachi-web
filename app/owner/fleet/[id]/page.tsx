@@ -67,19 +67,38 @@ export default async function ListingDetail({
         />
       </div>
 
+      {listing.approval_status === "pending" && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {t.moderation.pendingNote}
+        </div>
+      )}
+      {listing.approval_status === "rejected" && (
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="font-semibold">{t.moderation.statusRejected}</div>
+          {listing.rejection_reason && (
+            <div className="mt-0.5">
+              {t.moderation.rejectionReason}: {listing.rejection_reason}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
-          {listing.photo_url && (
-            <Card className="overflow-hidden">
-              {/* Plain <img> on purpose – avoids next/image remote-host config. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={listing.photo_url}
-                alt={listing.title}
-                className="w-full max-h-80 object-cover"
-              />
-            </Card>
-          )}
+          {(() => {
+            const photos = listing.photos?.length ? listing.photos : listing.photo_url ? [listing.photo_url] : [];
+            if (photos.length === 0) return null;
+            return (
+              <Card className="overflow-hidden p-0">
+                <div className="flex gap-1 overflow-x-auto">
+                  {photos.map((p, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={p} alt={listing.title} className="h-80 w-auto max-w-full flex-shrink-0 object-cover" />
+                  ))}
+                </div>
+              </Card>
+            );
+          })()}
           {!isGoods && (
             <Card>
               <CardHeader title={t.owner.tractor.location} />
