@@ -1,5 +1,6 @@
 import React from "react";
 import { initials } from "@/lib/format";
+import { CountUp } from "./CountUp";
 
 export function Card({
   className = "",
@@ -89,7 +90,9 @@ export function Stat({
         {label}
       </div>
       <div className="mt-2 flex items-baseline gap-2">
-        <div className="stat-num text-[28px] leading-none font-bold">{value}</div>
+        <div className="stat-num text-[30px] leading-none font-bold">
+          {typeof value === "number" ? <CountUp value={value} /> : value}
+        </div>
         {delta && (
           <span
             className={`text-xs font-medium ${

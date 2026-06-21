@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Listing } from "@/lib/api-types";
+import { celebrate } from "@/lib/celebrate";
 import { approveListingAction, rejectListingAction } from "../actions";
 
 type Labels = {
@@ -44,7 +45,8 @@ export function ListingReview({
         message,
         photos.filter((p) => !removed[p]),
       );
-      router.push("/admin/listings");
+      celebrate();
+      setTimeout(() => router.push("/admin/listings"), 750);
     });
   const reject = () =>
     start(async () => {
@@ -104,10 +106,10 @@ export function ListingReview({
       </div>
 
       <div className="flex gap-2">
-        <button type="button" onClick={approve} disabled={pending} className="btn">
-          {labels.approve}
+        <button type="button" onClick={approve} disabled={pending} className="btn btn-primary btn-lg">
+          ✓ {labels.approve}
         </button>
-        <button type="button" onClick={reject} disabled={pending} className="btn btn-outline">
+        <button type="button" onClick={reject} disabled={pending} className="btn btn-outline btn-lg">
           {labels.reject}
         </button>
       </div>

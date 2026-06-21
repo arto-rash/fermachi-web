@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge } from "@/components/ui";
 import {
   adminListBookings,
@@ -54,12 +53,35 @@ export default async function AdminOverview() {
       .filter((p) => p.status === "held" || p.status === "pending")
       .reduce((s, p) => s + (p.amount ?? 0), 0);
 
+  const pending = stats?.listings?.pending_approval ?? 0;
+
   return (
     <div>
-      <PageHeader
-        title={t.admin.overview.title}
-        subtitle={fmtLongDate(new Date(), locale, true)}
-      />
+      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 mb-6 animate-bounce-in">
+        <div className="relative flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <div className="text-xs uppercase tracking-wider opacity-80">
+              {fmtLongDate(new Date(), locale, true)}
+            </div>
+            <h1 className="text-[26px] sm:text-3xl font-bold mt-1.5 flex items-center gap-2.5">
+              {t.admin.overview.title}
+              <span className="animate-float inline-block">🌱</span>
+            </h1>
+          </div>
+          {pending > 0 && (
+            <Link
+              href="/admin/listings"
+              className="glass-strong press rounded-2xl px-4 py-2.5 flex items-center gap-3 text-[var(--foreground)] no-underline"
+            >
+              <span className="tile tile-gold w-10 h-10 text-lg">⏳</span>
+              <span>
+                <span className="block text-xl font-bold leading-none">{pending}</span>
+                <span className="block text-xs text-[var(--muted)] mt-0.5">{t.nav.moderation}</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Stat label={t.admin.overview.totalUsers} value={totalUsers} />

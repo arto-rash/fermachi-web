@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f3;
+  --background: #f4f7f1;
   --foreground: #0f1a14;
   --card: #ffffff;
   --muted: #6b7167;
@@ -11,6 +11,18 @@
   --accent: #d8a23b;
   --danger: #c0392b;
   --info: #2c6fb0;
+
+  /* Vibrant accents layered on the green — energy without losing the brand. */
+  --lime: #5fb83d;
+  --teal: #199e7e;
+  --sky: #2f9ed6;
+  --gold: #f0a92e;
+
+  /* Signature gradients reused across heroes, buttons, marks. */
+  --grad-brand: linear-gradient(135deg, #1f6b3a 0%, #2f9e5a 48%, #5fb83d 100%);
+  --grad-brand-soft: linear-gradient(135deg, #1f6b3a, #199e7e);
+  --grad-gold: linear-gradient(135deg, #f0a92e, #d8843b);
+  --grad-sky: linear-gradient(135deg, #199e7e, #2f9ed6);
 }
 
 @theme inline {
@@ -24,6 +36,10 @@
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-lime: var(--lime);
+  --color-teal: var(--teal);
+  --color-sky: var(--sky);
+  --color-gold: var(--gold);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -42,8 +58,9 @@ html, body {
    sense of light without competing with the UI. */
 body {
   background-image:
-    radial-gradient(1100px 560px at 100% -8%, rgba(31, 107, 58, 0.07), transparent 60%),
-    radial-gradient(820px 480px at -8% 108%, rgba(216, 162, 59, 0.06), transparent 55%);
+    radial-gradient(900px 520px at 112% -10%, rgba(95, 184, 61, 0.12), transparent 60%),
+    radial-gradient(760px 460px at -12% 4%, rgba(25, 158, 126, 0.10), transparent 55%),
+    radial-gradient(840px 540px at 50% 122%, rgba(240, 169, 46, 0.08), transparent 55%);
   background-attachment: fixed;
 }
 
@@ -66,9 +83,9 @@ a, button, summary, [role="button"] {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   /* Soft, layered elevation so cards read as floating panels, not flat boxes. */
-  box-shadow: 0 1px 2px rgba(15, 26, 20, 0.04), 0 12px 28px -16px rgba(15, 26, 20, 0.16);
+  box-shadow: 0 1px 2px rgba(15, 26, 20, 0.04), 0 14px 32px -18px rgba(15, 26, 20, 0.18);
   transition: box-shadow 220ms ease, border-color 200ms ease, transform 200ms ease;
 }
 
@@ -77,7 +94,9 @@ a, button, summary, [role="button"] {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
   /* Large, easy-to-hit targets (≥44px) for less-confident users. */
   min-height: 44px;
   padding: 0.6rem 1.1rem;
@@ -92,15 +111,26 @@ a, button, summary, [role="button"] {
 .btn:active { transform: translateY(1px) scale(0.99); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(31,107,58,0.25); }
 .btn-primary {
-  background: linear-gradient(180deg, #2a7d49, var(--primary));
+  background: var(--grad-brand);
+  background-size: 140% 140%;
   color: var(--primary-foreground);
-  box-shadow: 0 1px 2px rgba(31,107,58,0.25), inset 0 1px 0 rgba(255,255,255,0.14);
+  box-shadow: 0 4px 14px -4px rgba(31, 107, 58, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #237040, #19582f);
-  box-shadow: 0 10px 22px -8px rgba(31,107,58,0.5);
-  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -8px rgba(47, 158, 90, 0.6);
+  transform: translateY(-2px);
 }
+/* A light streak sweeps across on hover. */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.38) 50%, transparent 64%);
+  transform: translateX(-130%);
+  transition: transform 620ms ease;
+  pointer-events: none;
+}
+.btn-primary:hover::after { transform: translateX(130%); }
 .btn-outline { background: #fff; border-color: var(--border); color: var(--foreground); }
 .btn-outline:hover { background: #eef1ea; border-color: #cdd4c5; }
 .btn-ghost { background: transparent; color: var(--foreground); }
@@ -230,6 +260,52 @@ textarea.input { min-height: auto; }
 /* Staggered content reveal on load. */
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .animate-rise { animation: rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---- Vibrant gradients, glass & playful motion ----------------------- */
+.grad-text { background: var(--grad-brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-text-gold { background: var(--grad-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: saturate(1.4) blur(16px);
+  -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.glow-primary { box-shadow: 0 18px 44px -20px rgba(31, 107, 58, 0.55); }
+.glow-gold { box-shadow: 0 18px 44px -20px rgba(240, 169, 46, 0.5); }
+
+/* Hero / feature panel: brand gradient with a soft top sheen. */
+.hero-panel { position: relative; overflow: hidden; background: var(--grad-brand); color: #f3fbef; }
+.hero-panel::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 55%);
+  pointer-events: none;
+}
+
+/* Gradient icon tiles. */
+.tile { display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--grad-brand); color: #fff; box-shadow: 0 8px 18px -8px rgba(31, 107, 58, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.tile-gold { background: var(--grad-gold); box-shadow: 0 8px 18px -8px rgba(240, 169, 46, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.tile-sky { background: var(--grad-sky); box-shadow: 0 8px 18px -8px rgba(47, 158, 214, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+
+/* Springy press for interactive tiles/cards. */
+.press { transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease; }
+.press:hover { transform: translateY(-3px); }
+.press:active { transform: scale(0.97); }
+
+/* Gentle float for accents/icons. */
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.animate-float { animation: float 4.5s ease-in-out infinite; }
+
+/* Bouncy entrance + staggered children (set --i on each child). */
+@keyframes bounce-in { 0% { opacity: 0; transform: translateY(14px) scale(0.96); } 60% { opacity: 1; transform: translateY(-3px) scale(1.01); } 100% { transform: translateY(0) scale(1); } }
+.animate-bounce-in { animation: bounce-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.stagger > * { animation: bounce-in 540ms cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+/* Shimmer sweep. */
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.shimmer { background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.5) 50%, transparent 60%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 
 /* ---- FermachiAI ------------------------------------------------------ */
 /* Typing-indicator dots. */

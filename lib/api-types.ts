@@ -353,6 +353,7 @@ export interface AdminStats {
   listings?: {
     total?: number;
     available?: number;
+    pending_approval?: number;
     by_type?: Record<string, number>;
   };
   bookings?: {
