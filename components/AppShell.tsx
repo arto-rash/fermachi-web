@@ -217,12 +217,12 @@ export async function AppShell({
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
-      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white/70 backdrop-blur-xl flex-col h-full">
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
         {sidebarBody}
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        <header className="h-14 shrink-0 border-b border-[var(--border)] glass sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-2">
+        <header className="h-14 shrink-0 border-b border-[var(--border)] bg-white sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <MobileSidebar>{sidebarBody}</MobileSidebar>
             <span className="badge badge-green shrink-0">{t.role[section]}</span>
