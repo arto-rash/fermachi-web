@@ -1,0 +1,33 @@
+import { PageHeader } from "@/components/AppShell";
+import { SupportComposer } from "@/components/SupportComposer";
+import { SupportConversation } from "@/components/SupportConversation";
+import { Card } from "@/components/ui";
+import { getLocale, getT } from "@/lib/locale";
+import { getSupportThread } from "@/lib/services";
+import { requireUser } from "@/lib/session";
+import { sendSupportMessageAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function SupportPage() {
+  const [user, t, locale, thread] = await Promise.all([requireUser(), getT(), getLocale(), getSupportThread()]);
+
+  return (
+    <div>
+      <PageHeader title={t.support.title} subtitle={t.support.subtitle} />
+      <Card className="overflow-hidden p-0">
+        <SupportConversation
+          messages={thread.messages ?? []}
+          currentUserId={user.id}
+          emptyText={t.support.emptyHint}
+          locale={locale}
+        />
+        <SupportComposer
+          action={sendSupportMessageAction}
+          placeholder={t.support.inputPlaceholder}
+          sendLabel={t.support.send}
+        />
+      </Card>
+    </div>
+  );
+}

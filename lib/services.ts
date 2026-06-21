@@ -20,6 +20,8 @@ import type {
   Paginated,
   Payment,
   PriceUnit,
+  SupportMessage,
+  SupportThread,
   User,
 } from "./api-types";
 
@@ -402,6 +404,35 @@ export async function adminApproveListing(id: number) {
 }
 export async function adminRejectListing(id: number, reason?: string) {
   return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/reject`, { method: "PATCH", body: { reason } });
+}
+
+// Support — member side
+export async function getSupportThread() {
+  const r = await apiFetch<Envelope<SupportThread>>("/support");
+  return r.data;
+}
+export async function sendSupportMessage(body: string) {
+  const r = await apiFetch<Envelope<SupportMessage>>("/support/messages", { method: "POST", body: { body } });
+  return r.data;
+}
+
+// Support — admin side
+export async function adminListSupport(status?: string) {
+  return apiFetch<Paginated<SupportThread> | { data: SupportThread[] }>("/admin/support", {
+    query: status ? { status } : undefined,
+  });
+}
+export async function adminGetSupportThread(id: number) {
+  const r = await apiFetch<Envelope<SupportThread>>(`/admin/support/${id}`);
+  return r.data;
+}
+export async function adminReplySupport(id: number, body: string) {
+  const r = await apiFetch<Envelope<SupportMessage>>(`/admin/support/${id}/messages`, { method: "POST", body: { body } });
+  return r.data;
+}
+export async function adminResolveSupport(id: number) {
+  const r = await apiFetch<Envelope<SupportThread>>(`/admin/support/${id}/resolve`, { method: "PATCH" });
+  return r.data;
 }
 export async function adminStats() {
   const r = await apiFetch<Envelope<AdminStats> | AdminStats>("/admin/stats");

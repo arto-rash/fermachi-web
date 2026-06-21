@@ -246,6 +246,25 @@ export interface Message {
   created_at: string;
 }
 
+export interface SupportMessage {
+  id: number;
+  support_thread_id: number;
+  sender?: User;
+  sender_id: number;
+  body: string;
+  created_at: string;
+}
+
+export interface SupportThread {
+  id: number;
+  user?: User;
+  status: "open" | "resolved";
+  last_message_at: string | null;
+  unread_count: number;
+  latest_message?: SupportMessage | null;
+  messages?: SupportMessage[];
+}
+
 export interface Conversation {
   id: number;
   /** Set when the conversation is tied to a booking; null for ad-hoc threads. */

@@ -25,6 +25,8 @@ const AI_ICON = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18 14l.
 
 // Person – the profile/account section, reachable from every section.
 const PROFILE_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0";
+const SUPPORT_ICON =
+  "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.6 5.6l3.2 3.2m6.4 6.4 3.2 3.2m0-12.8-3.2 3.2m-6.4 6.4-3.2 3.2";
 
 type NavItem = { key: string; href: string; icon: string; exact?: boolean };
 
@@ -45,6 +47,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "myEquipment", href: "/farmer/equipment", icon: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2 2.5-2.5z" },
     { key: "openRequests", href: "/owner/requests", icon: "M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0zM12 7v6m-3-3h6" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
+    { key: "support", href: "/support", icon: SUPPORT_ICON },
     { key: "ai", href: "/ai", icon: AI_ICON },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
@@ -61,6 +64,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
     { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
+    { key: "support", href: "/admin/support", icon: SUPPORT_ICON },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
     { key: "ai", href: "/ai", icon: AI_ICON },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
