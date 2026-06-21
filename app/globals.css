@@ -60,7 +60,16 @@ html, body {
 /* Comfortable reading size for users who aren't power users. */
 html { font-size: 16px; }
 
-body { background-color: var(--background); }
+/* Faint topographic contour lines on the canvas (see public/contours.svg) so the
+   background reads as a quiet, on-theme texture, never a flat blank or a colour wash. */
+body {
+  background-color: var(--background);
+  background-image: url("/contours.svg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
 
 * { border-color: var(--border); min-width: 0; }
 
