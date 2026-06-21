@@ -217,7 +217,7 @@ export async function AppShell({
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
-      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-gradient-to-b from-white to-[#f3f6f0] flex-col h-full">
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white/70 backdrop-blur-xl flex-col h-full">
         {sidebarBody}
       </aside>
 
