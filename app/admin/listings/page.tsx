@@ -1,69 +1,84 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card } from "@/components/ui";
-import { adminListListings, pickArray } from "@/lib/services";
 import { getT } from "@/lib/locale";
+import { adminListListings, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
-import { ListingModerationActions } from "./ListingModerationActions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminListingsPage() {
+const STATUSES = ["pending", "approved", "rejected"] as const;
+type St = (typeof STATUSES)[number];
+
+export default async function AdminListingsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireRole("admin");
-  const [t, res] = await Promise.all([getT(), adminListListings()]);
+  const { status } = await searchParams;
+  const active: St = (STATUSES as readonly string[]).includes(status ?? "") ? (status as St) : "pending";
+  const [t, res] = await Promise.all([getT(), adminListListings(active)]);
   const listings = pickArray(res);
+
+  const label: Record<St, string> = {
+    pending: t.moderation.statusPending,
+    approved: t.moderation.statusApproved,
+    rejected: t.moderation.statusRejected,
+  };
+  const badgeClass: Record<St, string> = {
+    pending: "badge badge-amber",
+    approved: "badge badge-green",
+    rejected: "badge badge-red",
+  };
 
   return (
     <div>
-      <PageHeader title={t.moderation.title} subtitle={t.moderation.pendingN(listings.length)} />
+      <PageHeader
+        title={t.moderation.title}
+        subtitle={active === "pending" ? t.moderation.pendingN(listings.length) : undefined}
+      />
+
+      <div className="mb-4 flex gap-2">
+        {STATUSES.map((s) => (
+          <Link
+            key={s}
+            href={`/admin/listings?status=${s}`}
+            className={`rounded-lg px-3 py-1.5 text-sm ${
+              active === s ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+            }`}
+          >
+            {label[s]}
+          </Link>
+        ))}
+      </div>
 
       <Card>
         {listings.length === 0 ? (
           <div className="p-12 text-center text-[var(--muted)]">{t.moderation.empty}</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-                <tr>
-                  <th className="px-4 py-3 font-medium">{t.moderation.tListing}</th>
-                  <th className="px-4 py-3 font-medium">{t.moderation.tProvider}</th>
-                  <th className="px-4 py-3 text-right"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {listings.map((l) => {
-                  const photo = l.photos?.[0] ?? l.photo_url;
-                  const count = l.photos?.length ?? 0;
-                  return (
-                    <tr key={l.id} className="hover:bg-[#f6f8f3]">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          {photo ? (
-                            <img src={photo} alt="" className="w-14 h-14 rounded object-cover" />
-                          ) : (
-                            <div className="w-14 h-14 rounded bg-[var(--border)]" />
-                          )}
-                          <div>
-                            <div className="font-medium">{l.title}</div>
-                            <div className="text-xs text-[var(--muted)]">
-                              {l.category?.name ?? l.type}
-                              {count > 1 ? ` · ${count} 📷` : ""}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs">{l.provider?.name ?? ""}</td>
-                      <td className="px-4 py-3">
-                        <ListingModerationActions
-                          id={l.id}
-                          labels={{ approve: t.moderation.approve, reject: t.moderation.reject, reason: t.moderation.rejectReason }}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y">
+            {listings.map((l) => {
+              const photo = l.photos?.[0] ?? l.photo_url;
+              const count = l.photos?.length ?? 0;
+              const st = (l.approval_status ?? "pending") as St;
+              return (
+                <li key={l.id}>
+                  <Link href={`/admin/listings/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#f6f8f3]">
+                    {photo ? (
+                      <img src={photo} alt="" className="h-14 w-14 rounded object-cover" />
+                    ) : (
+                      <div className="h-14 w-14 rounded bg-[var(--border)]" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{l.title}</div>
+                      <div className="text-xs text-[var(--muted)]">
+                        {l.provider?.name ?? ""}
+                        {count > 1 ? ` · ${count} 📷` : ""}
+                      </div>
+                    </div>
+                    <span className={badgeClass[st] ?? "badge badge-gray"}>{label[st] ?? st}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Card>
     </div>

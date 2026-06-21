@@ -399,8 +399,12 @@ export async function adminListListings(status?: string) {
     query: status ? { status } : undefined,
   });
 }
-export async function adminApproveListing(id: number) {
-  return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/approve`, { method: "PATCH" });
+export async function adminGetListing(id: number) {
+  const r = await apiFetch<Envelope<Listing>>(`/admin/listings/${id}`);
+  return r.data;
+}
+export async function adminApproveListing(id: number, opts?: { note?: string; photos?: string[] }) {
+  return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/approve`, { method: "PATCH", body: opts ?? {} });
 }
 export async function adminRejectListing(id: number, reason?: string) {
   return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/reject`, { method: "PATCH", body: { reason } });

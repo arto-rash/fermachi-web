@@ -71,6 +71,21 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
   ],
 };
 
+// Admins are "us": one unified nav with the admin tools and the marketplace
+// together, so there's no bazar/admin section to toggle between.
+const ADMIN_UNIFIED_NAV: NavItem[] = [
+  { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
+  { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
+  { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
+  { key: "support", href: "/admin/support", icon: SUPPORT_ICON },
+  { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
+  { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
+  { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
+  { key: "messages", href: "/messages", icon: MESSAGES_ICON },
+  { key: "ai", href: "/ai", icon: AI_ICON },
+  { key: "profile", href: "/profile", icon: PROFILE_ICON },
+];
+
 // Home route for each section's dashboard (used to detect the active root).
 const SECTION_HOME: Record<Section, string> = {
   member: "/farmer",
@@ -112,17 +127,18 @@ export async function AppShell({
   children: React.ReactNode;
 }) {
   const t = await getT();
-  const nav = NAV_PATHS[section];
+  const isAdmin = user.roles.includes("admin");
+  // Admins get a single unified nav everywhere (no bazar/admin split); everyone
+  // else uses the nav for the section they're in.
+  const nav = isAdmin ? ADMIN_UNIFIED_NAV : NAV_PATHS[section];
 
-  // Sections this account can switch to. A plain member has just the one unified
-  // marketplace section (no switcher); operator/admin areas appear as extra
-  // destinations only when the user actually holds that role.
+  // Sections an account can switch to. Admins have one unified nav so there's
+  // nothing to switch; operators still toggle between their area and the market.
   const switchableSections: Section[] = [
     "member",
     ...(user.roles.includes("operator") ? (["operator"] as Section[]) : []),
-    ...(user.roles.includes("admin") ? (["admin"] as Section[]) : []),
   ];
-  const otherSections = switchableSections.filter((s) => s !== section);
+  const otherSections = isAdmin ? [] : switchableSections.filter((s) => s !== section);
 
   // Best-effort: failures shouldn't break the shell.
   const notif = await listNotifications().catch(() => ({ data: [], unread_count: 0 }));
