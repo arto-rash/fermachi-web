@@ -57,7 +57,7 @@ export default async function AdminOverview() {
 
   return (
     <div>
-      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 mb-6 animate-bounce-in">
+      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 mb-6 animate-rise">
         <div className="relative flex items-center justify-between gap-4 flex-wrap">
           <div>
             <div className="text-xs uppercase tracking-wider opacity-80">
