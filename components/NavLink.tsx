@@ -21,10 +21,9 @@ export function NavLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 px-3 py-3 rounded-xl text-[15px] font-medium transition-colors active:scale-[0.99] ${
-        active
-          ? "bg-[#eaf2e6] text-[var(--primary)]"
-          : "text-[var(--foreground)] hover:bg-[#f0f3ec]"
+      data-active={active}
+      className={`nav-link flex items-center gap-3 px-3 py-2.5 text-[15px] transition-colors active:scale-[0.99] ${
+        active ? "font-semibold" : "font-medium text-[var(--foreground)]"
       }`}
     >
       {icon}

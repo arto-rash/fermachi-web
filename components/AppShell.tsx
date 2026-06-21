@@ -153,12 +153,9 @@ export async function AppShell({
   const sidebarBody = (
     <>
       <div className="px-5 py-4 border-b border-[var(--border)]">
-        <Link href="/" className="flex items-center gap-2">
-          <span
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold"
-            style={{ background: "var(--primary)" }}
-          >
-            H
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="logo-mark w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-lg">
+            F
           </span>
           <div>
             <div className="font-semibold leading-tight">{t.brand.name}</div>
@@ -220,12 +217,12 @@ export async function AppShell({
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
-      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-gradient-to-b from-white to-[#f3f6f0] flex-col h-full">
         {sidebarBody}
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        <header className="h-14 shrink-0 border-b border-[var(--border)] bg-white px-4 sm:px-6 flex items-center justify-between gap-2">
+        <header className="h-14 shrink-0 border-b border-[var(--border)] glass sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <MobileSidebar>{sidebarBody}</MobileSidebar>
             <span className="badge badge-green shrink-0">{t.role[section]}</span>
@@ -259,7 +256,7 @@ export async function AppShell({
         </header>
 
         <main className="flex-1 min-h-0 overflow-y-auto">
-          <div className="px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</div>
+          <div className="px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto animate-rise">{children}</div>
         </main>
       </div>
     </div>
@@ -278,8 +275,9 @@ export function PageHeader({
   return (
     <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-[var(--muted)] mt-1">{subtitle}</p>}
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <div className="accent-rule mt-2" />
+        {subtitle && <p className="text-sm text-[var(--muted)] mt-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>

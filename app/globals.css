@@ -37,6 +37,16 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* A barely-there atmosphere: a cool green glow up top and a warm gold glow at the
+   foot. Fixed so it stays put while content scrolls, giving the flat off-white a
+   sense of light without competing with the UI. */
+body {
+  background-image:
+    radial-gradient(1100px 560px at 100% -8%, rgba(31, 107, 58, 0.07), transparent 60%),
+    radial-gradient(820px 480px at -8% 108%, rgba(216, 162, 59, 0.06), transparent 55%);
+  background-attachment: fixed;
+}
+
 /* Comfortable reading size for users who aren't power users. */
 html { font-size: 16px; }
 
@@ -57,7 +67,9 @@ a, button, summary, [role="button"] {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
-  transition: box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease;
+  /* Soft, layered elevation so cards read as floating panels, not flat boxes. */
+  box-shadow: 0 1px 2px rgba(15, 26, 20, 0.04), 0 12px 28px -16px rgba(15, 26, 20, 0.16);
+  transition: box-shadow 220ms ease, border-color 200ms ease, transform 200ms ease;
 }
 
 .btn {
@@ -79,8 +91,16 @@ a, button, summary, [role="button"] {
 }
 .btn:active { transform: translateY(1px) scale(0.99); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(31,107,58,0.25); }
-.btn-primary { background: var(--primary); color: var(--primary-foreground); box-shadow: 0 1px 2px rgba(31,107,58,0.2); }
-.btn-primary:hover { background: #19582f; box-shadow: 0 6px 16px rgba(31,107,58,0.22); }
+.btn-primary {
+  background: linear-gradient(180deg, #2a7d49, var(--primary));
+  color: var(--primary-foreground);
+  box-shadow: 0 1px 2px rgba(31,107,58,0.25), inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #237040, #19582f);
+  box-shadow: 0 10px 22px -8px rgba(31,107,58,0.5);
+  transform: translateY(-1px);
+}
 .btn-outline { background: #fff; border-color: var(--border); color: var(--foreground); }
 .btn-outline:hover { background: #eef1ea; border-color: #cdd4c5; }
 .btn-ghost { background: transparent; color: var(--foreground); }
@@ -159,7 +179,57 @@ textarea.input { min-height: auto; }
 
 /* Gentle lift on tappable cards/rows. */
 .card-hover { transition: box-shadow 200ms ease, transform 200ms ease; }
-.card-hover:hover { box-shadow: 0 8px 24px rgba(15, 26, 20, 0.08); transform: translateY(-2px); }
+.card-hover:hover { box-shadow: 0 16px 34px -18px rgba(15, 26, 20, 0.22); transform: translateY(-2px); }
+
+/* ---- Premium surfaces & accents -------------------------------------- */
+/* Frosted top bar that floats over the gradient atmosphere. */
+.glass {
+  background: rgba(248, 250, 246, 0.72);
+  backdrop-filter: saturate(1.1) blur(10px);
+  -webkit-backdrop-filter: saturate(1.1) blur(10px);
+}
+
+/* Sidebar links: quiet by default, tinted pill on hover, on-brand active state
+   with a gold->green accent bar. Pairs with data-active on the link. */
+.nav-link { position: relative; border-radius: 10px; }
+.nav-link:hover { background: #eef3ea; }
+.nav-link[data-active="true"] {
+  background: linear-gradient(90deg, rgba(31, 107, 58, 0.13), rgba(31, 107, 58, 0.03));
+  color: var(--primary);
+}
+.nav-link[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -4px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 58%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--primary), var(--accent));
+}
+
+/* Large figures get a crafted green gradient + tight tracking. */
+.stat-num {
+  background: linear-gradient(135deg, #1f6b3a, #15401f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+/* Gold->green hairline used under section labels. */
+.accent-rule {
+  height: 2px; width: 26px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+/* Logo mark with depth + an inner highlight. */
+.logo-mark {
+  background: linear-gradient(145deg, #2c8049, #18512e);
+  box-shadow: 0 4px 12px -4px rgba(31, 107, 58, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Staggered content reveal on load. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-rise { animation: rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 /* ---- FermachiAI ------------------------------------------------------ */
 /* Typing-indicator dots. */

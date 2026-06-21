@@ -84,12 +84,12 @@ export function Stat({
   hint?: string;
 }) {
   return (
-    <Card className="p-5">
+    <Card className="p-5 card-hover">
       <div className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
         {label}
       </div>
       <div className="mt-2 flex items-baseline gap-2">
-        <div className="text-2xl font-semibold">{value}</div>
+        <div className="stat-num text-[28px] leading-none font-bold">{value}</div>
         {delta && (
           <span
             className={`text-xs font-medium ${
