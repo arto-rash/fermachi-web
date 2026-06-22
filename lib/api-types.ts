@@ -337,6 +337,17 @@ export interface Envelope<T> {
   data: T;
 }
 
+export type LegalSlug = "terms" | "privacy";
+
+/** A Privacy Policy / Terms of Service document for one locale (sanitized HTML body). */
+export interface LegalDoc {
+  slug: LegalSlug;
+  locale: "az" | "en" | "ru";
+  title: string;
+  body: string;
+  updated_at: string | null;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;

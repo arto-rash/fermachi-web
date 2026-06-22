@@ -23,6 +23,7 @@ const az = {
   legal: {
     privacy: "Məxfilik siyasəti",
     terms: "İstifadə şərtləri",
+    updated: "Son yenilənmə",
     agreePrefix: "Davam etməklə",
     agreeAnd: "və",
     agreeSuffix: " ilə razılaşırsınız.",
@@ -191,6 +192,7 @@ const az = {
     payments: "Ödənişlər",
     moderation: "Təsdiqlər",
     support: "Dəstək",
+    legal: "Hüquqi sənədlər",
     switchSection: "Bölmələr",
   },
   moderation: {
@@ -709,6 +711,17 @@ const az = {
     },
   },
   admin: {
+    legal: {
+      title: "Hüquqi sənədlər",
+      subtitle: "Məxfilik siyasəti və istifadə şərtlərini redaktə edin.",
+      titleLabel: "Başlıq",
+      bodyLabel: "Mətn",
+      save: "Yadda saxla",
+      saving: "Saxlanılır…",
+      saved: "Yadda saxlanıldı",
+      error: "Xəta baş verdi",
+      unsaved: "Yadda saxlanılmayıb",
+    },
     overview: {
       title: "Marketplace baxışı",
       totalUsers: "İstifadəçilər",
@@ -942,6 +955,7 @@ const en: typeof az = {
   legal: {
     privacy: "Privacy Policy",
     terms: "Terms of Service",
+    updated: "Last updated",
     agreePrefix: "By continuing, you agree to the",
     agreeAnd: "and",
     agreeSuffix: ".",
@@ -1110,6 +1124,7 @@ const en: typeof az = {
     payments: "Payments",
     moderation: "Approvals",
     support: "Support",
+    legal: "Legal",
     switchSection: "Switch section",
   },
   moderation: {
@@ -1626,6 +1641,17 @@ const en: typeof az = {
     },
   },
   admin: {
+    legal: {
+      title: "Legal documents",
+      subtitle: "Edit the Privacy Policy and Terms of Service.",
+      titleLabel: "Title",
+      bodyLabel: "Content",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Saved",
+      error: "Something went wrong",
+      unsaved: "Unsaved changes",
+    },
     overview: {
       title: "Marketplace overview",
       totalUsers: "Total users",
@@ -1859,6 +1885,7 @@ const ru: typeof az = {
   legal: {
     privacy: "Политика конфиденциальности",
     terms: "Условия использования",
+    updated: "Последнее обновление",
     agreePrefix: "Продолжая, вы соглашаетесь с",
     agreeAnd: "и",
     agreeSuffix: ".",
@@ -2027,6 +2054,7 @@ const ru: typeof az = {
     payments: "Платежи",
     moderation: "Подтверждения",
     support: "Поддержка",
+    legal: "Юридические",
     switchSection: "Разделы",
   },
   moderation: {
@@ -2543,6 +2571,17 @@ const ru: typeof az = {
     },
   },
   admin: {
+    legal: {
+      title: "Юридические документы",
+      subtitle: "Редактируйте Политику конфиденциальности и Условия использования.",
+      titleLabel: "Заголовок",
+      bodyLabel: "Содержание",
+      save: "Сохранить",
+      saving: "Сохранение…",
+      saved: "Сохранено",
+      error: "Произошла ошибка",
+      unsaved: "Несохранённые изменения",
+    },
     overview: {
       title: "Обзор маркетплейса",
       totalUsers: "Пользователи",

@@ -1,11 +1,27 @@
 import { LegalPage } from "@/components/LegalPage";
-import { getLocale, getT } from "@/lib/locale";
+import { LegalView } from "@/components/LegalView";
+import type { LegalDoc } from "@/lib/api-types";
+import { fmtDate } from "@/lib/format";
 import { TERMS } from "@/lib/legal";
+import { getLocale, getT } from "@/lib/locale";
+import { getLegal } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
 export default async function TermsPage() {
   const [locale, t] = await Promise.all([getLocale(), getT()]);
 
-  return <LegalPage doc={TERMS[locale]} brand={t.brand.name} />;
+  let doc: LegalDoc | null = null;
+  try {
+    const docs = await getLegal("terms");
+    doc = docs.find((d) => d.locale === locale) ?? docs.find((d) => d.locale === "az") ?? docs[0] ?? null;
+  } catch {
+    doc = null;
+  }
+
+  // Resilient fallback to the bundled static copy if the API is unreachable.
+  if (!doc) return <LegalPage doc={TERMS[locale]} brand={t.brand.name} />;
+
+  const updatedLabel = doc.updated_at ? `${t.legal.updated}: ${fmtDate(doc.updated_at, locale)}` : "";
+  return <LegalView title={doc.title} updatedLabel={updatedLabel} html={doc.body} brand={t.brand.name} />;
 }

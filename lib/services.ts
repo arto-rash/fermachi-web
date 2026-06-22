@@ -12,6 +12,8 @@ import type {
   Equipment,
   Farm,
   GeoJSONPolygon,
+  LegalDoc,
+  LegalSlug,
   Listing,
   ListingStatus,
   ListingType,
@@ -408,6 +410,29 @@ export async function adminApproveListing(id: number, opts?: { note?: string; ph
 }
 export async function adminRejectListing(id: number, reason?: string) {
   return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/reject`, { method: "PATCH", body: { reason } });
+}
+
+// ---- Legal documents (Privacy Policy + Terms of Service) ----
+/** Public: the three locale rows for one document. */
+export async function getLegal(slug: LegalSlug) {
+  const r = await apiFetchPublic<{ data: LegalDoc[] }>(`/legal/${slug}`);
+  return r.data;
+}
+/** Admin: every document × locale, for the editor. */
+export async function adminGetLegal() {
+  const r = await apiFetch<{ data: LegalDoc[] }>("/admin/legal");
+  return r.data;
+}
+/** Admin: save all three locales of one document. */
+export async function adminUpdateLegal(
+  slug: LegalSlug,
+  documents: Record<string, { title: string; body: string }>,
+) {
+  const r = await apiFetch<{ data: LegalDoc[] }>(`/admin/legal/${slug}`, {
+    method: "PUT",
+    body: { documents },
+  });
+  return r.data;
 }
 
 // Support — member side
