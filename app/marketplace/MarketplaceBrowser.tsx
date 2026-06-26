@@ -51,11 +51,14 @@ export function MarketplaceBrowser({
   listings,
   homeLat,
   homeLng,
+  canOrder = true,
 }: {
   categories: Category[];
   listings: Listing[];
   homeLat: number | null;
   homeLng: number | null;
+  /** Admins can browse but not order – hides the select CTA. */
+  canOrder?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -105,6 +108,11 @@ export function MarketplaceBrowser({
 
   return (
     <div className="space-y-4">
+      {!canOrder && (
+        <div className="rounded-xl bg-[#f0f3ec] text-[var(--muted)] text-sm px-4 py-2.5">
+          {t.discover.adminBrowseOnly}
+        </div>
+      )}
       <input
         className="input"
         placeholder={t.discover.searchPlaceholder}
@@ -162,7 +170,7 @@ export function MarketplaceBrowser({
             <ListingCard
               key={l.id}
               listing={l}
-              onSelect={(id) => router.push(`/farmer/book?listing_id=${id}`)}
+              onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
             />
           ))}
         </div>

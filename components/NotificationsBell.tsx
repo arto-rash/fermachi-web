@@ -1,11 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "./LocaleProvider";
 import { fmtDateTime, relative } from "@/lib/format";
-import { markAllReadAction } from "@/app/notifications/actions";
+import { markAllReadAction, markReadAction } from "@/app/notifications/actions";
 import type { Notification } from "@/lib/api-types";
+
+/**
+ * Where a notification should take you (the place the action is needed). Booking
+ * notifications all go to the merged booking detail (works for either party);
+ * open requests, listings and support route to their own screens.
+ */
+function hrefFor(n: Notification): string | null {
+  const d = (n.data ?? {}) as Record<string, unknown>;
+  const bookingId = d.booking_id as number | string | undefined;
+  const listingId = d.listing_id as number | string | undefined;
+  const threadId = d.support_thread_id as number | string | undefined;
+  switch (n.type) {
+    case "open_request":
+      return "/owner/requests";
+    case "support_reply":
+      return "/support";
+    case "support_message":
+      return threadId ? `/admin/support/${threadId}` : "/admin/support";
+    case "listing_submitted":
+      return listingId ? `/admin/listings/${listingId}` : "/admin/listings";
+    case "listing_approved":
+    case "listing_rejected":
+      return listingId ? `/owner/fleet/${listingId}` : "/owner/fleet";
+    default:
+      // booking_* / request_claimed / price_* — the merged booking detail.
+      return bookingId ? `/farmer/bookings/${bookingId}` : null;
+  }
+}
 
 interface Props {
   initialItems: Notification[];
@@ -51,6 +80,17 @@ export function NotificationsBell({ initialItems, initialUnread }: Props) {
       setUnread(0);
       router.refresh();
     });
+  }
+
+  // Clicking a notification closes the panel, marks it read (optimistically +
+  // on the server) and navigates to where the action is needed (the <Link>).
+  function activate(n: Notification) {
+    setOpen(false);
+    if (n.read_at) return;
+    const now = new Date().toISOString();
+    setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, read_at: now } : x)));
+    setUnread((u) => Math.max(0, u - 1));
+    void markReadAction(n.id);
   }
 
   return (
@@ -109,28 +149,43 @@ export function NotificationsBell({ initialItems, initialUnread }: Props) {
                 {t.notifications.empty}
               </div>
             )}
-            {items.map((n) => (
-              <div key={n.id} className="px-4 py-3 flex items-start gap-3">
-                <span
-                  className="w-2 h-2 rounded-full mt-2 shrink-0"
-                  style={{ background: n.read_at ? "transparent" : "var(--primary)" }}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-medium text-sm">{n.title ?? n.type}</div>
-                    <div
-                      className="text-[10px] text-[var(--muted)] shrink-0"
-                      title={fmtDateTime(n.created_at, locale)}
-                    >
-                      {relative(n.created_at, locale)}
+            {items.map((n) => {
+              const href = hrefFor(n);
+              const inner = (
+                <>
+                  <span
+                    className="w-2 h-2 rounded-full mt-2 shrink-0"
+                    style={{ background: n.read_at ? "transparent" : "var(--primary)" }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-medium text-sm">{n.title ?? n.type}</div>
+                      <div
+                        className="text-[10px] text-[var(--muted)] shrink-0"
+                        title={fmtDateTime(n.created_at, locale)}
+                      >
+                        {relative(n.created_at, locale)}
+                      </div>
                     </div>
+                    {n.body && (
+                      <div className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">{n.body}</div>
+                    )}
                   </div>
-                  {n.body && (
-                    <div className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">{n.body}</div>
-                  )}
+                </>
+              );
+              const cls = `px-4 py-3 flex items-start gap-3 ${n.read_at ? "" : "bg-[#f3f8f1]"} ${
+                href ? "hover:bg-[#eef3ea] transition-colors" : ""
+              }`;
+              return href ? (
+                <Link key={n.id} href={href} onClick={() => activate(n)} className={cls}>
+                  {inner}
+                </Link>
+              ) : (
+                <div key={n.id} className={cls}>
+                  {inner}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

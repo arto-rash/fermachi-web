@@ -273,6 +273,7 @@ const az = {
     allCategories: "Bütün kateqoriyalar",
     nothingFound: "Heç nə tapılmadı",
     tryDifferentSearch: "Başqa kateqoriya və ya axtarış sözü sınayın.",
+    adminBrowseOnly: "Admin kimi baxa bilərsiniz, lakin sifariş verə bilməzsiniz.",
     nearMe: "Yaxınlıqda",
   },
   landing: {
@@ -1225,6 +1226,7 @@ const en: typeof az = {
     allCategories: "All categories",
     nothingFound: "Nothing found",
     tryDifferentSearch: "Try a different category or search term.",
+    adminBrowseOnly: "As an admin you can browse but not place orders.",
     nearMe: "Near me",
   },
   landing: {
@@ -2176,6 +2178,7 @@ const ru: typeof az = {
     allCategories: "Все категории",
     nothingFound: "Ничего не найдено",
     tryDifferentSearch: "Попробуйте другую категорию или запрос.",
+    adminBrowseOnly: "Как администратор вы можете просматривать, но не заказывать.",
     nearMe: "Рядом",
   },
   landing: {

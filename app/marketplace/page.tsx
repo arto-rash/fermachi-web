@@ -25,6 +25,7 @@ export default async function MarketplacePage() {
         listings={pickArray(listingsRes)}
         homeLat={homeLat}
         homeLng={homeLng}
+        canOrder={!user.roles.includes("admin")}
       />
     </div>
   );
