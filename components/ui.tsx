@@ -12,6 +12,37 @@ export function Card({
   return <div className={`card ${className}`}>{children}</div>;
 }
 
+/**
+ * Modern chevron, replacing the dated long unicode arrows (← →) used for
+ * back/forward affordances across the app. Inherits color via currentColor.
+ */
+export function Chevron({
+  dir = "right",
+  size = 16,
+  className = "",
+}: {
+  dir?: "left" | "right";
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <path d={dir === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
+  );
+}
+
 export function CardHeader({
   title,
   subtitle,

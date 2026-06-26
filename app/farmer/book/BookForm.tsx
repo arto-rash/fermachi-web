@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Card, CardHeader } from "@/components/ui";
+import { Card, CardHeader, Chevron } from "@/components/ui";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { ListingCard } from "@/components/ListingCard";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
@@ -238,8 +238,9 @@ export function BookForm({
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
                       disabled={safePage <= 1}
                       className="btn btn-outline btn-sm disabled:opacity-40"
+                      aria-label="Previous"
                     >
-                      ←
+                      <Chevron dir="left" size={16} />
                     </button>
                     <span className="text-xs text-[var(--muted)]">
                       {safePage} / {pageCount}
@@ -249,8 +250,9 @@ export function BookForm({
                       onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
                       disabled={safePage >= pageCount}
                       className="btn btn-outline btn-sm disabled:opacity-40"
+                      aria-label="Next"
                     >
-                      →
+                      <Chevron dir="right" size={16} />
                     </button>
                   </div>
                 )}

@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,8 +19,22 @@ import type { AiConversation, AiMessage } from "@/lib/api-types";
 import {
   createConversationAction,
   deleteConversationAction,
-  sendMessageAction,
+  loadThreadAction,
 } from "./actions";
+
+/** Payload shape of the ai.reply.* events forwarded by RealtimeBridge. */
+type AiReplyEvent = {
+  conversation_id?: number;
+  type?: "delta" | "done" | "error";
+  content?: string;
+  message_id?: number | null;
+  title?: string | null;
+  error?: string | null;
+};
+
+/** If no ai.reply.done arrives within this long after sending (Reverb down, or a
+ * very slow model), pull the persisted thread from the server instead. */
+const REPLY_FALLBACK_MS = 40_000;
 
 type Thread = AiConversation & { messages: AiMessage[] };
 
@@ -55,6 +70,33 @@ export function AiChat({
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeIdRef = useRef<number | null>(active?.id ?? null);
+  // The reply now arrives over WebSocket, decoupled from send(); track which
+  // bubble + conversation the in-flight stream belongs to, and the fallback timer.
+  const streamRef = useRef<{ bubbleId: string; convId: number } | null>(null);
+  const fallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFallback = useCallback(() => {
+    if (fallbackRef.current) {
+      clearTimeout(fallbackRef.current);
+      fallbackRef.current = null;
+    }
+  }, []);
+
+  // Arm (or re-arm, on each chunk) the WebSocket-down fallback: pull the saved
+  // thread from the server and finalise the bubbles from authoritative data.
+  const armFallback = useCallback(
+    (convId: number) => {
+      clearFallback();
+      fallbackRef.current = setTimeout(async () => {
+        const messages = await loadThreadAction(convId);
+        if (activeIdRef.current !== convId) return;
+        setBubbles(bubblesFromMessages(messages));
+        setStreaming(false);
+        streamRef.current = null;
+      }, REPLY_FALLBACK_MS);
+    },
+    [clearFallback],
+  );
 
   // When the route (active thread) changes, reset to the server-rendered history.
   // React's "adjust state during render" pattern – no effect, no cascading render.
@@ -75,6 +117,47 @@ export function AiChat({
   useLayoutEffect(() => {
     scrollToBottom();
   }, [bubbles, streaming, scrollToBottom]);
+
+  // Receive the streamed AI reply (forwarded from RealtimeBridge's user channel)
+  // and apply it to the in-flight assistant bubble.
+  useEffect(() => {
+    const onReply = (ev: Event) => {
+      const d = (ev as CustomEvent<AiReplyEvent>).detail;
+      const cur = streamRef.current;
+      if (!cur || !d || d.conversation_id !== cur.convId) return;
+
+      if (d.type === "delta" && typeof d.content === "string") {
+        armFallback(cur.convId); // progress: push the fallback timer back
+        const chunk = d.content;
+        setBubbles((prev) =>
+          prev.map((b) => (b.id === cur.bubbleId ? { ...b, content: b.content + chunk } : b)),
+        );
+      } else if (d.type === "done") {
+        clearFallback();
+        setBubbles((prev) =>
+          prev.map((b) =>
+            b.id === cur.bubbleId
+              ? { ...b, streaming: false, created_at: new Date().toISOString() }
+              : b,
+          ),
+        );
+        setStreaming(false);
+        streamRef.current = null;
+        router.refresh(); // sync sidebar title / last_message_at
+      } else if (d.type === "error") {
+        clearFallback();
+        setBubbles((prev) => prev.filter((b) => b.id !== cur.bubbleId));
+        setError(t.ai.errorSend);
+        setStreaming(false);
+        streamRef.current = null;
+      }
+    };
+    window.addEventListener("ai:reply", onReply);
+    return () => window.removeEventListener("ai:reply", onReply);
+  }, [armFallback, clearFallback, router, t]);
+
+  // Drop any pending fallback timer on unmount.
+  useEffect(() => clearFallback, [clearFallback]);
 
   function newChat() {
     startNav(async () => {
@@ -120,109 +203,27 @@ export function AiChat({
       { id: aiId, role: "assistant", content: "", created_at: null, streaming: true },
     ]);
     setStreaming(true);
+    streamRef.current = { bubbleId: aiId, convId };
+    armFallback(convId);
 
     try {
+      // 202: the backend queues the reply. It streams back over WebSocket and is
+      // applied by the realtime effect above (with a server-fetch fallback).
       const res = await fetch(`/api/ai/${convId}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
-
-      if (!res.ok || !res.body) {
-        throw new Error(`status ${res.status}`);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let acc = "";
-      const startedFor = convId;
-
-      // Apply one SSE `data:` JSON payload to the streaming bubble.
-      const apply = (payload: string) => {
-        // Ignore late chunks if the user switched conversations mid-stream.
-        if (activeIdRef.current !== startedFor) return;
-        let evt: { type?: string; content?: string; error?: string };
-        try {
-          evt = JSON.parse(payload);
-        } catch {
-          return;
-        }
-        if (evt.type === "delta" && typeof evt.content === "string") {
-          acc += evt.content;
-          setBubbles((prev) =>
-            prev.map((b) => (b.id === aiId ? { ...b, content: acc } : b)),
-          );
-        } else if (evt.type === "error") {
-          throw new Error(evt.error || "stream_error");
-        }
-        // "done" needs no action here; finalisation happens after the loop.
-      };
-
-      // Pull a complete line out of the buffer and hand its `data:` to `apply`.
-      const drainLines = () => {
-        let nl: number;
-        while ((nl = buffer.indexOf("\n")) !== -1) {
-          const line = buffer.slice(0, nl).replace(/\r$/, "");
-          buffer = buffer.slice(nl + 1);
-          const trimmed = line.trim();
-          if (trimmed.startsWith("data:")) apply(trimmed.slice(5).trim());
-        }
-      };
-
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        drainLines();
-      }
-      // Flush the decoder, then drain whatever full lines remain, then the tail.
-      buffer += decoder.decode(); // <-- flush trailing bytes (the cutoff fix)
-      drainLines();
-      const tail = buffer.trim();
-      if (tail.startsWith("data:")) apply(tail.slice(5).trim());
-
-      // Stream complete for the conversation we started on.
-      if (activeIdRef.current === startedFor) {
-        setBubbles((prev) =>
-          prev.map((b) =>
-            b.id === aiId
-              ? { ...b, streaming: false, created_at: new Date().toISOString() }
-              : b,
-          ),
-        );
-        setStreaming(false);
-        // Refresh the sidebar (title/last_message_at) from the server.
-        router.refresh();
-      }
-    } catch (e) {
-      // Streaming failed (e.g. backend AI key missing). Fall back to the
-      // non-streaming server action; if that also fails, show an error bubble.
-      const fallback =
-        convId != null ? await sendMessageAction(convId, content) : null;
+      if (!res.ok) throw new Error(`status ${res.status}`);
+    } catch {
+      // The send itself failed (network/backend down): drop the pending bubble,
+      // keep the user's message, surface the error.
+      clearFallback();
       if (activeIdRef.current === convId) {
-        if (fallback && fallback.ok) {
-          setBubbles((prev) =>
-            prev.map((b) =>
-              b.id === aiId
-                ? {
-                    ...b,
-                    content: fallback.message.content,
-                    streaming: false,
-                    created_at: fallback.message.created_at,
-                  }
-                : b,
-            ),
-          );
-          router.refresh();
-        } else {
-          const msg = (fallback && !fallback.ok && fallback.message) || (e as Error).message;
-          setError(t.ai.errorSend);
-          setBubbles((prev) => prev.filter((b) => b.id !== aiId));
-          // Keep the user's message visible; surface the reason above the composer.
-          void msg;
-        }
+        setBubbles((prev) => prev.filter((b) => b.id !== aiId));
+        setError(t.ai.errorSend);
         setStreaming(false);
+        streamRef.current = null;
       }
     } finally {
       inputRef.current?.focus();
@@ -362,14 +363,17 @@ export function AiChat({
   );
 }
 
-function seed(active: Thread | null): Bubble[] {
-  if (!active) return [];
-  return (active.messages ?? []).map((m) => ({
+function bubblesFromMessages(messages: AiMessage[]): Bubble[] {
+  return messages.map((m) => ({
     id: `m-${m.id}`,
     role: m.role,
     content: m.content,
     created_at: m.created_at,
   }));
+}
+
+function seed(active: Thread | null): Bubble[] {
+  return active ? bubblesFromMessages(active.messages ?? []) : [];
 }
 
 function MessageBubble({

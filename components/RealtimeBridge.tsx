@@ -58,6 +58,14 @@ export function RealtimeBridge({ token, userId }: { token: string; userId: numbe
     channel.listen(".notification.created", () => router.refresh());
     channel.listen(".message.sent", () => router.refresh());
 
+    // FermachiAI streams its reply on this same user channel. Forward the chunks
+    // to the AI chat via a window event so it can render them without opening a
+    // second socket or learning the (httpOnly) token.
+    const forwardAi = (payload: unknown) =>
+      window.dispatchEvent(new CustomEvent("ai:reply", { detail: payload }));
+    channel.listen(".ai.reply.delta", forwardAi);
+    channel.listen(".ai.reply.done", forwardAi);
+
     return () => {
       try {
         echo.leave(`App.Models.User.${userId}`);

@@ -18,11 +18,12 @@
   --sky: #2f9ed6;
   --gold: #f0a92e;
 
-  /* Signature gradients reused across heroes, buttons, marks. */
-  --grad-brand: linear-gradient(135deg, #1f6b3a 0%, #2f9e5a 48%, #5fb83d 100%);
-  --grad-brand-soft: linear-gradient(135deg, #1f6b3a, #199e7e);
-  --grad-gold: linear-gradient(135deg, #f0a92e, #d8843b);
-  --grad-sky: linear-gradient(135deg, #199e7e, #2f9ed6);
+  /* Signature gradients reused across heroes, buttons, marks. Refined to clean
+     two-stop emerald (no dated lime third stop) for a more modern feel. */
+  --grad-brand: linear-gradient(140deg, #1c6f3d 0%, #2a9259 100%);
+  --grad-brand-soft: linear-gradient(140deg, #1f6b3a, #199e7e);
+  --grad-gold: linear-gradient(140deg, #f0a92e, #d8843b);
+  --grad-sky: linear-gradient(140deg, #199e7e, #2f9ed6);
 }
 
 @theme inline {
@@ -232,19 +233,17 @@ textarea.input { min-height: auto; }
   color: var(--primary);
 }
 
-/* Large figures get a crafted green gradient + tight tracking. */
+/* Large figures: a crisp solid deep green reads cleaner/more modern than a
+   gradient fill. */
 .stat-num {
-  background: linear-gradient(135deg, #1f6b3a, #15401f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #17502b;
   letter-spacing: -0.02em;
 }
 
-/* Gold->green hairline used under section labels. */
+/* Cool green->teal hairline used under section labels. */
 .accent-rule {
   height: 2px; width: 26px; border-radius: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--accent));
+  background: linear-gradient(90deg, var(--primary), var(--teal));
 }
 
 /* Logo mark with depth + an inner highlight. */

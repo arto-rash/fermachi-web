@@ -1,8 +1,8 @@
 import Link from "next/link";
 import React from "react";
-import { Avatar } from "./ui";
+import { Chevron } from "./ui";
 import { NavLink } from "./NavLink";
-import { LogoutButton } from "./LogoutButton";
+import { ProfileMenu } from "./ProfileMenu";
 import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
 import { MobileSidebar } from "./MobileSidebar";
@@ -195,9 +195,9 @@ export async function AppShell({
               <Link
                 key={s}
                 href={SECTION_HOME[s]}
-                className="px-2 py-1.5 rounded-md text-xs text-[var(--muted)] hover:bg-[#f0f3ec]"
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs text-[var(--muted)] hover:bg-[#f0f3ec]"
               >
-                {t.role[s]} →
+                {t.role[s]} <Chevron dir="right" size={12} className="opacity-70" />
               </Link>
             ))}
           </div>
@@ -230,10 +230,6 @@ export async function AppShell({
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <MobileSidebar>{sidebarBody}</MobileSidebar>
             <span className="badge badge-green shrink-0">{t.role[section]}</span>
-            <div className="text-sm text-[var(--muted)] truncate hidden sm:block">
-              {t.common.signedInAs}{" "}
-              <span className="text-[var(--foreground)] font-medium">{user.name}</span>
-            </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
@@ -247,15 +243,12 @@ export async function AppShell({
             </Link>
             <NotificationsBell initialItems={items} initialUnread={unread} />
             <LocaleToggle />
-            <Avatar name={user.name} color={SECTION_COLOR[section]} size={32} />
-            <div className="hidden sm:block">
-              <div className="text-sm font-medium leading-tight">{user.name}</div>
-              <div className="text-[10px] text-[var(--muted)]">
-                {user.region ? `${user.region}` : "–"}
-                {user.country ? ` · ${user.country.toUpperCase()}` : ""}
-              </div>
-            </div>
-            <LogoutButton label={t.common.signOut} />
+            <ProfileMenu
+              name={user.name}
+              region={user.region}
+              country={user.country}
+              color={SECTION_COLOR[section]}
+            />
           </div>
         </header>
 

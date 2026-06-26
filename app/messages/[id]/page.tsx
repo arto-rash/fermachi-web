@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, Avatar } from "@/components/ui";
+import { Card, Avatar, Chevron } from "@/components/ui";
 import {
   getConversation,
   listMessages,
@@ -58,8 +58,11 @@ export default async function ConversationThread({
     // composer is always on screen instead of being pushed below the fold.
     <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-6.5rem)] min-h-[24rem]">
       <div className="text-sm text-[var(--muted)] mb-2 shrink-0">
-        <Link href="/messages" className="hover:text-[var(--foreground)]">
-          ← {t.messages.back}
+        <Link
+          href="/messages"
+          className="inline-flex items-center gap-1 hover:text-[var(--foreground)]"
+        >
+          <Chevron dir="left" size={15} /> {t.messages.back}
         </Link>
       </div>
 

@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/AppShell";
+import { ExportMenu } from "@/components/ExportMenu";
 import { Card, Stat, StatusBadge } from "@/components/ui";
 import { adminListPayments, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
@@ -26,7 +27,11 @@ export default async function AdminPayments() {
 
   return (
     <div>
-      <PageHeader title={t.admin.payments.title} subtitle={t.admin.payments.countN(payments.length)} />
+      <PageHeader
+        title={t.admin.payments.title}
+        subtitle={t.admin.payments.countN(payments.length)}
+        actions={<ExportMenu type="payments" />}
+      />
 
       <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <Stat

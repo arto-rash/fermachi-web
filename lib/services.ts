@@ -3,7 +3,6 @@ import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
   AdminStats,
   AiConversation,
-  AiMessage,
   AiUsage,
   Booking,
   Category,
@@ -362,17 +361,6 @@ export async function deleteAiConversation(id: number) {
   return apiFetch<void>(`/ai/conversations/${id}`, { method: "DELETE" });
 }
 /**
- * Non-streaming send. Returns the assistant reply + the updated conversation.
- * (Streaming goes through the `/api/ai/[id]` Next route handler so the httpOnly
- * token never leaves the server.)
- */
-export async function sendAiMessage(id: number, content: string) {
-  return apiFetch<{ message: AiMessage; conversation: AiConversation }>(
-    `/ai/conversations/${id}/messages`,
-    { method: "POST", body: { content, stream: false } },
-  );
-}
-/**
  * Total account credit usage. `percent` is an integer 0–100, or `null` when
  * there's no credit limit / it's unavailable.
  */
@@ -381,8 +369,10 @@ export async function getAiUsage() {
 }
 
 // ---- Admin ----
-export async function adminListUsers() {
-  return apiFetch<Paginated<User> | { data: User[] }>("/admin/users");
+type AdminQuery = Record<string, string | number>;
+
+export async function adminListUsers(query?: AdminQuery) {
+  return apiFetch<Paginated<User> | { data: User[] }>("/admin/users", { query });
 }
 export async function adminSuspendUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/suspend`, { method: "PATCH" });
@@ -390,15 +380,15 @@ export async function adminSuspendUser(id: number) {
 export async function adminReactivateUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/reactivate`, { method: "PATCH" });
 }
-export async function adminListBookings() {
-  return apiFetch<Paginated<Booking> | { data: Booking[] }>("/admin/bookings");
+export async function adminListBookings(query?: AdminQuery) {
+  return apiFetch<Paginated<Booking> | { data: Booking[] }>("/admin/bookings", { query });
 }
-export async function adminListPayments() {
-  return apiFetch<Paginated<Payment> | { data: Payment[] }>("/admin/payments");
+export async function adminListPayments(query?: AdminQuery) {
+  return apiFetch<Paginated<Payment> | { data: Payment[] }>("/admin/payments", { query });
 }
-export async function adminListListings(status?: string) {
+export async function adminListListings(status?: string, query?: AdminQuery) {
   return apiFetch<Paginated<Listing> | { data: Listing[] }>("/admin/listings", {
-    query: status ? { status } : undefined,
+    query: { ...(status ? { status } : {}), ...(query ?? {}) },
   });
 }
 export async function adminGetListing(id: number) {

@@ -370,6 +370,7 @@ export interface AdminStats {
   bookings?: {
     total?: number;
     pending?: number;
+    accepted?: number;
     in_progress?: number;
     completed?: number;
     cancelled?: number;

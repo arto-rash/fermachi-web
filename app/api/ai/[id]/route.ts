@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 import { API_BASE, TOKEN_COOKIE } from "@/lib/api";
 
-// Node runtime: this proxy reads the httpOnly auth cookie server-side and
-// streams the upstream SSE body straight back to the browser, so the bearer
-// token never reaches the client.
+// Node runtime: reads the httpOnly auth cookie server-side and forwards the send
+// to the backend, so the bearer token never reaches the client. The backend
+// returns 202 and generates the reply on its queue; the answer is streamed to the
+// browser over Reverb (ai.reply.delta / ai.reply.done), not through this route.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -35,21 +36,16 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[id]">) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(
-      `${API_BASE}/api/ai/conversations/${id}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          Accept: "text/event-stream",
-        },
-        body: JSON.stringify({ content, stream: true }),
-        cache: "no-store",
-        // @ts-expect-error -- Node fetch needs duplex for streaming bodies; harmless elsewhere.
-        duplex: "half",
+    upstream = await fetch(`${API_BASE}/api/ai/conversations/${id}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
-    );
+      body: JSON.stringify({ content }),
+      cache: "no-store",
+    });
   } catch (e) {
     return new Response(
       JSON.stringify({ error: `upstream_unreachable: ${(e as Error).message}` }),
@@ -57,27 +53,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[id]">) {
     );
   }
 
-  // If the upstream failed (e.g. missing AI_API_KEY) it won't return a stream –
-  // surface its body/status so the client can show a friendly error.
-  if (!upstream.ok || !upstream.body) {
-    const text = await upstream.text().catch(() => "");
-    return new Response(text || JSON.stringify({ error: "upstream_error" }), {
-      status: upstream.ok ? 502 : upstream.status,
-      headers: {
-        "Content-Type":
-          upstream.headers.get("Content-Type") ?? "application/json",
-      },
-    });
-  }
-
-  // Pipe the SSE stream straight through, unbuffered.
-  return new Response(upstream.body, {
-    status: 200,
+  // Relay the backend's response (202 on success) straight through.
+  const body = await upstream.text();
+  return new Response(body || "{}", {
+    status: upstream.status,
     headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
+      "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
     },
   });
 }

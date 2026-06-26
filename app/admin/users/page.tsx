@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/AppShell";
+import { ExportMenu } from "@/components/ExportMenu";
 import { Card, CardHeader, Avatar, Stat } from "@/components/ui";
 import { adminListUsers, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
@@ -21,7 +22,11 @@ export default async function AdminUsers() {
 
   return (
     <div>
-      <PageHeader title={t.admin.users.title} subtitle={t.admin.users.totalN(users.length)} />
+      <PageHeader
+        title={t.admin.users.title}
+        subtitle={t.admin.users.totalN(users.length)}
+        actions={<ExportMenu type="users" />}
+      />
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
         <Stat label={t.userRole.member} value={counts.member} />

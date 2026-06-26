@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, StatusBadge, Avatar } from "@/components/ui";
+import { Card, StatusBadge, Avatar, Chevron } from "@/components/ui";
 import { ListingCard } from "@/components/ListingCard";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
@@ -143,8 +143,8 @@ function BuyHome({ listings, categories }: { listings: Listing[]; categories: Ca
       <div>
         <div className="flex items-center justify-between mb-2">
           <div className="text-sm font-bold">{t.home.availableNow}</div>
-          <Link href="/marketplace" className="text-sm text-[var(--primary)] font-medium">
-            {t.common.seeAll} →
+          <Link href="/marketplace" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] font-medium">
+            {t.common.seeAll} <Chevron dir="right" size={13} />
           </Link>
         </div>
         {listings.length === 0 ? (
@@ -225,8 +225,8 @@ function SellHome({ meId, bookings }: { meId: number; bookings: Booking[] }) {
         <div>
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-bold">{t.home.needsYourAction}</div>
-            <Link href="/owner/fleet" className="text-sm text-[var(--primary)] font-medium">
-              {t.nav.myListings} →
+            <Link href="/owner/fleet" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] font-medium">
+              {t.nav.myListings} <Chevron dir="right" size={13} />
             </Link>
           </div>
           {pending.length === 0 ? (

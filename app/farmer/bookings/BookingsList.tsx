@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, StatusBadge, Avatar } from "@/components/ui";
+import { Card, StatusBadge, Avatar, Chevron } from "@/components/ui";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
@@ -155,9 +155,9 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/farmer/bookings/${b.id}`}
-                        className="text-[var(--primary)] font-medium text-sm"
+                        className="inline-flex items-center gap-1 text-[var(--primary)] font-medium text-sm"
                       >
-                        {t.common.open} →
+                        {t.common.open} <Chevron dir="right" size={13} />
                       </Link>
                     </td>
                   </tr>
@@ -167,8 +167,8 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-sm text-[var(--muted)]">
                     {t.farmer.bookings.emptyHint}{" "}
-                    <Link href="/farmer/book" className="text-[var(--primary)] font-medium">
-                      {t.farmer.bookings.bookOne} →
+                    <Link href="/farmer/book" className="inline-flex items-center gap-1 text-[var(--primary)] font-medium">
+                      {t.farmer.bookings.bookOne} <Chevron dir="right" size={13} />
                     </Link>
                   </td>
                 </tr>

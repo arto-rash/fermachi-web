@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { ExportMenu } from "@/components/ExportMenu";
 import { Card } from "@/components/ui";
 import { getT } from "@/lib/locale";
 import { adminListListings, pickArray } from "@/lib/services";
@@ -33,6 +34,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
       <PageHeader
         title={t.moderation.title}
         subtitle={active === "pending" ? t.moderation.pendingN(listings.length) : undefined}
+        actions={<ExportMenu type="listings" />}
       />
 
       <div className="mb-4 flex gap-2">

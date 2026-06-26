@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card, CardHeader, Stat, StatusBadge } from "@/components/ui";
+import { Card, CardHeader, Stat, StatusBadge, Chevron } from "@/components/ui";
+import { DonutChart, type DonutSegment } from "@/components/DonutChart";
 import {
   adminListBookings,
   adminListPayments,
@@ -10,7 +11,7 @@ import {
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtCompactMoney, fmtMoney, fmtDateTime, fmtLongDate } from "@/lib/format";
-import { tService } from "@/lib/i18n";
+import { tService, tStatus, tListingType } from "@/lib/i18n";
 import type { AdminStats } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,30 @@ export default async function AdminOverview() {
 
   const pending = stats?.listings?.pending_approval ?? 0;
 
+  // ---- Donut chart data (from cached /admin/stats) ----
+  const b = stats?.bookings;
+  const ch = t.admin.overview.charts;
+  const statusSegments: DonutSegment[] = [
+    { label: tStatus(t, "pending"), value: b?.pending ?? 0, color: "#f0a92e" },
+    { label: tStatus(t, "accepted"), value: b?.accepted ?? 0, color: "#2f9ed6" },
+    { label: tStatus(t, "in_progress"), value: b?.in_progress ?? 0, color: "#1f6b3a" },
+    { label: tStatus(t, "completed"), value: b?.completed ?? 0, color: "#9aa394" },
+    { label: tStatus(t, "cancelled"), value: b?.cancelled ?? 0, color: "#c0392b" },
+  ];
+  const typeColors: Record<string, string> = { rental: "#1f6b3a", service: "#199e7e", goods: "#f0a92e" };
+  const typeSegments: DonutSegment[] = Object.entries(stats?.listings?.by_type ?? {}).map(([k, v]) => ({
+    label: tListingType(t, k),
+    value: v,
+    color: typeColors[k] ?? "#9aa394",
+  }));
+  const kindColors: Record<string, string> = { booking: "#1f6b3a", order: "#f0a92e" };
+  const kindLabels: Record<string, string> = { booking: ch.kindBooking, order: ch.kindOrder };
+  const kindSegments: DonutSegment[] = Object.entries(stats?.bookings?.by_kind ?? {}).map(([k, v]) => ({
+    label: kindLabels[k] ?? k,
+    value: v,
+    color: kindColors[k] ?? "#9aa394",
+  }));
+
   return (
     <div>
       <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 mb-6 animate-rise">
@@ -94,12 +119,18 @@ export default async function AdminOverview() {
         <Stat label={t.admin.overview.inEscrow} value={fmtMoney(heldPayments, currency, locale)} />
       </div>
 
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <DonutChart title={ch.bookingsByStatus} segments={statusSegments} emptyLabel={ch.empty} />
+        <DonutChart title={ch.listingsByType} segments={typeSegments} emptyLabel={ch.empty} />
+        <DonutChart title={ch.bookingsByKind} segments={kindSegments} emptyLabel={ch.empty} />
+      </div>
+
       <Card>
         <CardHeader
           title={t.admin.overview.recent}
           action={
-            <Link href="/admin/bookings" className="text-sm text-[var(--primary)] font-medium">
-              {t.admin.overview.all} →
+            <Link href="/admin/bookings" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] font-medium">
+              {t.admin.overview.all} <Chevron dir="right" size={13} />
             </Link>
           }
         />

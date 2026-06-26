@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api";
 import {
   createAiConversation,
   deleteAiConversation,
-  sendAiMessage,
+  getAiConversation,
 } from "@/lib/services";
 import type { AiMessage } from "@/lib/api-types";
 
@@ -36,27 +36,17 @@ export async function deleteConversationAction(id: number): Promise<DeleteResult
   }
 }
 
-type SendResult =
-  | { ok: true; message: AiMessage }
-  | { ok: false; message: string };
-
 /**
- * Non-streaming fallback send (used if streaming fails). The primary send path
- * is the `/api/ai/[id]` route handler consumed client-side.
+ * Reload a thread's messages from the server. Used as the WebSocket-down fallback
+ * in AiChat: the reply is generated on the backend queue and persisted regardless
+ * of realtime, so if no `ai.reply.done` arrives we pull the saved thread.
  */
-export async function sendMessageAction(
-  conversationId: number,
-  content: string,
-): Promise<SendResult> {
-  const text = content.trim();
-  if (!text) return { ok: false, message: "" };
+export async function loadThreadAction(id: number): Promise<AiMessage[]> {
   try {
-    const res = await sendAiMessage(conversationId, text);
-    revalidatePath(`/ai/${conversationId}`);
-    revalidatePath("/ai");
-    return { ok: true, message: res.message };
-  } catch (e) {
-    return { ok: false, message: errorMessage(e) };
+    const c = await getAiConversation(id);
+    return c.messages ?? [];
+  } catch {
+    return [];
   }
 }
 

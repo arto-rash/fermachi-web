@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/AppShell";
+import { ExportMenu } from "@/components/ExportMenu";
 import { Card, Stat, StatusBadge } from "@/components/ui";
 import { adminListBookings, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
@@ -23,7 +24,11 @@ export default async function AdminBookings() {
 
   return (
     <div>
-      <PageHeader title={t.admin.bookings.title} subtitle={t.admin.bookings.summary(total, active)} />
+      <PageHeader
+        title={t.admin.bookings.title}
+        subtitle={t.admin.bookings.summary(total, active)}
+        actions={<ExportMenu type="bookings" />}
+      />
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
         <Stat label={t.admin.bookings.total} value={total} />

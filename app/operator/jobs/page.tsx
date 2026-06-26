@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
-import { Card, StatusBadge } from "@/components/ui";
+import { Card, StatusBadge, Chevron } from "@/components/ui";
 import { listBookings, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
@@ -62,9 +62,9 @@ export default async function OperatorJobs() {
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/operator/jobs/${b.id}`}
-                      className="text-[var(--primary)] font-medium text-sm"
+                      className="inline-flex items-center gap-1 text-[var(--primary)] font-medium text-sm"
                     >
-                      {t.common.open} →
+                      {t.common.open} <Chevron dir="right" size={13} />
                     </Link>
                   </td>
                 </tr>
