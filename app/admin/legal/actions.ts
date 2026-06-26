@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import type { LegalSlug } from "@/lib/api-types";
+import type { LegalDocInput, LegalSlug } from "@/lib/api-types";
 import { adminUpdateLegal } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
@@ -18,7 +18,7 @@ function err(e: unknown): Result {
 
 export async function saveLegalAction(
   slug: LegalSlug,
-  documents: Record<string, { title: string; body: string }>,
+  documents: Record<string, LegalDocInput>,
 ): Promise<Result> {
   try {
     await adminUpdateLegal(slug, documents);

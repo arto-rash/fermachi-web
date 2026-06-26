@@ -12,6 +12,7 @@ import type {
   Farm,
   GeoJSONPolygon,
   LegalDoc,
+  LegalDocInput,
   LegalSlug,
   Listing,
   ListingStatus,
@@ -413,10 +414,10 @@ export async function adminGetLegal() {
   const r = await apiFetch<{ data: LegalDoc[] }>("/admin/legal");
   return r.data;
 }
-/** Admin: save all three locales of one document. */
+/** Admin: save all three locales of one document (intro + ordered points). */
 export async function adminUpdateLegal(
   slug: LegalSlug,
-  documents: Record<string, { title: string; body: string }>,
+  documents: Record<string, LegalDocInput>,
 ) {
   const r = await apiFetch<{ data: LegalDoc[] }>(`/admin/legal/${slug}`, {
     method: "PUT",

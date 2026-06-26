@@ -3,46 +3,60 @@
 import { EditorContent, type Editor, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
-import type { LegalDoc, LegalSlug } from "@/lib/api-types";
+import type { LegalDoc, LegalDocInput, LegalSection, LegalSlug } from "@/lib/api-types";
 import { saveLegalAction } from "./actions";
 
 type Loc = "az" | "en" | "ru";
 const SLUGS: LegalSlug[] = ["terms", "privacy"];
 const LOCS: Loc[] = ["az", "en", "ru"];
-type Entry = { title: string; body: string };
-type Store = Record<LegalSlug, Record<Loc, Entry>>;
+
+type Doc = { title: string; intro: string; sections: LegalSection[] };
+type Store = Record<LegalSlug, Record<Loc, Doc>>;
+type Editing = { kind: "intro" } | { kind: "section"; index: number; isNew?: boolean } | null;
+
+function blank(): Doc {
+  return { title: "", intro: "", sections: [] };
+}
 
 function buildStore(docs: LegalDoc[]): Store {
-  const blank = (): Entry => ({ title: "", body: "" });
   const store: Store = {
     terms: { az: blank(), en: blank(), ru: blank() },
     privacy: { az: blank(), en: blank(), ru: blank() },
   };
   for (const d of docs) {
     if (store[d.slug] && (LOCS as string[]).includes(d.locale)) {
-      store[d.slug][d.locale as Loc] = { title: d.title, body: d.body };
+      store[d.slug][d.locale as Loc] = {
+        title: d.title,
+        intro: d.intro ?? "",
+        sections: (d.sections ?? []).map((s) => ({ heading: s.heading, body: s.body })),
+      };
     }
   }
   return store;
+}
+
+function toInput(d: Doc): LegalDocInput {
+  return { title: d.title, intro: d.intro.trim() ? d.intro : null, sections: d.sections };
+}
+
+function isEmptyHtml(html: string): boolean {
+  return html.replace(/<[^>]*>/g, "").trim() === "";
 }
 
 export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
   const t = useT();
   const router = useRouter();
   const [store, setStore] = useState<Store>(() => buildStore(docs));
-  const [savedJson, setSavedJson] = useState<string>(() => JSON.stringify(buildStore(docs)));
   const [slug, setSlug] = useState<LegalSlug>("terms");
   const [loc, setLoc] = useState<Loc>("az");
+  const [editing, setEditing] = useState<Editing>(null);
+  const [draftHeading, setDraftHeading] = useState("");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pending, start] = useTransition();
-  const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
 
-  // Keep the active slug/locale reachable from the editor's onUpdate callback.
-  const active = useRef({ slug, loc });
-  useEffect(() => {
-    active.current = { slug, loc };
-  }, [slug, loc]);
+  const doc = store[slug][loc];
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -55,92 +69,246 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
         },
       }),
     ],
-    content: store[slug][loc].body,
-    onUpdate: ({ editor }) => {
-      const a = active.current;
-      const html = editor.getHTML();
-      setStore((prev) => ({ ...prev, [a.slug]: { ...prev[a.slug], [a.loc]: { ...prev[a.slug][a.loc], body: html } } }));
-      setStatus("idle");
-    },
+    content: "",
   });
 
-  // Load the matching body whenever the active document / locale changes.
+  // Load the content of whatever is being edited (intro or a point's body).
   useEffect(() => {
-    editor?.commands.setContent(store[slug][loc].body, { emitUpdate: false });
+    if (!editor || !editing) return;
+    const html = editing.kind === "intro" ? doc.intro : doc.sections[editing.index]?.body ?? "";
+    editor.commands.setContent(html, { emitUpdate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, loc, editor]);
+  }, [editing, editor]);
 
-  const entry = store[slug][loc];
-  const dirty = JSON.stringify(store) !== savedJson;
-
-  function setTitle(v: string) {
-    setStore((prev) => ({ ...prev, [slug]: { ...prev[slug], [loc]: { ...prev[slug][loc], title: v } } }));
-    setStatus("idle");
+  function updateDoc(s: Store, mut: (d: Doc) => Doc): Store {
+    return { ...s, [slug]: { ...s[slug], [loc]: mut(s[slug][loc]) } };
   }
 
-  function save() {
+  // Persist the current slug (all three locales) and refresh.
+  function commit(next: Store) {
+    setStore(next);
+    setStatus("saving");
     start(async () => {
-      const snapshot = JSON.stringify(store);
-      const r = await saveLegalAction(slug, store[slug]);
-      if (r.ok) {
-        setSavedJson(snapshot);
-        setStatus("saved");
-        router.refresh();
-      } else {
-        setStatus("error");
-        alert(r.message);
-      }
+      const d = next[slug];
+      const r = await saveLegalAction(slug, { az: toInput(d.az), en: toInput(d.en), ru: toInput(d.ru) });
+      setStatus(r.ok ? "saved" : "error");
+      if (r.ok) router.refresh();
+      else alert(r.message);
     });
   }
 
-  function editLink() {
+  function switchTo(nextSlug: LegalSlug, nextLoc: Loc) {
+    setEditing(null);
+    setSlug(nextSlug);
+    setLoc(nextLoc);
+  }
+
+  function openIntro() {
+    setEditing({ kind: "intro" });
+  }
+  function openSection(index: number) {
+    setDraftHeading(doc.sections[index]?.heading ?? "");
+    setEditing({ kind: "section", index });
+  }
+  function addPoint() {
+    const next = updateDoc(store, (d) => ({ ...d, sections: [...d.sections, { heading: "", body: "" }] }));
+    setStore(next);
+    setDraftHeading("");
+    setEditing({ kind: "section", index: next[slug][loc].sections.length - 1, isNew: true });
+  }
+
+  function saveEditing() {
+    const html = editor?.getHTML() ?? "";
+    const next =
+      editing?.kind === "intro"
+        ? updateDoc(store, (d) => ({ ...d, intro: isEmptyHtml(html) ? "" : html }))
+        : updateDoc(store, (d) => ({
+            ...d,
+            sections: d.sections.map((s, i) =>
+              editing && editing.kind === "section" && i === editing.index
+                ? { heading: draftHeading.trim(), body: html }
+                : s,
+            ),
+          }));
+    setEditing(null);
+    commit(next);
+  }
+
+  function cancelEditing() {
+    if (editing?.kind === "section" && editing.isNew) {
+      setStore(updateDoc(store, (d) => ({ ...d, sections: d.sections.filter((_, i) => i !== editing.index) })));
+    }
+    setEditing(null);
+  }
+
+  function deletePoint(index: number) {
+    if (typeof window !== "undefined" && !window.confirm(t.admin.legal.deleteConfirm)) return;
+    commit(updateDoc(store, (d) => ({ ...d, sections: d.sections.filter((_, i) => i !== index) })));
+  }
+  function movePoint(index: number, dir: -1 | 1) {
+    const j = index + dir;
+    if (j < 0 || j >= doc.sections.length) return;
+    commit(
+      updateDoc(store, (d) => {
+        const next = [...d.sections];
+        [next[index], next[j]] = [next[j], next[index]];
+        return { ...d, sections: next };
+      }),
+    );
+  }
+  function setTitle(v: string) {
+    setStore(updateDoc(store, (d) => ({ ...d, title: v })));
+    setStatus("idle");
+  }
+
+  const editLink = () => {
     if (!editor) return;
     const prev = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("URL", prev ?? "https://");
     if (url === null) return;
     if (url === "") editor.chain().focus().unsetLink().run();
     else editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-  }
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs items={SLUGS.map((s) => ({ key: s, label: t.legal[s] }))} value={slug} onChange={(v) => setSlug(v as LegalSlug)} />
+        <Tabs items={SLUGS.map((s) => ({ key: s, label: t.legal[s] }))} value={slug} onChange={(v) => switchTo(v as LegalSlug, loc)} />
         <span className="text-[var(--muted)]">·</span>
-        <Tabs items={LOCS.map((l) => ({ key: l, label: l.toUpperCase() }))} value={loc} onChange={(v) => setLoc(v as Loc)} small />
-        <div className="ml-auto flex items-center gap-3">
-          {dirty && <span className="text-xs text-amber-600">{t.admin.legal.unsaved}</span>}
-          {status === "saved" && !dirty && <span className="text-xs text-green-600">{t.admin.legal.saved}</span>}
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending || !dirty}
-            className="px-4 py-2 rounded-lg bg-[#1f6b3a] text-white text-sm font-medium disabled:opacity-50"
-          >
-            {pending ? t.admin.legal.saving : t.admin.legal.save}
-          </button>
+        <Tabs items={LOCS.map((l) => ({ key: l, label: l.toUpperCase() }))} value={loc} onChange={(v) => switchTo(slug, v as Loc)} small />
+        <div className="ml-auto text-xs">
+          {status === "saving" && <span className="text-[var(--muted)]">{t.admin.legal.saving}</span>}
+          {status === "saved" && <span className="text-green-600">{t.admin.legal.saved}</span>}
+          {status === "error" && <span className="text-[var(--danger)]">{t.admin.legal.error}</span>}
         </div>
       </div>
 
+      {/* Title */}
       <div>
         <label className="text-xs text-[var(--muted)] uppercase tracking-wide">{t.admin.legal.titleLabel}</label>
         <input
-          value={entry.title}
+          value={doc.title}
           onChange={(e) => setTitle(e.target.value)}
-          className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-[15px]"
+          onBlur={() => commit(store)}
+          className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-[15px] font-semibold"
         />
       </div>
 
-      <div>
-        <label className="text-xs text-[var(--muted)] uppercase tracking-wide">{t.admin.legal.bodyLabel}</label>
-        <div className="mt-1 rounded-lg border border-[var(--border)] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#1f6b3a]/30">
-          <Toolbar editor={editor} onLink={editLink} />
-          <div className="px-4 py-3 text-[15px] leading-relaxed [&_.ProseMirror]:min-h-[300px] [&_.ProseMirror]:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-[#1f6b3a] [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--border)] [&_blockquote]:pl-4 [&_blockquote]:italic">
-            <EditorContent editor={editor} />
-          </div>
+      {/* Intro */}
+      <div className="card p-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-[var(--muted)] uppercase tracking-wide">{t.admin.legal.intro}</span>
+          {editing?.kind !== "intro" && (
+            <button type="button" onClick={openIntro} className="btn btn-outline btn-sm">
+              {t.admin.legal.edit}
+            </button>
+          )}
         </div>
+        {editing?.kind === "intro" ? (
+          <EditorPanel editor={editor} onLink={editLink} onSave={saveEditing} onCancel={cancelEditing} saving={pending} t={t} />
+        ) : (
+          <div className="ai-markdown mt-2 text-sm text-[var(--foreground)]" dangerouslySetInnerHTML={{ __html: doc.intro || `<span class="text-[var(--muted)]">—</span>` }} />
+        )}
+      </div>
+
+      {/* Points */}
+      <div className="space-y-2.5">
+        {doc.sections.map((s, i) => {
+          const open = editing?.kind === "section" && editing.index === i;
+          return (
+            <div key={i} className="card p-4">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-[#eaf2e6] text-[var(--primary)] text-sm font-bold flex items-center justify-center">
+                  {i + 1}
+                </span>
+                <div className="flex-1 min-w-0">
+                  {open ? (
+                    <input
+                      value={draftHeading}
+                      onChange={(e) => setDraftHeading(e.target.value)}
+                      placeholder={t.admin.legal.heading}
+                      autoFocus
+                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[15px] font-semibold"
+                    />
+                  ) : (
+                    <div className="font-semibold text-[15px] truncate">{s.heading || <span className="text-[var(--muted)]">—</span>}</div>
+                  )}
+                </div>
+                {!open && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <IconBtn label="↑" title={t.admin.legal.moveUp} disabled={i === 0 || pending} onClick={() => movePoint(i, -1)} />
+                    <IconBtn label="↓" title={t.admin.legal.moveDown} disabled={i === doc.sections.length - 1 || pending} onClick={() => movePoint(i, 1)} />
+                    <button type="button" onClick={() => openSection(i)} className="btn btn-outline btn-sm">
+                      {t.admin.legal.edit}
+                    </button>
+                    <IconBtn label="🗑" title={t.admin.legal.delete} disabled={pending} onClick={() => deletePoint(i)} />
+                  </div>
+                )}
+              </div>
+              {open ? (
+                <EditorPanel editor={editor} onLink={editLink} onSave={saveEditing} onCancel={cancelEditing} saving={pending} t={t} />
+              ) : (
+                <div className="ai-markdown mt-2 text-sm text-[var(--muted)] line-clamp-2" dangerouslySetInnerHTML={{ __html: s.body }} />
+              )}
+            </div>
+          );
+        })}
+
+        <button type="button" onClick={addPoint} disabled={pending || editing !== null} className="btn btn-outline btn-block disabled:opacity-50">
+          + {t.admin.legal.addPoint}
+        </button>
       </div>
     </div>
+  );
+}
+
+function EditorPanel({
+  editor,
+  onLink,
+  onSave,
+  onCancel,
+  saving,
+  t,
+}: {
+  editor: Editor | null;
+  onLink: () => void;
+  onSave: () => void;
+  onCancel: () => void;
+  saving: boolean;
+  t: ReturnType<typeof useT>;
+}) {
+  return (
+    <div className="mt-3">
+      <div className="rounded-lg border border-[var(--border)] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#1f6b3a]/30">
+        <Toolbar editor={editor} onLink={onLink} />
+        <div className="px-4 py-3 text-[15px] leading-relaxed [&_.ProseMirror]:min-h-[160px] [&_.ProseMirror]:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-[#1f6b3a] [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--border)] [&_blockquote]:pl-4 [&_blockquote]:italic">
+          <EditorContent editor={editor} />
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" onClick={onSave} disabled={saving} className="btn btn-primary btn-sm disabled:opacity-50">
+          {saving ? t.admin.legal.saving : t.admin.legal.save}
+        </button>
+        <button type="button" onClick={onCancel} disabled={saving} className="btn btn-ghost btn-sm">
+          {t.admin.legal.cancel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function IconBtn({ label, title, onClick, disabled }: { label: string; title: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--muted)] hover:bg-[#f0f3ec] disabled:opacity-30"
+    >
+      {label}
+    </button>
   );
 }
 
@@ -200,7 +368,6 @@ function Toolbar({ editor, onLink }: { editor: Editor | null; onLink: () => void
       <ToolbarButton title="Italic" label="I" active={editor.isActive("italic")} on={() => editor.chain().focus().toggleItalic().run()} />
       <ToolbarButton title="Underline" label="U" active={editor.isActive("underline")} on={() => editor.chain().focus().toggleUnderline().run()} />
       <ToolbarDivider />
-      <ToolbarButton title="Heading 2" label="H2" active={editor.isActive("heading", { level: 2 })} on={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} />
       <ToolbarButton title="Heading 3" label="H3" active={editor.isActive("heading", { level: 3 })} on={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} />
       <ToolbarDivider />
       <ToolbarButton title="Bullet list" label="• List" active={editor.isActive("bulletList")} on={() => editor.chain().focus().toggleBulletList().run()} />

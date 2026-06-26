@@ -339,13 +339,29 @@ export interface Envelope<T> {
 
 export type LegalSlug = "terms" | "privacy";
 
-/** A Privacy Policy / Terms of Service document for one locale (sanitized HTML body). */
+/** One numbered point of a legal document. */
+export interface LegalSection {
+  heading: string;
+  body: string; // sanitized HTML
+}
+
+/** A Privacy Policy / Terms of Service document for one locale. Edited as an
+ *  intro + ordered points; `body` is the derived, rendered HTML (public pages). */
 export interface LegalDoc {
   slug: LegalSlug;
   locale: "az" | "en" | "ru";
   title: string;
+  intro: string | null;
+  sections: LegalSection[];
   body: string;
   updated_at: string | null;
+}
+
+/** What the admin editor sends per locale when saving a document. */
+export interface LegalDocInput {
+  title: string;
+  intro: string | null;
+  sections: LegalSection[];
 }
 
 export interface AuthResponse {
