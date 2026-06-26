@@ -44,24 +44,31 @@ const MONTHS_SHORT: Record<Locale, string[]> = {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+// Azerbaijan is UTC+4 year-round (no DST since 2016). Render record timestamps in
+// Baku time using getUTC* on a shifted instant, so server-side output (the
+// runtime is UTC on Vercel/Forge — admin tables + exports) matches the user's
+// local clock instead of showing times ~4h off. Times are always 24-hour.
+const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
+const bakuDate = (iso: string) => new Date(new Date(iso).getTime() + BAKU_OFFSET_MS);
+
 export function fmtDate(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "–";
-  const d = new Date(iso);
+  const d = bakuDate(iso);
   const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
-  return `${pad2(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  return `${pad2(d.getUTCDate())} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 export function fmtDateTime(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "–";
-  const d = new Date(iso);
+  const d = bakuDate(iso);
   const months = MONTHS_SHORT[locale ?? DEFAULT_LOCALE];
-  return `${pad2(d.getDate())} ${months[d.getMonth()]}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${pad2(d.getUTCDate())} ${months[d.getUTCMonth()]}, ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
 export function fmtTime(iso: string | null | undefined, locale?: Locale): string {
   if (!iso) return "–";
-  const d = new Date(iso);
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const d = bakuDate(iso);
+  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
 // Long month + weekday tables (same rationale as MONTHS_SHORT above).
