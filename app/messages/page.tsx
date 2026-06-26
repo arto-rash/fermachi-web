@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { Pagination } from "@/components/Pagination";
 import { Card, Avatar, Empty } from "@/components/ui";
 import { listConversations, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { relative } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import type { Conversation, User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +22,14 @@ function counterparty(c: Conversation, meId: number): User | undefined {
   return (c.participants ?? []).find((p) => p.id !== meId);
 }
 
-export default async function MessagesPage() {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
   const [user, t, locale, res] = await Promise.all([
     requireUser(),
     getT(),
     getLocale(),
-    listConversations(),
+    listConversations({ page, per_page: PAGE_SIZE }),
   ]);
   const conversations = pickArray(res).sort(
     (a, b) =>
@@ -38,7 +42,7 @@ export default async function MessagesPage() {
       <PageHeader
         title={t.messages.title}
         subtitle={
-          conversations.length ? t.messages.countN(conversations.length) : t.messages.subtitle
+          res.meta.total ? t.messages.countN(res.meta.total) : t.messages.subtitle
         }
       />
 
@@ -75,6 +79,11 @@ export default async function MessagesPage() {
               );
             })}
           </ul>
+          <Pagination
+            meta={res.meta}
+            basePath="/messages"
+            labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+          />
         </Card>
       )}
     </div>

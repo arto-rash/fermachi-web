@@ -1,25 +1,38 @@
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
+import { Pagination } from "@/components/Pagination";
 import { Card, Stat, StatusBadge } from "@/components/ui";
-import { adminListBookings, pickArray } from "@/lib/services";
+import { adminListBookings, adminStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { tService } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminBookings() {
+export default async function AdminBookings({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireRole("admin");
-  const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListBookings()]);
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
+  const [t, locale, res, stats] = await Promise.all([
+    getT(),
+    getLocale(),
+    adminListBookings({ page, per_page: PAGE_SIZE }),
+    adminStats().catch(() => null),
+  ]);
   const bookings = pickArray(res).sort(
     (a, b) => +new Date(b.requested_at) - +new Date(a.requested_at),
   );
 
-  const total = bookings.length;
-  const active = bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
-  const cancelled = bookings.filter((b) => b.status === "cancelled").length;
-  const gmv = bookings.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
+  // Aggregate cards from cached /admin/stats (correct across all pages); fall
+  // back to this-page figures when stats is unavailable.
+  const total = stats?.bookings?.total ?? res.meta.total;
+  const active = stats?.bookings
+    ? (stats.bookings.accepted ?? 0) + (stats.bookings.in_progress ?? 0)
+    : bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
+  const cancelled = stats?.bookings?.cancelled ?? bookings.filter((b) => b.status === "cancelled").length;
+  const gmv = stats?.payments?.completed_total ?? bookings.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
   const currency = bookings.find((b) => b.currency)?.currency;
 
   return (
@@ -82,6 +95,11 @@ export default async function AdminBookings() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          meta={res.meta}
+          basePath="/admin/bookings"
+          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+        />
       </Card>
     </div>
   );

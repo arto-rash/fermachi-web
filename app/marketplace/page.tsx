@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/AppShell";
 import { listCategories, searchListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
+import { MARKET_PAGE_SIZE } from "@/lib/pagination";
 import { MarketplaceBrowser } from "./MarketplaceBrowser";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function MarketplacePage() {
   const t = await getT();
   const [categories, listingsRes] = await Promise.all([
     listCategories(),
-    searchListings({ per_page: 100 }),
+    searchListings({ per_page: MARKET_PAGE_SIZE }),
   ]);
 
   const homeLat = user.home_lat != null ? Number(user.home_lat) : null;
@@ -23,6 +24,7 @@ export default async function MarketplacePage() {
       <MarketplaceBrowser
         categories={categories}
         listings={pickArray(listingsRes)}
+        initialMeta={listingsRes.meta}
         homeLat={homeLat}
         homeLng={homeLng}
         canOrder={!user.roles.includes("admin")}

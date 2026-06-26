@@ -71,6 +71,17 @@ export function fmtTime(iso: string | null | undefined, locale?: Locale): string
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
+/**
+ * Baku calendar-day key (e.g. "2026-06-26"), for grouping timestamps into
+ * day buckets (chat date separators). Same Baku-time basis as the formatters
+ * above, so two messages on the same local day always share a key.
+ */
+export function bakuDayKey(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = bakuDate(iso);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
 // Long month + weekday tables (same rationale as MONTHS_SHORT above).
 const MONTHS_LONG: Record<Locale, string[]> = {
   az: ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"],

@@ -1,30 +1,41 @@
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
+import { Pagination } from "@/components/Pagination";
 import { Card, CardHeader, Avatar, Stat } from "@/components/ui";
-import { adminListUsers, pickArray } from "@/lib/services";
+import { adminListUsers, adminStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { UserRowActions } from "./UserRowActions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminUsers() {
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireRole("admin");
-  const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListUsers()]);
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
+  const [t, locale, res, stats] = await Promise.all([
+    getT(),
+    getLocale(),
+    adminListUsers({ page, per_page: PAGE_SIZE }),
+    adminStats().catch(() => null),
+  ]);
   const users = pickArray(res);
+  // Totals come from the cached /admin/stats aggregate so the cards stay correct
+  // on every page; fall back to this-page counts if stats is unavailable.
   const counts = {
-    member: users.filter((u) => u.roles?.includes("member")).length,
-    operator: users.filter((u) => u.roles?.includes("operator")).length,
+    member: stats?.users?.members ?? users.filter((u) => u.roles?.includes("member")).length,
+    operator: stats?.users?.operators ?? users.filter((u) => u.roles?.includes("operator")).length,
     admin: users.filter((u) => u.roles?.includes("admin")).length,
-    suspended: users.filter((u) => u.is_active === false).length,
+    suspended: stats?.users?.suspended ?? users.filter((u) => u.is_active === false).length,
   };
 
   return (
     <div>
       <PageHeader
         title={t.admin.users.title}
-        subtitle={t.admin.users.totalN(users.length)}
+        subtitle={t.admin.users.totalN(res.meta.total)}
         actions={<ExportMenu type="users" />}
       />
 
@@ -84,6 +95,11 @@ export default async function AdminUsers() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          meta={res.meta}
+          basePath="/admin/users"
+          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+        />
       </Card>
     </div>
   );

@@ -1,23 +1,34 @@
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
+import { Pagination } from "@/components/Pagination";
 import { Card, Stat, StatusBadge } from "@/components/ui";
-import { adminListPayments, pickArray } from "@/lib/services";
+import { adminListPayments, adminStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { tPaymentMethod } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPayments() {
+export default async function AdminPayments({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireRole("admin");
-  const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListPayments()]);
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
+  const [t, locale, res, stats] = await Promise.all([
+    getT(),
+    getLocale(),
+    adminListPayments({ page, per_page: PAGE_SIZE }),
+    adminStats().catch(() => null),
+  ]);
   const payments = pickArray(res).sort(
     (a, b) => +new Date(b.created_at) - +new Date(a.created_at),
   );
 
-  const total = payments.reduce((s, p) => s + (p.amount ?? 0), 0);
-  const held = payments
+  // Settled + escrow totals come from cached /admin/stats (correct across pages);
+  // refunds have no aggregate yet, so that card stays this-page only.
+  const total = stats?.payments?.completed_total ?? payments.reduce((s, p) => s + (p.amount ?? 0), 0);
+  const held = stats?.payments?.pending_total ?? payments
     .filter((p) => p.status === "held" || p.status === "pending")
     .reduce((s, p) => s + (p.amount ?? 0), 0);
   const refunded = payments
@@ -29,7 +40,7 @@ export default async function AdminPayments() {
     <div>
       <PageHeader
         title={t.admin.payments.title}
-        subtitle={t.admin.payments.countN(payments.length)}
+        subtitle={t.admin.payments.countN(res.meta.total)}
         actions={<ExportMenu type="payments" />}
       />
 
@@ -37,7 +48,7 @@ export default async function AdminPayments() {
         <Stat
           label={t.admin.payments.totalProcessed}
           value={fmtMoney(total, currency, locale)}
-          hint={t.admin.payments.paymentsN(payments.length)}
+          hint={t.admin.payments.paymentsN(res.meta.total)}
         />
         <Stat label={t.admin.payments.inEscrow} value={fmtMoney(held, currency, locale)} />
         <Stat label={t.admin.payments.refunded} value={fmtMoney(refunded, currency, locale)} />
@@ -81,6 +92,11 @@ export default async function AdminPayments() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          meta={res.meta}
+          basePath="/admin/payments"
+          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+        />
       </Card>
     </div>
   );

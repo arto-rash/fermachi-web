@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
+import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
 import type { Category, Listing, ListingType } from "@/lib/api-types";
+import { loadMoreListings } from "./actions";
 
 const NEAR_ME_KM = 150;
 
@@ -49,12 +51,14 @@ function Chip({
 export function MarketplaceBrowser({
   categories,
   listings,
+  initialMeta,
   homeLat,
   homeLng,
   canOrder = true,
 }: {
   categories: Category[];
   listings: Listing[];
+  initialMeta: PageMeta;
   homeLat: number | null;
   homeLng: number | null;
   /** Admins can browse but not order – hides the select CTA. */
@@ -66,6 +70,29 @@ export function MarketplaceBrowser({
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [nearMe, setNearMe] = useState(false);
+
+  // The full set loaded so far. Filters run client-side over this; "Load more"
+  // appends the next server page so distance/category filters cover it too.
+  const [items, setItems] = useState<Listing[]>(listings);
+  const [meta, setMeta] = useState<PageMeta>(initialMeta);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const hasMore = meta.current_page < meta.last_page;
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await loadMoreListings(meta.current_page + 1);
+      setItems((prev) => {
+        const byId = new Map(prev.map((l) => [l.id, l]));
+        for (const l of next.items) byId.set(l.id, l);
+        return Array.from(byId.values());
+      });
+      setMeta(next.meta);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const hasHome = homeLat != null && homeLng != null;
 
@@ -83,7 +110,7 @@ export function MarketplaceBrowser({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = listings.filter(
+    let list = items.filter(
       (l) =>
         (type === null || l.type === type) &&
         (categoryId === null || l.category_id === categoryId) &&
@@ -104,7 +131,7 @@ export function MarketplaceBrowser({
         .map((x) => ({ ...x.l, distance_km: x.d }));
     }
     return list;
-  }, [listings, type, categoryId, query, nearMe, hasHome, homeLat, homeLng]);
+  }, [items, type, categoryId, query, nearMe, hasHome, homeLat, homeLng]);
 
   return (
     <div className="space-y-4">
@@ -173,6 +200,19 @@ export function MarketplaceBrowser({
               onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
             />
           ))}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="btn btn-outline disabled:opacity-60"
+          >
+            {loadingMore ? t.common.loading : t.discover.loadMore}
+          </button>
         </div>
       )}
     </div>

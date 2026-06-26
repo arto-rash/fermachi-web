@@ -1,21 +1,25 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { Pagination } from "@/components/Pagination";
 import { Card, Badge, StatusBadge } from "@/components/ui";
 import { listCategories, listProviderListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import { AddListingDialog } from "./AddTractorDialog";
 
 export const dynamic = "force-dynamic";
 
-export default async function ListingsList() {
+export default async function ListingsList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireUser();
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
   const [t, locale, listingsRes, categories] = await Promise.all([
     getT(),
     getLocale(),
-    listProviderListings(),
+    listProviderListings({ page, per_page: PAGE_SIZE }),
     listCategories(),
   ]);
   const listings = pickArray(listingsRes);
@@ -23,7 +27,7 @@ export default async function ListingsList() {
     <div>
       <PageHeader
         title={t.owner.fleet.title}
-        subtitle={`${listings.length}`}
+        subtitle={`${listingsRes.meta.total}`}
         actions={<AddListingDialog categories={categories} />}
       />
 
@@ -105,6 +109,12 @@ export default async function ListingsList() {
           ))}
         </div>
       )}
+
+      <Pagination
+        meta={listingsRes.meta}
+        basePath="/owner/fleet"
+        labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+      />
     </div>
   );
 }

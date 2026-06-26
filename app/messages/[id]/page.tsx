@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, Avatar, Chevron } from "@/components/ui";
@@ -10,10 +11,11 @@ import {
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtTime } from "@/lib/format";
+import { fmtTime, fmtDate, bakuDayKey } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 import type { Conversation, Message, User } from "@/lib/api-types";
 import { Composer } from "./Composer";
+import { ThreadScroll } from "./ThreadScroll";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,16 @@ export default async function ConversationThread({
   const title = threadTitle(conversation, user.id, t.messages.conversation);
   const others = (conversation.participants ?? []).filter((p) => p.id !== user.id);
 
+  // WhatsApp-style day separators: Today / Yesterday / the date.
+  const todayKey = bakuDayKey(new Date().toISOString());
+  const yesterdayKey = bakuDayKey(new Date(Date.now() - 86_400_000).toISOString());
+  const dayLabel = (iso: string) => {
+    const k = bakuDayKey(iso);
+    if (k === todayKey) return t.messages.today;
+    if (k === yesterdayKey) return t.messages.yesterday;
+    return fmtDate(iso, locale);
+  };
+
   return (
     // Fill the dynamic viewport (dvh tracks the mobile keyboard/URL-bar) so the
     // composer is always on screen instead of being pushed below the fold.
@@ -87,27 +99,46 @@ export default async function ConversationThread({
           )}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-[#fafbf8]">
+        <ThreadScroll
+          className="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-[#fafbf8]"
+          bottomKey={ordered.length}
+        >
           {ordered.length === 0 ? (
             <div className="text-center text-sm text-[var(--muted)] py-12">
               {t.messages.emptyThread}
             </div>
           ) : (
-            ordered.map((m) => (
-              <Bubble
-                key={m.id}
-                message={m}
-                mine={m.sender_id === user.id}
-                sender={m.sender}
-                youLabel={t.messages.you}
-                locale={locale}
-              />
-            ))
+            ordered.map((m, i) => {
+              const prev = ordered[i - 1];
+              const newDay = !prev || bakuDayKey(prev.created_at) !== bakuDayKey(m.created_at);
+              return (
+                <Fragment key={m.id}>
+                  {newDay && <DaySeparator label={dayLabel(m.created_at)} />}
+                  <Bubble
+                    message={m}
+                    mine={m.sender_id === user.id}
+                    sender={m.sender}
+                    youLabel={t.messages.you}
+                    locale={locale}
+                  />
+                </Fragment>
+              );
+            })
           )}
-        </div>
+        </ThreadScroll>
 
         <Composer conversationId={conversationId} />
       </Card>
+    </div>
+  );
+}
+
+function DaySeparator({ label }: { label: string }) {
+  return (
+    <div className="flex justify-center py-1">
+      <span className="text-[11px] font-medium text-[var(--muted)] bg-white border border-[var(--border)] rounded-full px-3 py-1">
+        {label}
+      </span>
     </div>
   );
 }

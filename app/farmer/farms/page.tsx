@@ -1,18 +1,22 @@
 import { PageHeader } from "@/components/AppShell";
+import { Pagination } from "@/components/Pagination";
 import { Card, CardHeader, Field, Badge } from "@/components/ui";
 import { FarmMap } from "@/components/FarmMap";
 import { listFarms, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate } from "@/lib/format";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { AddFarmDialog } from "./AddFarmDialog";
 import { FarmDialog } from "./FarmDialog";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyFarms() {
+export default async function MyFarms({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireUser();
-  const [t, locale, res] = await Promise.all([getT(), getLocale(), listFarms()]);
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
+  const [t, locale, res] = await Promise.all([getT(), getLocale(), listFarms({ page, per_page: PAGE_SIZE })]);
   const farms = pickArray(res);
 
   return (
@@ -22,7 +26,7 @@ export default async function MyFarms() {
         subtitle={
           farms.length
             ? t.farmer.farms.countSummary(
-                farms.length,
+                res.meta.total,
                 farms.reduce((s, f) => s + (f.size_hectares ?? 0), 0).toFixed(1),
               )
             : t.farmer.dashboard.noFarmsCta
@@ -72,6 +76,12 @@ export default async function MyFarms() {
           ))}
         </div>
       )}
+
+      <Pagination
+        meta={res.meta}
+        basePath="/farmer/farms"
+        labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+      />
     </div>
   );
 }

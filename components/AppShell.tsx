@@ -156,7 +156,7 @@ export async function AppShell({
   // the mobile drawer, so the two never drift out of sync.
   const sidebarBody = (
     <>
-      <div className="px-5 py-4 border-b border-[var(--border)]">
+      <div className="h-14 shrink-0 px-5 border-b border-[var(--border)] flex items-center">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="logo-mark w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-lg">
             F

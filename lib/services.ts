@@ -62,9 +62,12 @@ export async function getListing(id: number) {
   return r.data;
 }
 
+/** Page/filter params shared by the authenticated list endpoints. */
+export type ListQuery = Record<string, string | number | undefined>;
+
 // ---- Farms ----
-export async function listFarms() {
-  return apiFetch<Paginated<Farm>>("/farms");
+export async function listFarms(query?: ListQuery) {
+  return apiFetch<Paginated<Farm>>("/farms", { query });
 }
 export async function getFarm(id: number) {
   const r = await apiFetch<Envelope<Farm>>(`/farms/${id}`);
@@ -103,8 +106,8 @@ export interface EquipmentBody {
   function_ids?: number[];
   notes?: string | null;
 }
-export async function listEquipment() {
-  return apiFetch<Paginated<Equipment>>("/equipment");
+export async function listEquipment(query?: ListQuery) {
+  return apiFetch<Paginated<Equipment>>("/equipment", { query });
 }
 export async function getEquipment(id: number) {
   const r = await apiFetch<Envelope<Equipment>>(`/equipment/${id}`);
@@ -121,8 +124,8 @@ export async function deleteEquipment(id: number) {
 }
 
 // ---- Bookings & orders ----
-export async function listBookings() {
-  return apiFetch<Paginated<Booking>>("/bookings");
+export async function listBookings(query?: ListQuery) {
+  return apiFetch<Paginated<Booking>>("/bookings", { query });
 }
 export async function getBooking(id: number) {
   const r = await apiFetch<Envelope<Booking>>(`/bookings/${id}`);
@@ -218,8 +221,8 @@ export async function completeBooking(
 }
 
 // ---- Provider listings ----
-export async function listProviderListings() {
-  return apiFetch<Paginated<Listing> | { data: Listing[] }>("/provider/listings");
+export async function listProviderListings(query?: ListQuery) {
+  return apiFetch<Paginated<Listing>>("/provider/listings", { query });
 }
 export async function getProviderListing(id: number) {
   const r = await apiFetch<Envelope<Listing>>(`/provider/listings/${id}`);
@@ -302,8 +305,8 @@ export async function refundPayment(id: number) {
 }
 
 // ---- Notifications ----
-export async function listNotifications() {
-  return apiFetch<{ data: Notification[]; unread_count: number }>("/notifications");
+export async function listNotifications(query?: ListQuery) {
+  return apiFetch<Paginated<Notification> & { unread_count: number }>("/notifications", { query });
 }
 export async function markNotificationRead(id: string) {
   return apiFetch<void>(`/notifications/${id}/read`, { method: "PATCH" });
@@ -313,8 +316,8 @@ export async function markAllNotificationsRead() {
 }
 
 // ---- Messaging (conversations + messages) ----
-export async function listConversations() {
-  return apiFetch<Paginated<Conversation>>("/conversations");
+export async function listConversations(query?: ListQuery) {
+  return apiFetch<Paginated<Conversation>>("/conversations", { query });
 }
 export async function getConversation(id: number) {
   const r = await apiFetch<Envelope<Conversation>>(`/conversations/${id}`);
@@ -343,8 +346,8 @@ export async function markConversationRead(id: number) {
 
 // ---- FermachiAI assistant ----
 /** Saved chats, newest activity first (backend default). */
-export async function listAiConversations() {
-  return apiFetch<Paginated<AiConversation>>("/ai/conversations");
+export async function listAiConversations(query?: ListQuery) {
+  return apiFetch<Paginated<AiConversation>>("/ai/conversations", { query });
 }
 export async function createAiConversation(title?: string) {
   const r = await apiFetch<Envelope<AiConversation>>("/ai/conversations", {
@@ -373,7 +376,7 @@ export async function getAiUsage() {
 type AdminQuery = Record<string, string | number>;
 
 export async function adminListUsers(query?: AdminQuery) {
-  return apiFetch<Paginated<User> | { data: User[] }>("/admin/users", { query });
+  return apiFetch<Paginated<User>>("/admin/users", { query });
 }
 export async function adminSuspendUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/suspend`, { method: "PATCH" });
@@ -382,13 +385,13 @@ export async function adminReactivateUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/reactivate`, { method: "PATCH" });
 }
 export async function adminListBookings(query?: AdminQuery) {
-  return apiFetch<Paginated<Booking> | { data: Booking[] }>("/admin/bookings", { query });
+  return apiFetch<Paginated<Booking>>("/admin/bookings", { query });
 }
 export async function adminListPayments(query?: AdminQuery) {
-  return apiFetch<Paginated<Payment> | { data: Payment[] }>("/admin/payments", { query });
+  return apiFetch<Paginated<Payment>>("/admin/payments", { query });
 }
 export async function adminListListings(status?: string, query?: AdminQuery) {
-  return apiFetch<Paginated<Listing> | { data: Listing[] }>("/admin/listings", {
+  return apiFetch<Paginated<Listing>>("/admin/listings", {
     query: { ...(status ? { status } : {}), ...(query ?? {}) },
   });
 }
@@ -437,9 +440,9 @@ export async function sendSupportMessage(body: string) {
 }
 
 // Support — admin side
-export async function adminListSupport(status?: string) {
-  return apiFetch<Paginated<SupportThread> | { data: SupportThread[] }>("/admin/support", {
-    query: status ? { status } : undefined,
+export async function adminListSupport(status?: string, query?: AdminQuery) {
+  return apiFetch<Paginated<SupportThread>>("/admin/support", {
+    query: { ...(status ? { status } : {}), ...(query ?? {}) },
   });
 }
 export async function adminGetSupportThread(id: number) {

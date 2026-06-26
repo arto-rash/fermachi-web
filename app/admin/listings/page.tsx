@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
+import { Pagination } from "@/components/Pagination";
 import { Card } from "@/components/ui";
 import { getT } from "@/lib/locale";
 import { adminListListings, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
 const STATUSES = ["pending", "approved", "rejected"] as const;
 type St = (typeof STATUSES)[number];
 
-export default async function AdminListingsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function AdminListingsPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   await requireRole("admin");
-  const { status } = await searchParams;
+  const { status, page: pageParam } = await searchParams;
   const active: St = (STATUSES as readonly string[]).includes(status ?? "") ? (status as St) : "pending";
-  const [t, res] = await Promise.all([getT(), adminListListings(active)]);
+  const page = toPage(pageParam);
+  const [t, res] = await Promise.all([getT(), adminListListings(active, { page, per_page: PAGE_SIZE })]);
   const listings = pickArray(res);
 
   const label: Record<St, string> = {
@@ -33,7 +36,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
     <div>
       <PageHeader
         title={t.moderation.title}
-        subtitle={active === "pending" ? t.moderation.pendingN(listings.length) : undefined}
+        subtitle={active === "pending" ? t.moderation.pendingN(res.meta.total) : undefined}
         actions={<ExportMenu type="listings" />}
       />
 
@@ -82,6 +85,12 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
             })}
           </ul>
         )}
+        <Pagination
+          meta={res.meta}
+          basePath="/admin/listings"
+          params={{ status: active }}
+          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+        />
       </Card>
     </div>
   );

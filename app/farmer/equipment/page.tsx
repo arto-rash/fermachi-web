@@ -1,17 +1,21 @@
 import { PageHeader } from "@/components/AppShell";
+import { Pagination } from "@/components/Pagination";
 import { Badge, Card, CardHeader, Field } from "@/components/ui";
 import { listCategories, listEquipment, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { EquipmentDialog } from "./EquipmentDialog";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyEquipment() {
+export default async function MyEquipment({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireUser();
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
   const [t, res, types, functions] = await Promise.all([
     getT(),
-    listEquipment(),
+    listEquipment({ page, per_page: PAGE_SIZE }),
     listCategories("rental"),
     listCategories("service"),
   ]);
@@ -62,6 +66,12 @@ export default async function MyEquipment() {
           ))}
         </div>
       )}
+
+      <Pagination
+        meta={res.meta}
+        basePath="/farmer/equipment"
+        labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+      />
     </div>
   );
 }

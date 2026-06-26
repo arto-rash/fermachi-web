@@ -1,21 +1,29 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { Pagination } from "@/components/Pagination";
 import { Avatar, Card } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
 import { getLocale, getT } from "@/lib/locale";
 import { adminListSupport, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
+import { PAGE_SIZE, toPage } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminSupportList() {
+export default async function AdminSupportList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireRole("admin");
-  const [t, locale, res] = await Promise.all([getT(), getLocale(), adminListSupport()]);
+  const { page: pageParam } = await searchParams;
+  const page = toPage(pageParam);
+  const [t, locale, res] = await Promise.all([
+    getT(),
+    getLocale(),
+    adminListSupport(undefined, { page, per_page: PAGE_SIZE }),
+  ]);
   const threads = pickArray(res);
 
   return (
     <div>
-      <PageHeader title={t.support.adminTitle} subtitle={t.support.openN(threads.length)} />
+      <PageHeader title={t.support.adminTitle} subtitle={t.support.openN(res.meta.total)} />
 
       <Card>
         {threads.length === 0 ? (
@@ -39,6 +47,11 @@ export default async function AdminSupportList() {
             ))}
           </ul>
         )}
+        <Pagination
+          meta={res.meta}
+          basePath="/admin/support"
+          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+        />
       </Card>
     </div>
   );
