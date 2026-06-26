@@ -12,20 +12,17 @@ import {
   startAction,
   withdrawAction,
 } from "./actions";
-import type { Booking, User } from "@/lib/api-types";
+import type { Booking } from "@/lib/api-types";
 
 export function BookingRowActions({
   booking,
-  operators,
 }: {
   booking: Booking;
-  operators: User[];
 }) {
   const router = useRouter();
   const t = useT();
   const [open, setOpen] = useState<"accept" | "complete" | "counter" | null>(null);
   const [pending, start] = useTransition();
-  const [operatorId, setOperatorId] = useState<number | "">("");
   const [price, setPrice] = useState<string>(String(booking.quoted_price ?? ""));
   const [actualHectares, setActualHectares] = useState<string>(
     String(booking.estimated_hectares ?? ""),
@@ -38,7 +35,6 @@ export function BookingRowActions({
   function onAccept() {
     start(async () => {
       const r = await acceptAction(booking.id, {
-        operator_id: operatorId ? Number(operatorId) : null,
         quoted_price: price ? Number(price) : null,
       });
       if (!r.ok) alert(r.message);
@@ -126,20 +122,6 @@ export function BookingRowActions({
           </div>
         ) : (
           <div className="flex flex-col gap-2 min-w-[220px]">
-            {operators.length > 0 && (
-              <select
-                className="input"
-                value={operatorId}
-                onChange={(e) => setOperatorId(e.target.value ? Number(e.target.value) : "")}
-              >
-                <option value="">{t.owner.bookings.unassignedOperator}</option>
-                {operators.map((op) => (
-                  <option key={op.id} value={op.id}>
-                    {op.name}
-                  </option>
-                ))}
-              </select>
-            )}
             <input
               className="input"
               placeholder={t.owner.bookings.quoted}

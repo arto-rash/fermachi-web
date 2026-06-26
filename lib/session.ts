@@ -40,7 +40,6 @@ export async function requireRole(role: Role): Promise<User> {
 
 export function homeForRoles(roles: Role[] = []): string {
   if (roles.includes("admin")) return "/admin";
-  if (roles.includes("operator")) return "/operator";
   // Every member can both buy and sell – the marketplace is their home.
   return "/farmer";
 }

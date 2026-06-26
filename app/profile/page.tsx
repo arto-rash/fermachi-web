@@ -72,7 +72,7 @@ export default async function ProfilePage() {
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {user.roles.length ? (
                     user.roles.map((r) => (
-                      <Badge key={r} tone={r === "admin" ? "gray" : r === "operator" ? "blue" : "green"}>
+                      <Badge key={r} tone={r === "admin" ? "gray" : "green"}>
                         {roleLabel(r)}
                       </Badge>
                     ))

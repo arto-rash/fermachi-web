@@ -16,6 +16,9 @@ const PRICE_UNITS: PriceUnit[] = [
   "per_kg",
 ];
 
+// Common goods units offered as a dropdown; "other" reveals a free-text field.
+const UNIT_OPTIONS = ["kg", "ton", "litr", "ədəd", "kisə"];
+
 export function AddListingDialog({
   categories,
   editing,
@@ -37,6 +40,10 @@ export function AddListingDialog({
   const initialCategoryId =
     editing?.category_id ?? categories[0]?.id ?? 0;
   const [categoryId, setCategoryId] = useState<number>(initialCategoryId);
+  // Unit dropdown: a preset value, "other" (custom text), or "" (none).
+  const [unitMode, setUnitMode] = useState<string>(
+    editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "",
+  );
   const category = useMemo(
     () => categories.find((c) => c.id === categoryId) ?? null,
     [categories, categoryId],
@@ -186,12 +193,35 @@ export function AddListingDialog({
                     min={0}
                     defaultValue={editing?.quantity_available ?? undefined}
                   />
-                  <Input
-                    name="unit"
-                    label={t.owner.fleet.unitLabel}
-                    maxLength={32}
-                    defaultValue={editing?.unit ?? undefined}
-                  />
+                  <div>
+                    <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                      {t.owner.fleet.unitLabel}
+                    </label>
+                    <select
+                      value={unitMode}
+                      onChange={(e) => setUnitMode(e.target.value)}
+                      name={unitMode === "other" ? undefined : "unit"}
+                      className="input mt-1.5"
+                    >
+                      <option value="">–</option>
+                      {UNIT_OPTIONS.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                      <option value="other">{t.owner.fleet.unitOther}</option>
+                    </select>
+                    {unitMode === "other" && (
+                      <input
+                        name="unit"
+                        maxLength={32}
+                        autoFocus
+                        placeholder={t.owner.fleet.unitOtherPlaceholder}
+                        defaultValue={editing?.unit && !UNIT_OPTIONS.includes(editing.unit) ? editing.unit : ""}
+                        className="input mt-2"
+                      />
+                    )}
+                  </div>
                 </div>
               ) : (
                 <>

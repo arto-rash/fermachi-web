@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Fermachi – Traktor marketplace",
   description:
-    "Marketplace fermerləri, traktor sahiblərini, operatorları və admin dispetçerləri birləşdirən platforma.",
+    "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.",
 };
 
 export default async function RootLayout({

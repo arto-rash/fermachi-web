@@ -9,7 +9,7 @@ export async function markAllReadAction() {
   } catch {
     // best effort
   }
-  for (const p of ["/farmer/notifications", "/owner/notifications", "/operator/notifications", "/admin/notifications"]) {
+  for (const p of ["/farmer/notifications", "/owner/notifications", "/admin/notifications"]) {
     revalidatePath(p);
   }
 }

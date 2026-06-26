@@ -14,8 +14,8 @@ import type { User } from "@/lib/api-types";
 
 // A "section" is a UI area, not a user role. Every member uses the single,
 // unified "member" marketplace section (which merges buying + selling);
-// operator/admin are separate areas, gated by role.
-export type Section = "member" | "operator" | "admin";
+// admin is a separate area, gated by role.
+export type Section = "member" | "admin";
 
 // Chat bubble – shared across every section's nav so messages are always reachable.
 const MESSAGES_ICON = "M21 11.5a8.38 8.38 0 0 1-9 8.32L3 21l1.18-3.55A8.38 8.38 0 1 1 21 11.5z";
@@ -53,13 +53,6 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "ai", href: "/ai", icon: AI_ICON },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
-  operator: [
-    { key: "today", href: "/operator", icon: "M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", exact: true },
-    { key: "jobQueue", href: "/operator/jobs", icon: "M4 6h16M4 12h16M4 18h10" },
-    { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-    { key: "ai", href: "/ai", icon: AI_ICON },
-    { key: "profile", href: "/profile", icon: PROFILE_ICON },
-  ],
   admin: [
     { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
@@ -93,13 +86,11 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
 // Home route for each section's dashboard (used to detect the active root).
 const SECTION_HOME: Record<Section, string> = {
   member: "/farmer",
-  operator: "/operator",
   admin: "/admin",
 };
 
 const SECTION_COLOR: Record<Section, string> = {
   member: "#1f6b3a",
-  operator: "#2c6fb0",
   admin: "#0f1a14",
 };
 
@@ -136,13 +127,9 @@ export async function AppShell({
   // else uses the nav for the section they're in.
   const nav = isAdmin ? ADMIN_UNIFIED_NAV : NAV_PATHS[section];
 
-  // Sections an account can switch to. Admins have one unified nav so there's
-  // nothing to switch; operators still toggle between their area and the market.
-  const switchableSections: Section[] = [
-    "member",
-    ...(user.roles.includes("operator") ? (["operator"] as Section[]) : []),
-  ];
-  const otherSections = isAdmin ? [] : switchableSections.filter((s) => s !== section);
+  // Members have a single unified marketplace section; admins have their own
+  // unified nav. There's nowhere else to switch to, so the switcher is empty.
+  const otherSections: Section[] = [];
 
   // Best-effort: failures shouldn't break the shell.
   const notif = await listNotifications().catch(() => ({ data: [], unread_count: 0 }));

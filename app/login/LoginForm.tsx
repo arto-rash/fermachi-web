@@ -7,13 +7,13 @@ import { CountryCombobox } from "@/components/CountryCombobox";
 import { localizedCountries, DEFAULT_COUNTRY } from "@/lib/countries";
 
 // Seeded demo accounts (all password `password`) for one-tap testing.
-// Two members are provided so you can emulate the order flow end-to-end:
-// sign in as the buyer to order the seller's listing, then as the seller to accept.
+// Three interchangeable members (anyone can both buy and sell) plus an admin —
+// sign in as one to order another's listing, then as that one to accept.
 const DEMO_ACCOUNTS = [
-  { email: "owner@fermachi.test", labelKey: "demoMemberSeller" },
-  { email: "farmer@fermachi.test", labelKey: "demoMemberBuyer" },
-  { email: "operator@fermachi.test", labelKey: "demoOperator" },
-  { email: "admin@fermachi.test", labelKey: "demoAdmin" },
+  { email: "uzv1@fermachi.test", label: "Üzv 1" },
+  { email: "uzv2@fermachi.test", label: "Üzv 2" },
+  { email: "uzv3@fermachi.test", label: "Üzv 3" },
+  { email: "admin@fermachi.test", label: "Admin" },
 ] as const;
 
 export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "register" }) {
@@ -127,7 +127,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
                   title={d.email}
                   className="btn btn-outline btn-sm disabled:opacity-60"
                 >
-                  {t.login[d.labelKey]}
+                  {d.label}
                 </button>
               </form>
             ))}
@@ -142,7 +142,6 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             </span>
             <select name="role" defaultValue="member" className="input mt-1.5">
               <option value="member">{t.login.roleFarmer}</option>
-              <option value="operator">{t.login.roleOperator}</option>
             </select>
           </label>
           <label className="block">

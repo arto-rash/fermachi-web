@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_PREFIXES = ["/farmer", "/owner", "/operator", "/admin"];
+const PROTECTED_PREFIXES = ["/farmer", "/owner", "/admin"];
 const TOKEN_COOKIE = "hf_token";
 
 export function middleware(req: NextRequest) {
@@ -19,5 +19,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/farmer/:path*", "/owner/:path*", "/operator/:path*", "/admin/:path*"],
+  matcher: ["/farmer/:path*", "/owner/:path*", "/admin/:path*"],
 };

@@ -88,12 +88,6 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
                 ) : (
                   <>
                     <div className="flex justify-between text-xs text-[var(--muted)]">
-                      <span>{t.owner.fleet.operator}</span>
-                      <span className="font-medium text-[var(--foreground)]">
-                        {l.operator?.name ?? t.owner.fleet.unassigned}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-xs text-[var(--muted)]">
                       <span>{t.owner.fleet.serviceRadius}</span>
                       <span className="font-medium text-[var(--foreground)]">
                         {l.location.service_radius_km ? `${l.location.service_radius_km} km` : "–"}

@@ -168,25 +168,6 @@ export default async function ListingDetail({
               </div>
             </div>
           </Card>
-
-          <Card>
-            <CardHeader title={t.owner.tractor.operatorLabel} />
-            <div className="p-5">
-              {listing.operator ? (
-                <div className="flex items-center gap-3">
-                  <Avatar name={listing.operator.name} color="#1f6b3a" />
-                  <div>
-                    <div className="font-medium">{listing.operator.name}</div>
-                    <div className="text-xs text-[var(--muted)]">
-                      ★ {listing.operator.rating_avg.toFixed(1)} · {listing.operator.phone ?? "–"}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-sm text-[var(--muted)]">{t.owner.tractor.noOperator}</div>
-              )}
-            </div>
-          </Card>
         </div>
       </div>
     </div>

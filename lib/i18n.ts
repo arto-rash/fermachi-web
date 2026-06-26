@@ -280,7 +280,7 @@ const az = {
   landing: {
     promoTitle: "Tələbə görə mexanizasiya – sifarişdən məhsul yığımına qədər.",
     promoBlurb:
-      "Fermachi kiçik fermerləri yaxınlıqdakı traktor sahibləri, traktorları idarə edən operatorlar və admin dispetçerlərlə birləşdirir.",
+      "Fermachi kiçik fermerləri yaxınlıqdakı texnika sahibləri və xidmət təklif edənlərlə birləşdirir.",
     demoFooter: "© Fermachi · demo versiyası",
   },
   login: {
@@ -448,7 +448,7 @@ const az = {
       final: "Yekun",
       ownerNoTractor: "Sahib hələ traktor təyin etməyib.",
       operatorPending: "Operator tezliklə təyin ediləcək.",
-      tractorOperator: "Traktor və operator",
+      tractorOperator: "Texnika",
       pay: "Ödə",
       payHint: "Bu sifariş üçün ödəniş qeyd edin",
       paymentRecorded: "Ödəniş qeyd edildi",
@@ -572,6 +572,8 @@ const az = {
       priceUnitLabel: "Qiymət vahidi",
       quantityLabel: "Mövcud miqdar",
       unitLabel: "Vahid (məs. kq, ədəd)",
+      unitOther: "Digər",
+      unitOtherPlaceholder: "Vahidi yazın",
       hourlyRate: "Saatlıq tarif",
       dailyRate: "Günlük tarif",
       perHaRate: "Hektar başına",
@@ -625,7 +627,7 @@ const az = {
       countN: (n: number) => `Elanlarınız üzrə ${n}`,
       tFarmer: "Müştəri",
       tServiceField: "Kateqoriya / Sahə",
-      tTractorOp: "Elan / Operator",
+      tTractorOp: "Elan",
       tScheduled: "Plan tarixi",
       tStatus: "Status",
       tQuoted: "Razılaşdırılmış",
@@ -1250,7 +1252,7 @@ const en: typeof az = {
   landing: {
     promoTitle: "Mechanization, on demand – from request to harvest.",
     promoBlurb:
-      "Fermachi connects smallholder farmers with nearby tractor owners, the operators who drive them, and the dispatch admins behind the network.",
+      "Fermachi connects smallholder farmers with nearby machinery owners and service providers.",
     demoFooter: "© Fermachi · demo build",
   },
   login: {
@@ -1417,7 +1419,7 @@ const en: typeof az = {
       final: "Final",
       ownerNoTractor: "Owner has not assigned a tractor yet.",
       operatorPending: "Operator will be assigned shortly.",
-      tractorOperator: "Tractor & operator",
+      tractorOperator: "Machine",
       pay: "Pay",
       payHint: "Record a payment for this booking",
       paymentRecorded: "Payment recorded",
@@ -1541,6 +1543,8 @@ const en: typeof az = {
       priceUnitLabel: "Price unit",
       quantityLabel: "Quantity available",
       unitLabel: "Unit (e.g. kg, item)",
+      unitOther: "Other",
+      unitOtherPlaceholder: "Type the unit",
       hourlyRate: "Hourly rate",
       dailyRate: "Daily rate",
       perHaRate: "Per hectare",
@@ -1594,7 +1598,7 @@ const en: typeof az = {
       countN: (n: number) => `${n} across your listings`,
       tFarmer: "Customer",
       tServiceField: "Category / Field",
-      tTractorOp: "Listing / Operator",
+      tTractorOp: "Listing",
       tScheduled: "Scheduled",
       tStatus: "Status",
       tQuoted: "Quoted",
@@ -2219,7 +2223,7 @@ const ru: typeof az = {
   landing: {
     promoTitle: "Механизация по запросу – от заказа до сбора урожая.",
     promoBlurb:
-      "Fermachi связывает мелких фермеров с ближайшими владельцами тракторов, операторами, которые ими управляют, и администраторами-диспетчерами сети.",
+      "Fermachi связывает мелких фермеров с ближайшими владельцами техники и поставщиками услуг.",
     demoFooter: "© Fermachi · демоверсия",
   },
   login: {
@@ -2386,7 +2390,7 @@ const ru: typeof az = {
       final: "Итого",
       ownerNoTractor: "Владелец ещё не назначил трактор.",
       operatorPending: "Оператор будет назначен в ближайшее время.",
-      tractorOperator: "Трактор и оператор",
+      tractorOperator: "Техника",
       pay: "Оплатить",
       payHint: "Зафиксировать платёж по этому заказу",
       paymentRecorded: "Платёж зафиксирован",
@@ -2510,6 +2514,8 @@ const ru: typeof az = {
       priceUnitLabel: "Единица цены",
       quantityLabel: "Доступное количество",
       unitLabel: "Единица (напр. кг, шт.)",
+      unitOther: "Другое",
+      unitOtherPlaceholder: "Укажите единицу",
       hourlyRate: "Почасовая ставка",
       dailyRate: "Суточная ставка",
       perHaRate: "За гектар",
@@ -2563,7 +2569,7 @@ const ru: typeof az = {
       countN: (n: number) => `${n} по вашим объявлениям`,
       tFarmer: "Клиент",
       tServiceField: "Категория / Поле",
-      tTractorOp: "Объявление / Оператор",
+      tTractorOp: "Объявление",
       tScheduled: "Запланировано",
       tStatus: "Статус",
       tQuoted: "Согласовано",

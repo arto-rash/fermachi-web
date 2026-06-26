@@ -42,16 +42,6 @@ export default async function BookingDetail({
   const isCustomer = booking.customer?.id === user.id;
   const isProvider = booking.provider?.id === user.id;
 
-  let operators: User[] = [];
-  if (isProvider) {
-    const listingsRes = await listProviderListings().catch(() => ({ data: [] }));
-    const map = new Map<number, User>();
-    for (const l of pickArray(listingsRes)) {
-      if (l.operator) map.set(l.operator.id, l.operator);
-    }
-    operators = Array.from(map.values());
-  }
-
   const timeline = [
     { label: t.farmer.bookingDetail.requested, at: booking.requested_at, done: true },
     {
@@ -88,15 +78,12 @@ export default async function BookingDetail({
         <div className="space-y-4">
           {isLive && (
             <Card>
-              <CardHeader
-                title={t.farmer.bookingDetail.liveTracking}
-                subtitle={t.farmer.bookingDetail.operatorPos}
-              />
+              <CardHeader title={t.farmer.bookingDetail.liveTracking} />
               <div className="p-3">
                 <MapView
                   height={280}
                   markers={[
-                    { x: 22, y: 32, label: t.common.operator, tone: "primary", pulse: true },
+                    { x: 22, y: 32, label: booking.provider?.name ?? farmName, tone: "primary", pulse: true },
                     { x: 64, y: 56, label: farmName, tone: "accent" },
                   ]}
                   route={{
@@ -311,22 +298,6 @@ export default async function BookingDetail({
                   {t.farmer.bookingDetail.ownerNoTractor}
                 </div>
               )}
-              {booking.operator ? (
-                <div className="flex items-center gap-3 pt-3 border-t">
-                  <Avatar name={booking.operator.name} color="#1f6b3a" />
-                  <div>
-                    <div className="font-medium text-sm">{booking.operator.name}</div>
-                    <div className="text-xs text-[var(--muted)]">
-                      ★ {booking.operator.rating_avg.toFixed(1)} ·{" "}
-                      {booking.operator.phone ?? "–"}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-sm text-[var(--muted)] pt-3 border-t">
-                  {t.farmer.bookingDetail.operatorPending}
-                </div>
-              )}
             </div>
           </Card>
 
@@ -336,7 +307,7 @@ export default async function BookingDetail({
             <Card>
               <CardHeader title={t.owner.bookings.title} />
               <div className="p-5">
-                <BookingRowActions booking={booking} operators={operators} />
+                <BookingRowActions booking={booking} />
               </div>
             </Card>
           )}

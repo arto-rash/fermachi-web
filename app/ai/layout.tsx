@@ -10,11 +10,7 @@ export default async function AiLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser();
-  const section: Section = user.roles.includes("admin")
-    ? "admin"
-    : user.roles.includes("operator")
-    ? "operator"
-    : "member";
+  const section: Section = user.roles.includes("admin") ? "admin" : "member";
   return (
     <AppShell section={section} user={user}>
       {children}

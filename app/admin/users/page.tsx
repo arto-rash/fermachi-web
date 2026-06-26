@@ -26,7 +26,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   // on every page; fall back to this-page counts if stats is unavailable.
   const counts = {
     member: stats?.users?.members ?? users.filter((u) => u.roles?.includes("member")).length,
-    operator: stats?.users?.operators ?? users.filter((u) => u.roles?.includes("operator")).length,
     admin: users.filter((u) => u.roles?.includes("admin")).length,
     suspended: stats?.users?.suspended ?? users.filter((u) => u.is_active === false).length,
   };
@@ -39,9 +38,8 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         actions={<ExportMenu type="users" />}
       />
 
-      <div className="grid sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <Stat label={t.userRole.member} value={counts.member} />
-        <Stat label={t.userRole.operator} value={counts.operator} />
         <Stat label={t.userRole.admin} value={counts.admin} />
         <Stat label={t.admin.users.suspended} value={counts.suspended} />
       </div>

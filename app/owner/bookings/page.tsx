@@ -1,23 +1,21 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, StatusBadge, Avatar } from "@/components/ui";
-import { listBookings, listConversations, listProviderListings, pickArray } from "@/lib/services";
+import { listBookings, listConversations, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import { BookingRowActions } from "./BookingRowActions";
-import type { User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function OwnerBookings() {
   await requireUser();
-  const [t, locale, bookingsRes, listingsRes, conversationsRes] = await Promise.all([
+  const [t, locale, bookingsRes, conversationsRes] = await Promise.all([
     getT(),
     getLocale(),
     listBookings(),
-    listProviderListings(),
     listConversations().catch(() => ({ data: [] })),
   ]);
   // Resolve each booking's chat thread (created server-side on accept/claim).
@@ -30,12 +28,6 @@ export default async function OwnerBookings() {
       (b.scheduled_for ? +new Date(b.scheduled_for) : 0) -
       (a.scheduled_for ? +new Date(a.scheduled_for) : 0),
   );
-  // Operators the provider can assign – derived from their listings.
-  const operatorMap = new Map<number, User>();
-  for (const l of pickArray(listingsRes)) {
-    if (l.operator) operatorMap.set(l.operator.id, l.operator);
-  }
-  const operators = Array.from(operatorMap.values());
 
   const groups = {
     [t.owner.bookings.groupNeedsAction]: bookings.filter((b) => b.status === "pending"),
@@ -95,9 +87,6 @@ export default async function OwnerBookings() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{b.listing?.title ?? "–"}</div>
-                        <div className="text-xs text-[var(--muted)]">
-                          {b.operator?.name ?? "–"}
-                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
                       <td className="px-4 py-3">
@@ -118,7 +107,7 @@ export default async function OwnerBookings() {
                           >
                             {t.common.message}
                           </Link>
-                          <BookingRowActions booking={b} operators={operators} />
+                          <BookingRowActions booking={b} />
                         </div>
                       </td>
                     </tr>

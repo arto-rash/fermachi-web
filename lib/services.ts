@@ -183,7 +183,7 @@ export async function cancelBooking(id: number) {
 }
 export async function acceptBooking(
   id: number,
-  body: { operator_id?: number | null; quoted_price?: number | null; scheduled_for?: string | null } = {},
+  body: { quoted_price?: number | null; scheduled_for?: string | null } = {},
 ) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/accept`, { method: "PATCH", body });
 }
@@ -242,7 +242,6 @@ export interface ProviderListingBody {
   service_radius_km?: number | null;
   quantity_available?: number | null;
   unit?: string | null;
-  operator_id?: number | null;
   photo_url?: string | null;
   photo_urls?: string[];
   attributes?: Record<string, unknown> | null;

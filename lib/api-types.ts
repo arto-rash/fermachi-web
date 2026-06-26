@@ -1,6 +1,6 @@
 // Wire types matching the Fermachi backend (general provider marketplace).
 
-export type Role = "member" | "operator" | "admin";
+export type Role = "member" | "admin";
 
 export type ListingType = "rental" | "service" | "goods";
 
@@ -138,7 +138,6 @@ export interface Listing {
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;
   provider: User;
-  operator: User | null;
 }
 
 export interface Booking {
@@ -206,7 +205,6 @@ export interface Booking {
   cancelled_at: string | null;
   customer: User;
   provider: User | null;
-  operator: User | null;
   farm: Farm | null;
   category: Category | null;
   listing: Listing | null;
@@ -373,7 +371,6 @@ export interface AdminStats {
   users?: {
     total?: number;
     members?: number;
-    operators?: number;
     providers?: number;
     suspended?: number;
   };
