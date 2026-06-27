@@ -16,6 +16,10 @@ type Labels = {
   price: string;
   message: string;
   messagePlaceholder: string;
+  photosReason: string;
+  photosReasonPlaceholder: string;
+  needPhotosReason: string;
+  needRejectMessage: string;
   approve: string;
   reject: string;
 };
@@ -35,24 +39,50 @@ export function ListingReview({
   const [pending, start] = useTransition();
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState("");
+  const [photosReason, setPhotosReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const photos = listing.photos?.length ? listing.photos : listing.photo_url ? [listing.photo_url] : [];
+  const removedCount = photos.filter((p) => removed[p]).length;
 
-  const approve = () =>
+  const approve = () => {
+    // Removing photos requires a reason the seller will be notified about.
+    if (removedCount > 0 && !photosReason.trim()) {
+      setError(labels.needPhotosReason);
+      return;
+    }
     start(async () => {
-      await approveListingAction(
+      setError(null);
+      const r = await approveListingAction(
         listing.id,
         message,
         photos.filter((p) => !removed[p]),
+        removedCount > 0 ? photosReason : undefined,
       );
+      if (!r.ok) {
+        setError(r.message);
+        return;
+      }
       celebrate();
       setTimeout(() => router.push("/admin/listings"), 750);
     });
-  const reject = () =>
+  };
+  const reject = () => {
+    // The seller sees the reject reason as a notification, so it's required.
+    if (!message.trim()) {
+      setError(labels.needRejectMessage);
+      return;
+    }
     start(async () => {
-      await rejectListingAction(listing.id, message);
+      setError(null);
+      const r = await rejectListingAction(listing.id, message);
+      if (!r.ok) {
+        setError(r.message);
+        return;
+      }
       router.push("/admin/listings");
     });
+  };
 
   return (
     <div className="space-y-6">
@@ -94,6 +124,21 @@ export function ListingReview({
         {listing.description ? <p className="mt-3 text-sm text-[var(--foreground)]">{listing.description}</p> : null}
       </div>
 
+      {removedCount > 0 && (
+        <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4">
+          <label className="mb-1 block text-sm font-medium text-[#8a5a14]">
+            {labels.photosReason} <span className="text-[var(--danger)]">*</span>
+          </label>
+          <textarea
+            value={photosReason}
+            onChange={(e) => setPhotosReason(e.target.value)}
+            placeholder={labels.photosReasonPlaceholder}
+            rows={2}
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+          />
+        </div>
+      )}
+
       <div>
         <label className="mb-1 block text-sm font-medium">{labels.message}</label>
         <textarea
@@ -104,6 +149,12 @@ export function ListingReview({
           className="w-full rounded-lg border px-3 py-2 text-sm"
         />
       </div>
+
+      {error && (
+        <div className="rounded-lg border border-[#f4b9b1] bg-[#fbe1de] px-3 py-2 text-sm text-[#8a2418]">
+          {error}
+        </div>
+      )}
 
       <div className="flex gap-2">
         <button type="button" onClick={approve} disabled={pending} className="btn btn-primary btn-lg">

@@ -219,6 +219,10 @@ export async function completeBooking(
 ) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/complete`, { method: "PATCH", body });
 }
+/** Customer confirms the job is done → releases the held escrow to the provider. */
+export async function confirmBookingDone(id: number) {
+  return apiFetch<Envelope<Booking>>(`/bookings/${id}/confirm-done`, { method: "PATCH" });
+}
 
 // ---- Provider listings ----
 export async function listProviderListings(query?: ListQuery) {
@@ -398,7 +402,7 @@ export async function adminGetListing(id: number) {
   const r = await apiFetch<Envelope<Listing>>(`/admin/listings/${id}`);
   return r.data;
 }
-export async function adminApproveListing(id: number, opts?: { note?: string; photos?: string[] }) {
+export async function adminApproveListing(id: number, opts?: { note?: string; photos?: string[]; photos_reason?: string }) {
   return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/approve`, { method: "PATCH", body: opts ?? {} });
 }
 export async function adminRejectListing(id: number, reason?: string) {

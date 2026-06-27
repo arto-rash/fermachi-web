@@ -325,6 +325,9 @@ export default async function BookingDetail({
               suggestedAmount={booking.total_due ?? booking.final_price ?? booking.agreed_price ?? booking.quoted_price}
               cancellationFee={booking.cancellation_fee}
               isPaid={booking.is_paid ?? false}
+              isFunded={booking.is_funded ?? false}
+              providerDoneAt={booking.provider_done_at ?? null}
+              customerDoneAt={booking.customer_done_at ?? null}
               hasMyReview={booking.has_my_review ?? false}
               proposedScheduledFor={booking.proposed_scheduled_for}
             />

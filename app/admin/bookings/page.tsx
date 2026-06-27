@@ -59,6 +59,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
                 <th className="px-4 py-3 font-medium">{t.admin.bookings.tFarmer}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.bookings.tTractorOwner}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.bookings.tService}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.bookings.tQuantity}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.bookings.tScheduled}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.bookings.tStatus}</th>
                 <th className="px-4 py-3 font-medium text-right">{t.admin.bookings.tTotal}</th>
@@ -76,6 +77,13 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
                   <td className="px-4 py-3 text-xs">
                     {tService(t, b.category?.slug, b.category?.name)}
                   </td>
+                  <td className="px-4 py-3 text-xs">
+                    {b.quantity != null
+                      ? `${b.quantity}${b.listing?.unit ? ` ${b.listing.unit}` : ""}`
+                      : b.estimated_hectares != null
+                        ? `${b.estimated_hectares} ha`
+                        : "–"}
+                  </td>
                   <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={b.status} />
@@ -87,7 +95,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
               ))}
               {bookings.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-sm text-[var(--muted)]">
+                  <td colSpan={8} className="p-8 text-center text-sm text-[var(--muted)]">
                     {t.admin.overview.noBookings}
                   </td>
                 </tr>

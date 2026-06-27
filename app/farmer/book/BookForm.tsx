@@ -276,7 +276,7 @@ export function BookForm({
                     step="1"
                     min={1}
                     className="input mt-1.5"
-                    value={quantity}
+                    value={quantity || ""}
                     onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
                   />
                 </div>
@@ -326,7 +326,7 @@ export function BookForm({
                       min={1}
                       max={240}
                       className="input mt-1.5"
-                      value={hours}
+                      value={hours || ""}
                       onChange={(e) => setHours(parseInt(e.target.value) || 0)}
                     />
                   </div>
@@ -342,7 +342,7 @@ export function BookForm({
                       step="1"
                       min={1}
                       className="input mt-1.5"
-                      value={quantity}
+                      value={quantity || ""}
                       onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
                     />
                   </div>

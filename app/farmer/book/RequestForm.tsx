@@ -208,7 +208,7 @@ export function RequestForm({
                   step="1"
                   min={1}
                   className="input mt-1.5"
-                  value={quantity}
+                  value={quantity || ""}
                   onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
                 />
               </div>

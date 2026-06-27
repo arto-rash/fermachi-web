@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { agreeBookingPrice, cancelBooking, createPayment, proposeBookingPrice, reviewBooking } from "@/lib/services";
+import { agreeBookingPrice, cancelBooking, confirmBookingDone, createPayment, proposeBookingPrice, reviewBooking } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -69,6 +69,17 @@ export async function payBookingAction(
   try {
     await createPayment(id, body);
     revalidatePath(`/farmer/bookings/${id}`);
+    return { ok: true };
+  } catch (e) {
+    return toResult(e);
+  }
+}
+
+export async function confirmDoneAction(id: number): Promise<Result> {
+  try {
+    await confirmBookingDone(id);
+    revalidatePath(`/farmer/bookings/${id}`);
+    revalidatePath("/farmer/bookings");
     return { ok: true };
   } catch (e) {
     return toResult(e);

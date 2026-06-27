@@ -17,7 +17,7 @@ const PRICE_UNITS: PriceUnit[] = [
 ];
 
 // Common goods units offered as a dropdown; "other" reveals a free-text field.
-const UNIT_OPTIONS = ["kg", "ton", "litr", "ədəd", "kisə"];
+const UNIT_OPTIONS = ["kq", "ton", "litr", "ədəd", "kisə"];
 
 export function AddListingDialog({
   categories,

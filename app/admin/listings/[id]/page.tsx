@@ -29,6 +29,10 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           price: t.moderation.price,
           message: t.moderation.message,
           messagePlaceholder: t.moderation.messagePlaceholder,
+          photosReason: t.moderation.photosReason,
+          photosReasonPlaceholder: t.moderation.photosReasonPlaceholder,
+          needPhotosReason: t.moderation.needPhotosReason,
+          needRejectMessage: t.moderation.needRejectMessage,
           approve: t.moderation.approve,
           reject: t.moderation.reject,
         }}

@@ -193,13 +193,18 @@ export function BookingRowActions({
     // explain why, instead of showing a button that the server will reject.
     const startOpensAt = booking.startable_at ? new Date(booking.startable_at) : null;
     const withinStartWindow = !startOpensAt || startOpensAt.getTime() <= Date.now();
+    // Escrow: a job can't start until the buyer has funded it.
+    const funded = !!booking.is_funded;
     return (
       <div className="flex flex-col gap-1.5 items-end">
-        {!withinStartWindow && (
+        {!funded && (
+          <span className="text-xs text-[var(--muted)] text-right">{t.owner.bookings.awaitingPayment}</span>
+        )}
+        {funded && !withinStartWindow && (
           <span className="text-xs text-[var(--muted)] text-right">{t.owner.bookings.startWindowHint}</span>
         )}
         <div className="flex gap-1.5 justify-end">
-          {withinStartWindow && (
+          {funded && withinStartWindow && (
             <button onClick={onStart} disabled={pending} className="btn btn-outline btn-sm">
               {t.owner.bookings.start}
             </button>
@@ -212,11 +217,15 @@ export function BookingRowActions({
     );
   }
   if (booking.status === "in_progress") {
+    // Provider already marked done → waiting on the customer to confirm + release.
+    if (booking.provider_done_at != null) {
+      return <span className="text-xs text-[var(--muted)] text-right">{t.owner.bookings.awaitingCustomerConfirm}</span>;
+    }
     return (
       <>
         {open !== "complete" ? (
           <button onClick={() => setOpen("complete")} className="btn btn-primary btn-sm">
-            {t.owner.bookings.complete}
+            {t.owner.bookings.markDone}
           </button>
         ) : (
           <div className="flex flex-col gap-2 min-w-[220px]">

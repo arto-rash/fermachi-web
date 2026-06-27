@@ -8,6 +8,7 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 import {
   agreePriceAction,
   cancelBookingAction,
+  confirmDoneAction,
   payBookingAction,
   proposePriceAction,
   reviewBookingAction,
@@ -26,6 +27,9 @@ export function BookingActions({
   suggestedAmount,
   cancellationFee = null,
   isPaid = false,
+  isFunded = false,
+  providerDoneAt = null,
+  customerDoneAt = null,
   hasMyReview = false,
   proposedScheduledFor = null,
 }: {
@@ -42,7 +46,14 @@ export function BookingActions({
   suggestedAmount: number | null;
   /** Late-cancellation fee owed on a cancelled booking, if any. */
   cancellationFee?: number | null;
+  /** The escrow has been released to the provider. */
   isPaid?: boolean;
+  /** The buyer has funded escrow (money held). */
+  isFunded?: boolean;
+  /** The provider has marked their side done. */
+  providerDoneAt?: string | null;
+  /** The customer has confirmed done (releases escrow). */
+  customerDoneAt?: string | null;
   /** The customer already reviewed this booking – hide the review form. */
   hasMyReview?: boolean;
   /** A schedule-change proposal awaiting consent (applied on agree). */
@@ -133,6 +144,16 @@ export function BookingActions({
     });
   }
 
+  function onConfirmDone() {
+    if (!confirm(t.farmer.bookingDetail.confirmDoneConfirm)) return;
+    startTransition(async () => {
+      setError(null);
+      const r = await confirmDoneAction(bookingId);
+      if (!r.ok) setError(r.message);
+      else router.refresh();
+    });
+  }
+
   function onReview() {
     if (!rating) {
       setReviewError(t.farmer.bookingDetail.selectRating);
@@ -158,11 +179,15 @@ export function BookingActions({
   const canCancel = ["pending", "accepted", "scheduled"].includes(status);
   // Reviews are left once per user, only after the job is completed.
   const canReview = status === "completed" && !hasMyReview && !reviewDone;
-  // Mirror BookingPolicy::pay: a job is payable once in progress or completed,
-  // or when a cancelled booking still owes a late-cancellation fee. An accepted
-  // (not yet started) booking is NOT payable – don't offer a form the server rejects.
+  // Escrow: the buyer funds upfront (held) once the price is agreed, then confirms
+  // done to release the payout. Mirror BookingPolicy so we don't offer a rejected form.
   const owesCancellationFee = status === "cancelled" && (cancellationFee ?? 0) > 0;
-  const canPay = (["in_progress", "completed"].includes(status) || owesCancellationFee) && !isPaid;
+  const canFund = agreedPrice != null && !isFunded && ["accepted", "scheduled", "in_progress"].includes(status);
+  const canPay = canFund || owesCancellationFee;
+  const inEscrow = isFunded && !isPaid && !["completed", "cancelled", "declined"].includes(status);
+  const canConfirmDone =
+    isFunded && providerDoneAt != null && customerDoneAt == null &&
+    ["accepted", "scheduled", "in_progress"].includes(status);
   const negotiable = ["pending", "accepted", "scheduled"].includes(status);
 
   return (
@@ -249,9 +274,39 @@ export function BookingActions({
           </div>
         </Card>
       )}
+      {canConfirmDone && (
+        <Card>
+          <CardHeader
+            title={t.farmer.bookingDetail.confirmDoneTitle}
+            subtitle={t.farmer.bookingDetail.confirmDoneHint}
+          />
+          <div className="p-5 space-y-3 text-sm">
+            <button
+              onClick={onConfirmDone}
+              disabled={pending}
+              className="btn btn-primary w-full disabled:opacity-50"
+            >
+              {t.farmer.bookingDetail.confirmDoneCta}
+            </button>
+            {error && (
+              <div className="p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-xs text-[#8a2418]">
+                {error}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+      {inEscrow && !canConfirmDone && (
+        <div className="p-3 rounded-lg bg-[#fdf3df] border border-[#eccf8a] text-xs text-[#8a5a14] text-center font-medium">
+          {t.farmer.bookingDetail.inEscrowNote}
+        </div>
+      )}
       {canPay && (
         <Card>
-          <CardHeader title={t.farmer.bookingDetail.pay} subtitle={t.farmer.bookingDetail.payHint} />
+          <CardHeader
+            title={canFund ? t.farmer.bookingDetail.payIntoEscrow : t.farmer.bookingDetail.pay}
+            subtitle={canFund ? t.farmer.bookingDetail.escrowNote : t.farmer.bookingDetail.payHint}
+          />
           <div className="p-5 space-y-3 text-sm">
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
