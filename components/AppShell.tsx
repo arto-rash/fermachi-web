@@ -2,6 +2,7 @@ import Link from "next/link";
 import React from "react";
 import { Chevron } from "./ui";
 import { NavLink } from "./NavLink";
+import { NavActiveProvider } from "./NavActive";
 import { ProfileMenu } from "./ProfileMenu";
 import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
@@ -209,6 +210,7 @@ export async function AppShell({
   );
 
   return (
+    <NavActiveProvider>
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
@@ -248,6 +250,7 @@ export async function AppShell({
         </main>
       </div>
     </div>
+    </NavActiveProvider>
   );
 }
 
