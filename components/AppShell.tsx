@@ -29,8 +29,10 @@ const SUPPORT_ICON =
   "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.6 5.6l3.2 3.2m6.4 6.4 3.2 3.2m0-12.8-3.2 3.2m-6.4 6.4-3.2 3.2";
 const LEGAL_ICON =
   "M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM9 13h6M9 17h5";
+const BANNERS_ICON =
+  "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 16l-5-5-4 4-2-2-6 6";
 
-type NavItem = { key: string; href: string; icon: string; exact?: boolean };
+type NavItem = { key: string; href: string; icon: string; exact?: boolean; match?: string[] };
 
 // The member section is ONE menu spanning both sides of the marketplace:
 // buying (dashboard, browse/book, my orders, my farms) AND selling (my
@@ -41,8 +43,7 @@ type NavItem = { key: string; href: string; icon: string; exact?: boolean };
 const NAV_PATHS: Record<Section, NavItem[]> = {
   member: [
     { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
-    { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
-    { key: "placeOrder", href: "/farmer/book", icon: "M3 9h18M3 9l1.5-5h15L21 9M3 9v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M9 13a3 3 0 0 0 6 0" },
+    { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", match: ["/farmer/book"] },
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
     { key: "myFarms", href: "/farmer/farms", icon: "M2 20h20M4 20V10l8-6 8 6v10" },
@@ -61,6 +62,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
     { key: "support", href: "/admin/support", icon: SUPPORT_ICON },
     { key: "legal", href: "/admin/legal", icon: LEGAL_ICON },
+    { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
     { key: "ai", href: "/ai", icon: AI_ICON },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
@@ -77,6 +79,7 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
   { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
   { key: "legal", href: "/admin/legal", icon: LEGAL_ICON },
+  { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
   { key: "messages", href: "/messages", icon: MESSAGES_ICON },
   { key: "ai", href: "/ai", icon: AI_ICON },
@@ -164,6 +167,7 @@ export async function AppShell({
             href={item.href}
             icon={<Icon d={item.icon} />}
             exact={item.exact}
+            match={item.match}
           >
             {(t.nav as Record<string, string>)[item.key] ?? item.key}
           </NavLink>

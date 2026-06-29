@@ -1,5 +1,7 @@
 import { PageHeader } from "@/components/AppShell";
+import { BannerCarousel } from "@/components/BannerCarousel";
 import {
+  listBanners,
   listBookings,
   listCategories,
   searchListings,
@@ -15,14 +17,17 @@ export const dynamic = "force-dynamic";
 // toggle over the same cards and lists, rather than a separate dashboard UI.
 export default async function MemberDashboard() {
   const [user, t] = await Promise.all([requireUser(), getT()]);
-  const [bookingsRes, listingsRes, categories] = await Promise.all([
+  const [bookingsRes, listingsRes, categories, banners] = await Promise.all([
     listBookings(),
     searchListings({ per_page: 20 }),
     listCategories(),
+    // A banner outage must never break the dashboard.
+    listBanners().catch(() => []),
   ]);
 
   return (
     <div>
+      <BannerCarousel banners={banners} />
       <PageHeader
         title={`${t.farmer.dashboard.welcome}, ${user.name.split(" ")[0]}`}
         subtitle={t.farmer.dashboard.blurb}

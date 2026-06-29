@@ -197,6 +197,7 @@ export function MarketplaceBrowser({
             <ListingCard
               key={l.id}
               listing={l}
+              href={`/marketplace/${l.id}`}
               onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
             />
           ))}

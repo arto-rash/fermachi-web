@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Banner } from "@/lib/api-types";
+
+const AUTO_ADVANCE_MS = 5000;
+
+/**
+ * Promo banner carousel for the top of the dashboard. Web gets prev/next
+ * buttons and clickable dots; it also auto-advances every 5s. A click opens the
+ * banner's link (an in-app path via the router, or an external URL in a new
+ * tab). Renders nothing when there are no active banners.
+ */
+export function BannerCarousel({ banners }: { banners: Banner[] }) {
+  const router = useRouter();
+  const [index, setIndex] = useState(0);
+  const count = banners.length;
+
+  // Auto-advance, wrapping back to the first slide.
+  useEffect(() => {
+    if (count <= 1) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), AUTO_ADVANCE_MS);
+    return () => clearInterval(id);
+  }, [count]);
+
+  if (count === 0) return null;
+
+  const go = (next: number) => setIndex(((next % count) + count) % count);
+
+  function open(b: Banner) {
+    const link = b.link_url?.trim();
+    if (!link) return;
+    if (/^https?:\/\//i.test(link)) window.open(link, "_blank", "noopener,noreferrer");
+    else router.push(link);
+  }
+
+  return (
+    <div className="relative mb-6 overflow-hidden rounded-2xl border border-[var(--border)]">
+      <div
+        className="flex transition-transform duration-500 ease-out"
+        style={{ transform: `translateX(-${index * 100}%)` }}
+      >
+        {banners.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => open(b)}
+            className="relative block text-left"
+            style={{ flex: "0 0 100%" }}
+          >
+            <div className="relative w-full aspect-[2.6/1] sm:aspect-[3.4/1] bg-[#eef1ea]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={b.image_url}
+                alt={b.title ?? ""}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              {b.title && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-5 pb-4 pt-12">
+                  <div className="text-white font-bold text-lg sm:text-2xl drop-shadow-sm">
+                    {b.title}
+                  </div>
+                </div>
+              )}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous"
+            onClick={() => go(index - 1)}
+            className="absolute left-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Next"
+            onClick={() => go(index + 1)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
+          >
+            ›
+          </button>
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+            {banners.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Slide ${i + 1}`}
+                onClick={() => go(i)}
+                className="h-1.5 rounded-full transition-all"
+                style={{
+                  width: i === index ? 18 : 6,
+                  background: i === index ? "#fff" : "rgba(255,255,255,0.6)",
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

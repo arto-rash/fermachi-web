@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { listCategories, searchListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
@@ -17,10 +18,21 @@ export default async function MarketplacePage() {
 
   const homeLat = user.home_lat != null ? Number(user.home_lat) : null;
   const homeLng = user.home_lng != null ? Number(user.home_lng) : null;
+  const canOrder = !user.roles.includes("admin");
 
   return (
     <div>
-      <PageHeader title={t.nav.discover} subtitle={t.discover.searchPlaceholder} />
+      <PageHeader
+        title={t.nav.discover}
+        subtitle={t.discover.searchPlaceholder}
+        actions={
+          canOrder ? (
+            <Link href="/farmer/book?request=1" className="btn btn-outline btn-sm">
+              {t.request.tabRequest}
+            </Link>
+          ) : undefined
+        }
+      />
       <MarketplaceBrowser
         categories={categories}
         listings={pickArray(listingsRes)}

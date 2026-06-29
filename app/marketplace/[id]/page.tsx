@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/AppShell";
+import { Avatar, Badge, Card, CardHeader, StatusBadge } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+import { getListing } from "@/lib/services";
+import { requireUser } from "@/lib/session";
+import { getLocale, getT } from "@/lib/locale";
+import { fmtMoney } from "@/lib/format";
+import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
+
+export const dynamic = "force-dynamic";
+
+/** Public listing detail – where a Discover card click lands. Browsing only;
+ *  the "Order" CTA carries the listing into the booking flow preselected. */
+export default async function ListingDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const user = await requireUser();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const { id } = await params;
+
+  let listing;
+  try {
+    listing = await getListing(Number(id));
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 403)) notFound();
+    throw e;
+  }
+
+  const canOrder = !user.roles.includes("admin");
+  const photos = listing.photos?.length
+    ? listing.photos
+    : listing.photo_url
+      ? [listing.photo_url]
+      : [];
+  const attrEntries = Object.entries(listing.attributes ?? {});
+
+  return (
+    <div>
+      <div className="text-sm text-[var(--muted)] mb-2">
+        <Link href="/marketplace" className="hover:text-[var(--foreground)]">
+          ← {t.listingView.back}
+        </Link>
+      </div>
+      <PageHeader
+        title={listing.title}
+        subtitle={`${tListingType(t, listing.type)}${
+          listing.category ? ` · ${tService(t, listing.category.slug, listing.category.name)}` : ""
+        }`}
+      />
+
+      <div className="grid lg:grid-cols-[1fr_360px] gap-4">
+        <div className="space-y-4">
+          {photos.length > 0 && (
+            <Card className="overflow-hidden p-0">
+              {photos.length === 1 ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photos[0]} alt={listing.title} className="w-full h-80 object-cover" />
+              ) : (
+                <div className="grid grid-cols-2 gap-1">
+                  {photos.map((p, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={p} alt={listing.title} className="h-44 w-full object-cover" />
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {listing.description && (
+            <Card>
+              <CardHeader title={t.listingView.about} />
+              <div className="p-5 text-sm whitespace-pre-wrap">{listing.description}</div>
+            </Card>
+          )}
+
+          {attrEntries.length > 0 && (
+            <Card>
+              <CardHeader title={t.listingView.specs} />
+              <div className="p-5 flex flex-wrap gap-1.5">
+                {attrEntries.map(([k, v]) => (
+                  <Badge key={k} tone="gray">
+                    {k.replace(/_/g, " ")}: {String(v)}
+                  </Badge>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                <Badge tone="blue">{tListingType(t, listing.type)}</Badge>
+                {listing.is_premium && (
+                  <span className="badge text-white" style={{ background: "var(--accent)" }}>
+                    ★ {t.premium.badge}
+                  </span>
+                )}
+              </div>
+              <StatusBadge status={listing.status} />
+            </div>
+
+            <div>
+              {listing.price != null ? (
+                <div className="text-2xl font-bold">
+                  {fmtMoney(listing.price, listing.currency, locale)}
+                  {listing.price_unit ? (
+                    <span className="text-base font-medium text-[var(--muted)]">
+                      {" "}
+                      / {tBillingUnit(t, listing.price_unit)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="text-[var(--muted)]">–</div>
+              )}
+              <div className="text-sm text-[var(--muted)] mt-1">
+                ★ {listing.rating_avg.toFixed(1)} · {listing.rating_count} {t.common.reviews}
+              </div>
+              {listing.type === "goods" && listing.quantity_available != null && (
+                <div className="text-sm text-[var(--muted)] mt-1">
+                  {listing.quantity_available} {listing.unit ?? ""}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 pt-3 border-t border-[var(--border)]">
+              <Avatar name={listing.provider.name} color="#1f6b3a" size={32} />
+              <div className="text-sm min-w-0">
+                <div className="text-xs text-[var(--muted)]">{t.listingView.provider}</div>
+                <div className="font-medium truncate">{listing.provider.name}</div>
+              </div>
+            </div>
+
+            {canOrder ? (
+              <Link
+                href={`/farmer/book?listing_id=${listing.id}`}
+                className="btn btn-primary w-full justify-center"
+              >
+                {t.listingView.order}
+              </Link>
+            ) : (
+              <div className="text-xs text-[var(--muted)]">{t.discover.adminBrowseOnly}</div>
+            )}
+          </Card>
+
+          {listing.location.service_radius_km != null && (
+            <Card className="p-5">
+              <div className="text-xs uppercase tracking-wide text-[var(--muted)]">
+                {t.listingView.serviceRadius}
+              </div>
+              <div className="font-medium mt-1">{listing.location.service_radius_km} km</div>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

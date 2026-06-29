@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api";
 import {
   createProviderListing,
   deleteProviderListing,
+  makeListingPremium,
   updateProviderListing,
   uploadImage,
   type ProviderListingBody,
@@ -113,6 +114,19 @@ export async function deleteTractorAction(id: number): Promise<Result> {
   try {
     await deleteProviderListing(id);
     revalidatePath("/owner/fleet");
+    return { ok: true };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** Pay the monthly fee to promote a listing to the top of discovery. */
+export async function makePremiumAction(id: number): Promise<Result> {
+  try {
+    await makeListingPremium(id);
+    revalidatePath(`/owner/fleet/${id}`);
+    revalidatePath("/owner/fleet");
+    revalidatePath("/marketplace");
     return { ok: true };
   } catch (e) {
     return err(e);

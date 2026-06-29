@@ -2,13 +2,14 @@
 
 import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader, Chevron } from "@/components/ui";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { ListingCard } from "@/components/ListingCard";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { tListingType, tService } from "@/lib/i18n";
+import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
 import { submitBooking } from "./actions";
 import type { Category, Farm, Listing, ListingType } from "@/lib/api-types";
 
@@ -84,6 +85,9 @@ export function BookForm({
     () => listings.find((l) => l.id === listingId) ?? null,
     [listings, listingId],
   );
+  // Came in from a marketplace card: the listing is fixed, so skip the picker.
+  const preselected =
+    initialListingId != null && listings.some((l) => l.id === initialListingId);
   const farm = useMemo(() => farms.find((f) => f.id === farmId), [farms, farmId]);
 
   // Effective location for the order – from the chosen farm or the dropped pin.
@@ -178,6 +182,32 @@ export function BookForm({
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
+        {preselected && listing && (
+          <Card className="p-4 flex items-center gap-4">
+            <div className="w-16 h-16 rounded-lg overflow-hidden bg-[#eef1ea] shrink-0">
+              {listing.photo_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={listing.photo_url} alt={listing.title} className="w-full h-full object-cover" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold truncate">{listing.title}</div>
+              <div className="text-sm text-[var(--muted)]">
+                {tListingType(t, listing.type)}
+                {listing.price != null
+                  ? ` · ${fmtMoney(listing.price, listing.currency, locale)}${
+                      listing.price_unit ? ` / ${tBillingUnit(t, listing.price_unit)}` : ""
+                    }`
+                  : ""}
+              </div>
+            </div>
+            <Link href="/marketplace" className="btn btn-outline btn-sm shrink-0">
+              {t.listingView.change}
+            </Link>
+          </Card>
+        )}
+
+        {!preselected && (
         <Card>
           <CardHeader
             title={t.farmer.book.step1}
@@ -260,6 +290,7 @@ export function BookForm({
             )}
           </div>
         </Card>
+        )}
 
         <Card>
           <CardHeader title={t.farmer.book.step2} />
@@ -508,9 +539,8 @@ export function BookForm({
           </div>
         </Card>
 
-        {/* Sticky bottom action – stays visible while scrolling so it's always
-            clear the order is confirmed at the bottom. */}
-        <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-white/95 backdrop-blur border-t border-[var(--border)] flex items-center justify-between gap-3">
+        {/* Final action row – sits at the end of the form (not sticky). */}
+        <div className="px-4 sm:px-6 py-3 bg-white border border-[var(--border)] rounded-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
               {t.farmer.book.estimatedTotal}

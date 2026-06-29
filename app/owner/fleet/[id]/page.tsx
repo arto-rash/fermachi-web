@@ -10,6 +10,7 @@ import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import { TractorActions } from "./TractorActions";
+import { PremiumButton } from "./PremiumButton";
 import { AddListingDialog } from "../AddTractorDialog";
 
 export const dynamic = "force-dynamic";
@@ -83,6 +84,14 @@ export default async function ListingDetail({
         </div>
       )}
 
+      <div className="mb-4">
+        <PremiumButton
+          listingId={listing.id}
+          isPremium={!!listing.is_premium}
+          premiumUntil={listing.premium_until ?? null}
+        />
+      </div>
+
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
           {(() => {
@@ -90,12 +99,17 @@ export default async function ListingDetail({
             if (photos.length === 0) return null;
             return (
               <Card className="overflow-hidden p-0">
-                <div className="flex gap-1 overflow-x-auto">
-                  {photos.map((p, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={p} alt={listing.title} className="h-80 w-auto max-w-full flex-shrink-0 object-cover" />
-                  ))}
-                </div>
+                {photos.length === 1 ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photos[0]} alt={listing.title} className="w-full h-80 object-cover" />
+                ) : (
+                  <div className="grid grid-cols-2 gap-1">
+                    {photos.map((p, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={i} src={p} alt={listing.title} className="h-44 w-full object-cover" />
+                    ))}
+                  </div>
+                )}
               </Card>
             );
           })()}

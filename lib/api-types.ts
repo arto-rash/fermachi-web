@@ -137,7 +137,32 @@ export interface Listing {
   photos?: string[];
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;
+  /** Paid promotion: true while the promotion window is active (floats to top). */
+  is_premium?: boolean;
+  /** ISO timestamp the premium promotion runs until, or null when not promoted. */
+  premium_until?: string | null;
   provider: User;
+}
+
+/** Admin-managed promo banner shown in the dashboard carousel. */
+export interface Banner {
+  id: number;
+  title: string | null;
+  image_url: string;
+  /** Where a click navigates: an in-app path (e.g. "/discover") or a full URL. */
+  link_url: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string | null;
+}
+
+/** What the admin editor sends when creating/updating a banner. */
+export interface BannerInput {
+  title?: string | null;
+  image_url?: string;
+  link_url?: string | null;
+  is_active?: boolean;
+  sort_order?: number;
 }
 
 export interface Booking {

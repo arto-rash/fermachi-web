@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useT, useLocale } from "./LocaleProvider";
 import { Badge, StatusBadge } from "./ui";
 import { fmtMoney } from "@/lib/format";
@@ -22,19 +23,29 @@ function tintFor(seed: number): { bg: string; fg: string } {
   return TINTS[Math.abs(seed) % TINTS.length];
 }
 
-/** A grid-friendly marketplace card showing a listing's photo (or a tinted
- *  placeholder), title, category, price, rating, distance, and a select action. */
+/**
+ * A grid-friendly marketplace card: photo (or tinted placeholder), title,
+ * category, price, rating, distance.
+ *
+ * - `href`  — clicking the card body navigates there (the listing detail page).
+ * - `onSelect` — renders a "Select" button that orders the listing. With `href`
+ *   set it's a real button (stops propagation); in picker mode (no href) the
+ *   whole card is the select control and the button is just a label.
+ */
 export function ListingCard({
   listing,
   selected = false,
   onSelect,
+  href,
 }: {
   listing: Listing;
   selected?: boolean;
   onSelect?: (id: number) => void;
+  href?: string;
 }) {
   const t = useT();
   const { locale } = useLocale();
+  const router = useRouter();
 
   const categoryName = listing.category?.name ?? null;
   const tint = tintFor(listing.category_id ?? listing.id);
@@ -42,19 +53,32 @@ export function ListingCard({
     (categoryName ?? listing.title ?? "?").trim().charAt(0).toUpperCase() || "?";
   const hp = listing.attributes?.horsepower;
 
-  const Wrapper: React.ElementType = onSelect ? "button" : "div";
+  const cls = `card card-hover text-left flex flex-col overflow-hidden w-full ${
+    selected ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : ""
+  }`;
 
-  return (
-    <Wrapper
-      type={onSelect ? "button" : undefined}
-      onClick={onSelect ? () => onSelect(listing.id) : undefined}
-      aria-pressed={onSelect ? selected : undefined}
-      className={`card card-hover text-left flex flex-col overflow-hidden w-full ${
-        selected
-          ? "ring-2 ring-[var(--primary)] border-[var(--primary)]"
-          : ""
-      }`}
-    >
+  const selectCta = onSelect ? (
+    href ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelect(listing.id);
+        }}
+        className={`btn btn-sm ${selected ? "btn-primary" : "btn-outline"}`}
+      >
+        {selected ? t.card.selected : t.card.select}
+      </button>
+    ) : (
+      <span className={`btn btn-sm ${selected ? "btn-primary" : "btn-outline"}`}>
+        {selected ? t.card.selected : t.card.select}
+      </span>
+    )
+  ) : null;
+
+  const inner = (
+    <>
       {/* Photo or tinted placeholder */}
       <div className="relative h-40 w-full shrink-0">
         {listing.photo_url ? (
@@ -77,6 +101,16 @@ export function ListingCard({
         <div className="absolute top-2.5 right-2.5">
           <StatusBadge status={listing.status} />
         </div>
+        {listing.is_premium && (
+          <div className="absolute top-2.5 left-2.5">
+            <span
+              className="badge inline-flex items-center gap-1 text-white shadow-sm"
+              style={{ background: "var(--accent)" }}
+            >
+              ★ {t.premium.badge}
+            </span>
+          </div>
+        )}
         {listing.distance_km != null && (
           <div className="absolute bottom-2.5 left-2.5">
             <span className="badge badge-gray bg-white/90">
@@ -125,17 +159,41 @@ export function ListingCard({
               </div>
             )}
           </div>
-          {onSelect && (
-            <span
-              className={`btn btn-sm ${
-                selected ? "btn-primary" : "btn-outline"
-              }`}
-            >
-              {selected ? t.card.selected : t.card.select}
-            </span>
-          )}
+          {selectCta}
         </div>
       </div>
+    </>
+  );
+
+  // With `href`, the card body navigates to the detail page. We use a div +
+  // router.push (not a <Link>) so the Select <button> can be a valid child
+  // (a button nested in an anchor is invalid HTML).
+  if (href) {
+    return (
+      <div
+        role="link"
+        tabIndex={0}
+        onClick={() => router.push(href)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") router.push(href);
+        }}
+        className={`${cls} cursor-pointer`}
+      >
+        {inner}
+      </div>
+    );
+  }
+
+  // Picker mode: the whole card selects the listing.
+  const Wrapper: React.ElementType = onSelect ? "button" : "div";
+  return (
+    <Wrapper
+      type={onSelect ? "button" : undefined}
+      onClick={onSelect ? () => onSelect(listing.id) : undefined}
+      aria-pressed={onSelect ? selected : undefined}
+      className={cls}
+    >
+      {inner}
     </Wrapper>
   );
 }

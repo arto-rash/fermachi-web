@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { BookTabs } from "./BookTabs";
@@ -10,13 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function BookListing({
   searchParams,
 }: {
-  searchParams: Promise<{ listing_id?: string }>;
+  searchParams: Promise<{ listing_id?: string; request?: string }>;
 }) {
   const user = await requireUser();
   // Admins can browse but not order (also enforced server-side).
   if (user.roles.includes("admin")) redirect("/marketplace");
   const t = await getT();
-  const { listing_id } = await searchParams;
+  const { listing_id, request } = await searchParams;
   const [categories, farmsRes, listingsRes] = await Promise.all([
     listCategories(),
     listFarms(),
@@ -29,12 +30,18 @@ export default async function BookListing({
 
   return (
     <div>
+      <div className="text-sm text-[var(--muted)] mb-2">
+        <Link href="/marketplace" className="hover:text-[var(--foreground)]">
+          ← {t.listingView.back}
+        </Link>
+      </div>
       <PageHeader title={t.farmer.book.title} subtitle={t.farmer.book.subtitle} />
       <BookTabs
         farms={farms}
         categories={categories}
         listings={listings}
         initialListingId={initialListingId}
+        defaultRequest={request === "1" || request === "true"}
       />
     </div>
   );

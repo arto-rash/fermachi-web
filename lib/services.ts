@@ -4,6 +4,8 @@ import type {
   AdminStats,
   AiConversation,
   AiUsage,
+  Banner,
+  BannerInput,
   Booking,
   Category,
   Conversation,
@@ -258,6 +260,31 @@ export async function updateProviderListing(id: number, body: ProviderListingBod
 }
 export async function deleteProviderListing(id: number) {
   return apiFetch<void>(`/provider/listings/${id}`, { method: "DELETE" });
+}
+/** Pay the monthly fee to promote a listing to the top of discovery. */
+export async function makeListingPremium(id: number) {
+  return apiFetch<Envelope<Listing>>(`/provider/listings/${id}/premium`, { method: "POST", body: {} });
+}
+
+// ---- Banners (promo carousel) ----
+/** Public: active banners for the dashboard carousel (empty = render nothing). */
+export async function listBanners() {
+  const r = await apiFetchPublic<{ data: Banner[] }>("/banners");
+  return r.data;
+}
+/** Admin: every banner (including inactive), in carousel order. */
+export async function adminListBanners() {
+  const r = await apiFetch<{ data: Banner[] }>("/admin/banners");
+  return r.data;
+}
+export async function adminCreateBanner(body: BannerInput) {
+  return apiFetch<Envelope<Banner>>("/admin/banners", { method: "POST", body });
+}
+export async function adminUpdateBanner(id: number, body: BannerInput) {
+  return apiFetch<Envelope<Banner>>(`/admin/banners/${id}`, { method: "PATCH", body });
+}
+export async function adminDeleteBanner(id: number) {
+  return apiFetch<void>(`/admin/banners/${id}`, { method: "DELETE" });
 }
 
 // ---- Uploads ----

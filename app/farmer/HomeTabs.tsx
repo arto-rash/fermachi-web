@@ -90,7 +90,7 @@ function BuyHome({ listings, categories }: { listings: Listing[]; categories: Ca
     <>
       {/* The two CTAs share a row on desktop instead of stacking phone-style */}
       <div className="grid lg:grid-cols-2 gap-4">
-        <Link href="/farmer/book" className="block">
+        <Link href="/marketplace" className="block">
           <Card className="p-4 h-full flex items-center gap-3 !bg-[var(--primary)] !border-[var(--primary)] text-white hover:opacity-95 transition-opacity">
             <span className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-2xl leading-none">
               +
@@ -160,6 +160,7 @@ function BuyHome({ listings, categories }: { listings: Listing[]; categories: Ca
               <ListingCard
                 key={l.id}
                 listing={l}
+                href={`/marketplace/${l.id}`}
                 onSelect={(id) => router.push(`/farmer/book?listing_id=${id}`)}
               />
             ))}

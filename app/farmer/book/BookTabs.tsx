@@ -11,14 +11,33 @@ export function BookTabs({
   categories,
   listings,
   initialListingId = null,
+  defaultRequest = false,
 }: {
   farms: Farm[];
   categories: Category[];
   listings: Listing[];
   initialListingId?: number | null;
+  /** Open the "post a request" tab first (the only entry point now booking
+   *  starts from the marketplace). */
+  defaultRequest?: boolean;
 }) {
   const t = useT();
-  const [tab, setTab] = useState<"book" | "request">("book");
+  const [tab, setTab] = useState<"book" | "request">(defaultRequest ? "request" : "book");
+
+  // Arriving from a marketplace selection: book that listing directly — no
+  // picker, no Book/Request toggle.
+  if (initialListingId != null) {
+    return (
+      <div className="space-y-4">
+        <BookForm
+          farms={farms}
+          categories={categories}
+          listings={listings}
+          initialListingId={initialListingId}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -48,12 +67,7 @@ export function BookTabs({
       </div>
 
       {tab === "book" ? (
-        <BookForm
-          farms={farms}
-          categories={categories}
-          listings={listings}
-          initialListingId={initialListingId}
-        />
+        <BookForm farms={farms} categories={categories} listings={listings} />
       ) : (
         <RequestForm farms={farms} categories={categories} />
       )}
