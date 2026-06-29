@@ -6,6 +6,7 @@ import {
   createAiConversation,
   deleteAiConversation,
   getAiConversation,
+  uploadImage,
 } from "@/lib/services";
 import type { AiMessage } from "@/lib/api-types";
 
@@ -47,6 +48,22 @@ export async function loadThreadAction(id: number): Promise<AiMessage[]> {
     return c.messages ?? [];
   } catch {
     return [];
+  }
+}
+
+type UploadResult = { ok: true; url: string } | { ok: false; message: string };
+
+/** Upload an image the farmer wants to ask FermachiAI about. Returns its hosted URL. */
+export async function uploadAiImageAction(formData: FormData): Promise<UploadResult> {
+  try {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, message: "No file selected." };
+    }
+    const { url } = await uploadImage(file);
+    return { ok: true, url };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
   }
 }
 

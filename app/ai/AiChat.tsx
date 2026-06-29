@@ -20,6 +20,7 @@ import {
   createConversationAction,
   deleteConversationAction,
   loadThreadAction,
+  uploadAiImageAction,
 } from "./actions";
 
 /** Payload shape of the ai.reply.* events forwarded by RealtimeBridge. */
@@ -43,6 +44,8 @@ type Bubble = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Image attached to a user message (hosted URL). */
+  attachment?: string | null;
   created_at: string | null;
   streaming?: boolean;
 };
@@ -63,6 +66,8 @@ export function AiChat({
 
   const [bubbles, setBubbles] = useState<Bubble[]>(() => seed(active));
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingNav, startNav] = useTransition();
@@ -175,10 +180,26 @@ export function AiChat({
     });
   }
 
-  async function send(text: string) {
-    const content = text.trim();
-    if (!content || streaming) return;
+  // Upload an attached image; its hosted URL rides along with the next message.
+  async function pickImage(file: File) {
     setError(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await uploadAiImageAction(fd);
+      if (res.ok) setAttachment(res.url);
+      else setError(res.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function send(text: string, image?: string | null) {
+    const content = text.trim();
+    if (!content || streaming || uploading) return;
+    setError(null);
+    const img = image !== undefined ? image : attachment;
 
     // Ensure we have a conversation to post into.
     let convId = activeIdRef.current;
@@ -197,9 +218,10 @@ export function AiChat({
     const myId = `u-${Date.now()}`;
     const aiId = `a-${Date.now()}`;
     setDraft("");
+    setAttachment(null);
     setBubbles((prev) => [
       ...prev,
-      { id: myId, role: "user", content, created_at: new Date().toISOString() },
+      { id: myId, role: "user", content, attachment: img, created_at: new Date().toISOString() },
       { id: aiId, role: "assistant", content: "", created_at: null, streaming: true },
     ]);
     setStreaming(true);
@@ -212,7 +234,7 @@ export function AiChat({
       const res = await fetch(`/api/ai/${convId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, attachment_url: img ?? undefined }),
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
     } catch {
@@ -357,6 +379,11 @@ export function AiChat({
           sendLabel={t.ai.send}
           sendingLabel={t.ai.sending}
           streaming={streaming}
+          attachment={attachment}
+          uploading={uploading}
+          onPickFile={pickImage}
+          onRemoveImage={() => setAttachment(null)}
+          attachLabel={t.ai.attachImage}
         />
       </section>
     </div>
@@ -368,6 +395,7 @@ function bubblesFromMessages(messages: AiMessage[]): Bubble[] {
     id: `m-${m.id}`,
     role: m.role,
     content: m.content,
+    attachment: m.attachment_url,
     created_at: m.created_at,
   }));
 }
@@ -402,7 +430,17 @@ function MessageBubble({
         }`}
       >
         {mine ? (
-          <div className="whitespace-pre-wrap break-words">{bubble.content}</div>
+          <div>
+            {bubble.attachment && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={bubble.attachment}
+                alt=""
+                className="rounded-lg mb-1.5 max-w-[240px] w-full object-cover"
+              />
+            )}
+            {bubble.content && <div className="whitespace-pre-wrap break-words">{bubble.content}</div>}
+          </div>
         ) : empty ? (
           <TypingIndicator label={thinkingLabel} />
         ) : (
@@ -493,6 +531,11 @@ function Composer({
   sendLabel,
   sendingLabel,
   streaming,
+  attachment,
+  uploading,
+  onPickFile,
+  onRemoveImage,
+  attachLabel,
 }: {
   ref: React.RefObject<HTMLTextAreaElement | null>;
   value: string;
@@ -503,38 +546,93 @@ function Composer({
   sendLabel: string;
   sendingLabel: string;
   streaming: boolean;
+  attachment: string | null;
+  uploading: boolean;
+  onPickFile: (file: File) => void;
+  onRemoveImage: () => void;
+  attachLabel: string;
 }) {
+  const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="border-t border-[var(--border)] p-3">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSend();
-        }}
-        className="max-w-3xl mx-auto flex items-end gap-2"
-      >
-        <textarea
-          ref={ref}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              onSend();
-            }
+      <div className="max-w-3xl mx-auto">
+        {(attachment || uploading) && (
+          <div className="mb-2 relative inline-block">
+            <div className="w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)] bg-[#f0f3ec] flex items-center justify-center">
+              {attachment ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={attachment} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="w-5 h-5 rounded-full border-2 border-[var(--primary)] border-t-transparent animate-spin" />
+              )}
+            </div>
+            {attachment && !uploading && (
+              <button
+                type="button"
+                onClick={onRemoveImage}
+                aria-label={attachLabel}
+                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSend();
           }}
-          rows={1}
-          placeholder={placeholder}
-          className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-40"
-        />
-        <button
-          type="submit"
-          disabled={!value.trim() || disabled}
-          className="btn btn-primary disabled:opacity-50 shrink-0"
+          className="flex items-end gap-2"
         >
-          {streaming ? sendingLabel : sendLabel}
-        </button>
-      </form>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onPickFile(f);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={disabled || uploading}
+            aria-label={attachLabel}
+            title={attachLabel}
+            className="btn btn-outline shrink-0 disabled:opacity-50 px-3"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="M21 15l-5-5L5 21" />
+            </svg>
+          </button>
+          <textarea
+            ref={ref}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                onSend();
+              }
+            }}
+            rows={1}
+            placeholder={placeholder}
+            className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-40"
+          />
+          <button
+            type="submit"
+            disabled={!value.trim() || disabled || uploading}
+            className="btn btn-primary disabled:opacity-50 shrink-0"
+          >
+            {streaming ? sendingLabel : sendLabel}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

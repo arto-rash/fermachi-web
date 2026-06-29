@@ -315,6 +315,8 @@ export interface AiMessage {
   id: number;
   role: AiRole;
   content: string;
+  /** Image the farmer attached to ask about (hosted URL), user messages only. */
+  attachment_url?: string | null;
   created_at: string;
 }
 

@@ -21,9 +21,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[id]">) {
   }
 
   let content = "";
+  let attachmentUrl: string | null = null;
   try {
-    const json = (await req.json()) as { content?: unknown };
+    const json = (await req.json()) as { content?: unknown; attachment_url?: unknown };
     content = typeof json.content === "string" ? json.content.trim() : "";
+    attachmentUrl =
+      typeof json.attachment_url === "string" && json.attachment_url ? json.attachment_url : null;
   } catch {
     content = "";
   }
@@ -43,7 +46,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[id]">) {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, attachment_url: attachmentUrl ?? undefined }),
       cache: "no-store",
     });
   } catch (e) {
