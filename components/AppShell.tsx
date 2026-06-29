@@ -3,6 +3,7 @@ import React from "react";
 import { Chevron } from "./ui";
 import { NavLink } from "./NavLink";
 import { NavActiveProvider } from "./NavActive";
+import { FarmLoadingOverlay } from "./FarmLoader";
 import { ProfileMenu } from "./ProfileMenu";
 import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
@@ -211,6 +212,7 @@ export async function AppShell({
 
   return (
     <NavActiveProvider>
+    <FarmLoadingOverlay />
     <div className="h-dvh overflow-hidden flex">
       {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
