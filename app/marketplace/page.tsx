@@ -8,9 +8,15 @@ import { MarketplaceBrowser } from "./MarketplaceBrowser";
 
 export const dynamic = "force-dynamic";
 
-export default async function MarketplacePage() {
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
   const user = await requireUser();
   const t = await getT();
+  const { type } = await searchParams;
+  const initialType = type === "rental" || type === "service" || type === "goods" ? type : null;
   const [categories, listingsRes] = await Promise.all([
     listCategories(),
     searchListings({ per_page: MARKET_PAGE_SIZE }),
@@ -40,6 +46,7 @@ export default async function MarketplacePage() {
         homeLat={homeLat}
         homeLng={homeLng}
         canOrder={!user.roles.includes("admin")}
+        initialType={initialType}
       />
     </div>
   );

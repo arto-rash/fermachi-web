@@ -55,6 +55,7 @@ export function MarketplaceBrowser({
   homeLat,
   homeLng,
   canOrder = true,
+  initialType = null,
 }: {
   categories: Category[];
   listings: Listing[];
@@ -63,10 +64,12 @@ export function MarketplaceBrowser({
   homeLng: number | null;
   /** Admins can browse but not order – hides the select CTA. */
   canOrder?: boolean;
+  /** Preset type filter – home's service cards deep-link with ?type=rental. */
+  initialType?: ListingType | null;
 }) {
   const t = useT();
   const router = useRouter();
-  const [type, setType] = useState<ListingType | null>(null);
+  const [type, setType] = useState<ListingType | null>(initialType);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [nearMe, setNearMe] = useState(false);

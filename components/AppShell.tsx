@@ -37,22 +37,17 @@ const BANNERS_ICON =
 type NavItem = { key: string; href: string; icon: string; exact?: boolean; match?: string[] };
 
 // The member section is ONE menu spanning both sides of the marketplace:
-// buying (dashboard, browse/book, my orders, my farms) AND selling (my
-// listings, incoming + nearby requests). Routes stay where they live today.
-// Ordered to mirror the mobile app's tabs: Əsas, Kəşf et, Sifariş ver,
-// Sifarişlərim (one merged list, both sides), Elanlarım, Təsərrüfatlarım,
-// Yaxınlıqdakı sorğular – so the two clients feel like the same product.
+// A short nav, mirroring the mobile tab bar: Əsas, Bazar, Sifarişlər,
+// Elanlarım, Mesajlar, FermachiAI, Profil. Everything else (farms, equipment,
+// nearby requests, support) lives one tap away on the home "Xidmətlər" card,
+// exactly like the mobile "+" sheet – so the two clients feel like one product.
 const NAV_PATHS: Record<Section, NavItem[]> = {
   member: [
     { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", match: ["/farmer/book"] },
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
-    { key: "myFarms", href: "/farmer/farms", icon: "M2 20h20M4 20V10l8-6 8 6v10" },
-    { key: "myEquipment", href: "/farmer/equipment", icon: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2 2.5-2.5z" },
-    { key: "openRequests", href: "/owner/requests", icon: "M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0zM12 7v6m-3-3h6" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-    { key: "support", href: "/support", icon: SUPPORT_ICON },
     { key: "ai", href: "/ai", icon: AI_ICON },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],

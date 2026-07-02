@@ -8,7 +8,6 @@ import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { Booking, BookingStatus } from "@/lib/api-types";
 
-type SideKey = "all" | "buying" | "selling";
 type StatusKey = "active" | "completed" | "cancelled" | "all";
 
 const STATUS_SETS: Record<StatusKey, BookingStatus[] | null> = {
@@ -42,19 +41,13 @@ function Chip({
   );
 }
 
-/** One merged list for both marketplace sides – like the mobile Sifarişlərim
- *  tab: a buying/selling filter instead of two separate pages. */
+/** One merged list for both marketplace sides – like the mobile Sifarişlər
+ *  tab: one status filter row; each row states its buying/selling side. */
 export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: number }) {
   const t = useT();
   const { locale } = useLocale();
-  const [side, setSide] = useState<SideKey>("all");
   const [statusKey, setStatusKey] = useState<StatusKey>("active");
 
-  const sideFilters: { key: SideKey; label: string }[] = [
-    { key: "all", label: t.farmer.bookings.fAll },
-    { key: "buying", label: t.farmer.bookings.fBuying },
-    { key: "selling", label: t.farmer.bookings.fSelling },
-  ];
   const statusFilters: { key: StatusKey; label: string }[] = [
     { key: "active", label: t.farmer.bookings.fActive },
     { key: "completed", label: t.farmer.bookings.fCompleted },
@@ -64,21 +57,11 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
 
   const items = useMemo(() => {
     const statuses = STATUS_SETS[statusKey];
-    return bookings.filter((b) => {
-      if (statuses !== null && !statuses.includes(b.status)) return false;
-      if (side === "all") return true;
-      const selling = b.provider?.id === meId;
-      return side === "selling" ? selling : !selling;
-    });
-  }, [bookings, side, statusKey, meId]);
+    return bookings.filter((b) => statuses === null || statuses.includes(b.status));
+  }, [bookings, statusKey]);
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {sideFilters.map((f) => (
-          <Chip key={f.key} label={f.label} active={side === f.key} onClick={() => setSide(f.key)} />
-        ))}
-      </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {statusFilters.map((f) => (
           <Chip
