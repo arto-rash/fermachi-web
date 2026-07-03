@@ -1,5 +1,6 @@
 import Link from "next/link";
 import React from "react";
+import { BrandMark } from "./BrandMark";
 import { Chevron } from "./ui";
 import { NavLink } from "./NavLink";
 import { NavActiveProvider } from "./NavActive";
@@ -145,9 +146,7 @@ export async function AppShell({
     <>
       <div className="h-14 shrink-0 px-5 border-b border-[var(--border)] flex items-center">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="logo-mark w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-lg">
-            F
-          </span>
+          <BrandMark size={34} />
           <div>
             <div className="font-semibold leading-tight">{t.brand.name}</div>
             <div className="text-[10px] text-[var(--muted)] uppercase tracking-wider">

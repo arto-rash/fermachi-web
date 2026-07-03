@@ -1,4 +1,5 @@
 import { LoginForm } from "./LoginForm";
+import { BrandMark } from "@/components/BrandMark";
 import { LocaleToggle } from "@/components/LocaleToggle";
 import { getCurrentUser, homeForRoles } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -21,11 +22,7 @@ export default async function LoginPage({
       {/* Brand panel: same green hero language as the app's page headers. */}
       <div className="hero-panel flex-1 hidden lg:flex flex-col justify-between p-12">
         <div className="relative z-10 flex items-center gap-2.5">
-          <span className="logo-mark grid h-10 w-10 place-items-center rounded-2xl">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
+          <BrandMark size={38} reversed />
           <span className="font-bold text-lg tracking-tight">{t.brand.name}</span>
         </div>
         <div className="relative z-10">
