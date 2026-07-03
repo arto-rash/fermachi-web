@@ -197,10 +197,10 @@ export interface Booking {
   delivery_fee?: number | null;
   /** What the customer owes right now (price + delivery + buyer fee, or the cancel fee). */
   total_due?: number | null;
-  /** Buyer-side commission baked into total_due (the 5% service fee) and its rate. */
+  /** Buyer-side commission baked into total_due (currently 0 — no service fee) and its rate. */
   buyer_commission_rate?: number;
   buyer_fee?: number | null;
-  /** Seller-side commission rate (e.g. 0.05) and the provider's net after it. */
+  /** Seller-side commission rate (e.g. 0.20) and the provider's net after it. */
   commission_rate?: number;
   provider_net?: number | null;
   /** FREE cancellation deadline; later cancellations incur the fee. */

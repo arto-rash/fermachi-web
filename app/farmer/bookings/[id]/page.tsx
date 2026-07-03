@@ -254,7 +254,7 @@ export default async function BookingDetail({
                 <Field
                   label={t.farmer.bookingDetail.serviceFee.replace(
                     "{rate}",
-                    String(Math.round((booking.buyer_commission_rate ?? 0.05) * 100)),
+                    String(Math.round((booking.buyer_commission_rate ?? 0) * 100)),
                   )}
                   value={fmtMoney(booking.buyer_fee, booking.currency, locale)}
                 />
@@ -270,7 +270,7 @@ export default async function BookingDetail({
                   label={t.farmer.bookingDetail.youReceive}
                   value={`${fmtMoney(booking.provider_net, booking.currency, locale)} · ${t.farmer.bookingDetail.afterCommission.replace(
                     "{rate}",
-                    String(Math.round((booking.commission_rate ?? 0.05) * 100)),
+                    String(Math.round((booking.commission_rate ?? 0.2) * 100)),
                   )}`}
                 />
               )}

@@ -250,7 +250,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platforma komissiyası",
         paragraphs: [
-          "Fermachi hər ödənişdən 5% komissiya tutur. Alıcı razılaşdırılmış tam məbləği ödəyir; təchizatçının əldə etdiyi məbləğ komissiya çıxıldıqdan sonrakı qalıqdır (məsələn, 100 ₼ üçün təchizatçı 95 ₼ alır). Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
+          "Komissiya yalnız satıcıdan tutulur: alıcı komissiya ödəmir və razılaşdırılmış tam məbləği ödəyir. Fermachi hər satışdan 20% komissiya tutur; təchizatçının əldə etdiyi məbləğ bu komissiya çıxıldıqdan sonrakı qalıqdır (məsələn, 100 ₼ üçün təchizatçı 80 ₼ alır). Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
         ],
       },
       {
@@ -327,7 +327,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platform commission",
         paragraphs: [
-          "Fermachi charges a 5% commission on every payment. The buyer pays the full agreed amount; the provider's net is the remainder after commission (e.g. for 100 ₼ the provider receives 95 ₼). If the commission rate changes, we will notify you in the app.",
+          "Commission is charged to the seller only: the buyer pays no commission and pays the full agreed amount. Fermachi charges a 20% commission on every sale; the provider's net is the remainder after this commission (e.g. for 100 ₼ the provider receives 80 ₼). If the commission rate changes, we will notify you in the app.",
         ],
       },
       {
@@ -404,7 +404,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Комиссия платформы",
         paragraphs: [
-          "Fermachi удерживает комиссию 5% с каждого платежа. Покупатель оплачивает полную согласованную сумму; поставщик получает остаток за вычетом комиссии (например, со 100 ₼ поставщик получает 95 ₼). Об изменении ставки комиссии мы сообщим в приложении.",
+          "Комиссия удерживается только с продавца: покупатель не платит комиссию и оплачивает полную согласованную сумму. Fermachi удерживает комиссию 20% с каждой продажи; поставщик получает остаток за вычетом этой комиссии (например, со 100 ₼ поставщик получает 80 ₼). Об изменении ставки комиссии мы сообщим в приложении.",
         ],
       },
       {
