@@ -31,6 +31,12 @@ export function NavLink({
   return (
     <Link
       href={href}
+      // Full prefetch (data included): these pages are dynamic, which Next
+      // only prefetches up to a loading boundary by default — so every first
+      // click was a full server roundtrip. Runs in production builds only.
+      // Query-string routes are excluded: /ai?new=1 CREATES a conversation on
+      // render, and prefetching it would spawn ghost chats on every load.
+      prefetch={href.includes("?") ? false : true}
       onClick={(e) => {
         // Only for a plain in-app navigation (not cmd/ctrl/middle-click → new tab).
         if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
