@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { addTractorAction, editTractorAction, uploadImageAction } from "./actions";
@@ -78,7 +79,10 @@ export function AddListingDialog({
       >
         {isEdit ? t.owner.fleet.edit : t.owner.fleet.add}
       </button>
-      {open && (
+      {/* Portal: the opener often lives inside the green PageHeader band, and
+          rendering the modal inside .hero-panel made it inherit light-on-dark
+          text and button colors. document.body keeps its styling clean. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="animate-pop w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 flex flex-col">
             {/* Green header band, same voice as the page heroes. */}
@@ -289,7 +293,8 @@ export function AddListingDialog({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -34,9 +34,9 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
   const pending = mode === "login" ? loginPending : regPending;
 
   return (
-    <div>
+    <div className="card p-6 sm:p-8">
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold">
+        <h2 className="text-3xl font-extrabold tracking-tight">
           {mode === "login" ? t.login.welcomeBack : t.login.createTitle}
         </h2>
         <p className="text-sm text-[var(--muted)] mt-1">
@@ -44,12 +44,13 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         </p>
       </div>
 
-      <div className="flex gap-1 p-1 border rounded-lg mb-6 bg-white">
+      {/* Pill segmented switch, same voice as the mobile toggles. */}
+      <div className="flex gap-1 p-1 rounded-full mb-6 bg-[#eef1ea]">
         <button
           type="button"
           onClick={() => setMode("login")}
-          className={`flex-1 text-sm font-medium rounded-md py-2 ${
-            mode === "login" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
+          className={`flex-1 text-sm font-semibold rounded-full py-2.5 transition-colors ${
+            mode === "login" ? "bg-white text-[var(--primary)] shadow-sm" : "text-[var(--muted)]"
           }`}
         >
           {t.login.signIn}
@@ -57,8 +58,8 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <button
           type="button"
           onClick={() => setMode("register")}
-          className={`flex-1 text-sm font-medium rounded-md py-2 ${
-            mode === "register" ? "bg-[var(--primary)] text-white" : "text-[var(--muted)]"
+          className={`flex-1 text-sm font-semibold rounded-full py-2.5 transition-colors ${
+            mode === "register" ? "bg-white text-[var(--primary)] shadow-sm" : "text-[var(--muted)]"
           }`}
         >
           {t.login.register}
@@ -84,7 +85,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <>
         <form action={loginRun} className="space-y-3">
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.email}
             </span>
             <input
@@ -97,7 +98,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             />
           </label>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.password}
             </span>
             <input
@@ -113,7 +114,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
           </button>
         </form>
         <div className="mt-5">
-          <div className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium mb-2">
+          <div className="mb-1 block text-sm font-semibold text-[var(--foreground)] mb-2">
             {t.login.demoTitle}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -136,28 +137,22 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         </>
       ) : (
         <form action={regRun} className="space-y-3">
+          {/* Everyone joins as a member (buy + sell); a one-option select was noise. */}
+          <input type="hidden" name="role" value="member" />
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-              {t.login.iAmA}
-            </span>
-            <select name="role" defaultValue="member" className="input mt-1.5">
-              <option value="member">{t.login.roleFarmer}</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.fullName}
             </span>
             <input name="name" required className="input mt-1.5" />
           </label>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.email}
             </span>
             <input name="email" type="email" required className="input mt-1.5" autoComplete="email" />
           </label>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.phone}
             </span>
             <input
@@ -170,13 +165,13 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+              <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                 {t.login.regionLabel}
               </span>
               <input name="region" className="input mt-1.5" placeholder={t.login.regionPlaceholder} />
             </label>
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+              <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                 {t.login.countryLabel}
               </span>
               <CountryCombobox
@@ -189,7 +184,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             </label>
           </div>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.password}
             </span>
             <input
@@ -202,7 +197,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
             />
           </label>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.confirmPassword}
             </span>
             <input

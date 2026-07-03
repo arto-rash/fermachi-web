@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { addEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
@@ -119,7 +120,9 @@ export function EquipmentDialog({
       >
         {isEdit ? t.common.edit : t.farmer.equipment.add}
       </button>
-      {open && (
+      {/* Portal: the opener can sit inside the green PageHeader band; render the
+          modal at document.body so it never inherits hero-panel styling. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-5 border-b flex items-center justify-between">
@@ -136,7 +139,7 @@ export function EquipmentDialog({
 
               {/* Type */}
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                   {t.farmer.equipment.typeLabel}
                 </span>
                 <select
@@ -181,7 +184,7 @@ export function EquipmentDialog({
               {/* Functions – only those the selected type can perform. */}
               {visibleFunctions.length > 0 && (
                 <div>
-                  <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                  <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                     {t.farmer.equipment.functionsLabel}
                   </span>
                   <p className="text-xs text-[var(--muted)] mt-0.5">{t.farmer.equipment.functionsHint}</p>
@@ -201,7 +204,7 @@ export function EquipmentDialog({
               )}
 
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                   {t.farmer.equipment.notesLabel}
                 </span>
                 <textarea
@@ -242,7 +245,8 @@ export function EquipmentDialog({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
@@ -258,7 +262,7 @@ function Input({
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">{label}</span>
+      <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{label}</span>
       <input name={name} className="input mt-1.5" {...rest} />
     </label>
   );

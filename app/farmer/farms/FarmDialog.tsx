@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "@/components/LocaleProvider";
@@ -210,7 +211,9 @@ export function FarmDialog({
       >
         {isEdit ? t.farmer.farms.edit : t.farmer.farms.add}
       </button>
-      {open && (
+      {/* Portal: the opener can sit inside the green PageHeader band; render the
+          modal at document.body so it never inherits hero-panel styling. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-5 border-b flex items-center justify-between">
@@ -224,7 +227,7 @@ export function FarmDialog({
             <form action={onSubmit} className="p-5 space-y-3">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                  <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                     {t.request.locationTitle}
                   </span>
                   <button
@@ -315,7 +318,7 @@ export function FarmDialog({
               </div>
 
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+                <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                   {t.common.notes}
                 </span>
                 <textarea
@@ -357,7 +360,8 @@ export function FarmDialog({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
@@ -373,7 +377,7 @@ function Label({
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+      <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
         {label}
       </span>
       <input name={name} className="input mt-1.5" {...rest} />

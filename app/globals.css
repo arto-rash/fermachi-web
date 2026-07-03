@@ -164,8 +164,11 @@ a, button, summary, [role="button"] {
   font-size: 1rem;
   min-height: 46px;
   outline: none;
+  /* Explicit: fields must never inherit a light text color from a dark parent. */
+  color: var(--foreground);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+.input::placeholder, textarea.input::placeholder { color: #9aa094; }
 textarea.input { min-height: auto; }
 .input:focus, .select:focus, textarea.input:focus {
   border-color: var(--primary);
