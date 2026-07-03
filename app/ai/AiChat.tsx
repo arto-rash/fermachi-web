@@ -13,6 +13,7 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Avatar, ProgressBar } from "@/components/ui";
+import { MiniBot } from "@/components/MiniBot";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { relative, fmtTime } from "@/lib/format";
 import type { AiConversation, AiMessage } from "@/lib/api-types";
@@ -491,12 +492,10 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
   return (
     <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto px-2">
       <div
-        className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
-        style={{ background: "#eaf2e6", color: "var(--primary)" }}
+        className="rounded-3xl flex items-center justify-center mb-4 px-5 py-3.5"
+        style={{ background: "var(--grad-gold)" }}
       >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" />
-        </svg>
+        <MiniBot scale={0.9} />
       </div>
       <h2 className="text-xl font-semibold tracking-tight">{t.ai.emptyTitle}</h2>
       <p className="text-sm text-[var(--muted)] mt-2">{t.ai.emptyIntro}</p>

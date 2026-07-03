@@ -305,6 +305,15 @@ textarea.input { min-height: auto; }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .animate-float { animation: float 4.5s ease-in-out infinite; }
 
+/* FermachiAI mascot (the mobile MiniBot, ported): a gentle bob + a rare blink. */
+@keyframes fbot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes fbot-blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.12); } 96% { transform: scaleY(1); } }
+.fbot-body { animation: fbot-bob 2s ease-in-out infinite; }
+.fbot-eye { transform-origin: center; animation: fbot-blink 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fbot-body, .fbot-eye { animation: none; }
+}
+
 /* ---- Field loader: hand-drawn farm animations shown centered while navigating ---- */
 @keyframes fl-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fl-cross { from { transform: translateX(-58vw); } to { transform: translateX(58vw); } }

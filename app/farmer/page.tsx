@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BannerCarousel } from "@/components/BannerCarousel";
 import { CountUp } from "@/components/CountUp";
 import { Card, Chevron } from "@/components/ui";
+import { MiniBot } from "@/components/MiniBot";
 import { listBanners, listBookings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -74,9 +75,7 @@ export default async function MemberDashboard() {
           className="rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold"
           style={{ background: "var(--grad-gold)" }}
         >
-          <span className="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl animate-float">
-            ✦
-          </span>
+          <MiniBot scale={0.72} className="shrink-0" />
           <span className="flex-1">
             <span className="block text-lg font-extrabold text-[#33240a]">{t.ai.navLabel}</span>
             <span className="block text-sm text-[#52400f]">{t.home.aiSubtitle}</span>
