@@ -79,31 +79,37 @@ export function AddListingDialog({
         {isEdit ? t.owner.fleet.edit : t.owner.fleet.add}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto">
-            <div className="p-5 border-b flex items-center justify-between">
-              <h3 className="font-semibold">
-                {isEdit ? t.owner.fleet.editTitle : t.owner.fleet.dialogTitle}
-              </h3>
-              <button onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="animate-pop w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 flex flex-col">
+            {/* Green header band, same voice as the page heroes. */}
+            <div className="hero-panel px-6 py-5 flex items-center justify-between shrink-0">
+              <div className="relative z-10">
+                <h3 className="text-lg font-extrabold tracking-tight">
+                  {isEdit ? t.owner.fleet.editTitle : t.owner.fleet.dialogTitle}
+                </h3>
+                <p className="text-xs text-white/75 mt-0.5">{tListingType(t, type)}</p>
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                className="relative z-10 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+                aria-label={t.common.cancel}
+              >
                 ✕
               </button>
             </div>
-            <form action={onSubmit} className="p-5 space-y-3">
+
+            <form action={onSubmit} className="overflow-auto px-6 py-5 space-y-5">
               {/* Hidden type, derived from the selected category. */}
               <input type="hidden" name="type" value={type} />
               {/* photo_url is set by the image field below (upload or pasted URL). */}
               <input type="hidden" name="photo_url" value={photoUrl} />
 
-              <div>
-                <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                  {t.owner.fleet.categoryLabel}
-                </label>
+              <Labeled label={t.owner.fleet.categoryLabel}>
                 <select
                   name="category_id"
                   value={categoryId}
                   onChange={(e) => setCategoryId(Number(e.target.value))}
-                  className="input mt-1.5"
+                  className="input"
                   required
                 >
                   {categories.map((c) => (
@@ -112,7 +118,7 @@ export function AddListingDialog({
                     </option>
                   ))}
                 </select>
-              </div>
+              </Labeled>
 
               <Input
                 name="title"
@@ -129,7 +135,7 @@ export function AddListingDialog({
                 onUpload={uploadImageAction}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="border-t border-[var(--border)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Input
                   name="price"
                   label={t.owner.fleet.priceLabel}
@@ -138,10 +144,7 @@ export function AddListingDialog({
                   min={0}
                   defaultValue={editing?.price ?? undefined}
                 />
-                <div>
-                  <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                    {t.owner.fleet.priceUnitLabel}
-                  </label>
+                <Labeled label={t.owner.fleet.priceUnitLabel}>
                   <select
                     name="price_unit"
                     defaultValue={
@@ -156,7 +159,7 @@ export function AddListingDialog({
                         ? editing?.price_unit
                         : ""
                     }`}
-                    className="input mt-1.5"
+                    className="input"
                   >
                     {PRICE_UNITS.map((u) => (
                       <option key={u} value={u}>
@@ -164,27 +167,23 @@ export function AddListingDialog({
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                  {t.owner.fleet.statusLabel}
-                </label>
-                <select
-                  name="status"
-                  defaultValue={editing?.status ?? "available"}
-                  className="input mt-1.5"
-                >
-                  <option value="available">{t.status.available}</option>
-                  <option value="busy">{t.status.busy}</option>
-                  <option value="maintenance">{t.status.maintenance}</option>
-                  <option value="inactive">{t.status.inactive}</option>
-                </select>
+                </Labeled>
+                <Labeled label={t.owner.fleet.statusLabel}>
+                  <select
+                    name="status"
+                    defaultValue={editing?.status ?? "available"}
+                    className="input"
+                  >
+                    <option value="available">{t.status.available}</option>
+                    <option value="busy">{t.status.busy}</option>
+                    <option value="maintenance">{t.status.maintenance}</option>
+                    <option value="inactive">{t.status.inactive}</option>
+                  </select>
+                </Labeled>
               </div>
 
               {isGoods ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="border-t border-[var(--border)] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     name="quantity_available"
                     label={t.owner.fleet.quantityLabel}
@@ -193,15 +192,12 @@ export function AddListingDialog({
                     min={0}
                     defaultValue={editing?.quantity_available ?? undefined}
                   />
-                  <div>
-                    <label className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                      {t.owner.fleet.unitLabel}
-                    </label>
+                  <Labeled label={t.owner.fleet.unitLabel}>
                     <select
                       value={unitMode}
                       onChange={(e) => setUnitMode(e.target.value)}
                       name={unitMode === "other" ? undefined : "unit"}
-                      className="input mt-1.5"
+                      className="input"
                     >
                       <option value="">–</option>
                       {UNIT_OPTIONS.map((u) => (
@@ -221,11 +217,11 @@ export function AddListingDialog({
                         className="input mt-2"
                       />
                     )}
-                  </div>
+                  </Labeled>
                 </div>
               ) : (
-                <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="border-t border-[var(--border)] pt-5 space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <Input
                       name="current_lat"
                       label={t.owner.fleet.latLabel}
@@ -259,26 +255,25 @@ export function AddListingDialog({
                       defaultValue={editHp}
                     />
                   )}
-                </>
+                </div>
               )}
 
-              <label className="block">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
-                  {t.owner.fleet.descLabel}
-                </span>
+              <Labeled label={t.owner.fleet.descLabel}>
                 <textarea
                   name="description"
-                  className="input mt-1.5 min-h-[60px]"
+                  className="input min-h-[72px]"
                   placeholder={t.common.optional}
                   defaultValue={editing?.description ?? undefined}
                 />
-              </label>
+              </Labeled>
+
               {error && (
-                <div className="p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-xs text-[#8a2418]">
+                <div className="p-3 rounded-xl bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">
                   {error}
                 </div>
               )}
-              <div className="flex justify-end gap-2 pt-2">
+
+              <div className="sticky bottom-0 -mx-6 -mb-5 px-6 py-4 bg-white/95 backdrop-blur border-t border-[var(--border)] flex justify-end gap-2">
                 <button type="button" onClick={() => setOpen(false)} className="btn btn-outline">
                   {t.common.cancel}
                 </button>
@@ -300,6 +295,16 @@ export function AddListingDialog({
   );
 }
 
+/** A field label that reads like the mobile app: sentence case, semibold. */
+function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 function Input({
   name,
   label,
@@ -309,10 +314,9 @@ function Input({
   label: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className="block">
-      <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">{label}</span>
-      <input name={name} className="input mt-1.5" {...rest} />
-    </label>
+    <Labeled label={label}>
+      <input name={name} className="input" {...rest} />
+    </Labeled>
   );
 }
 
@@ -356,10 +360,10 @@ function ImageField({
 
   return (
     <div>
-      <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+      <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
         {t.owner.fleet.photoLabel}
       </span>
-      <div className="mt-1.5 flex items-start gap-3">
+      <div className="flex items-start gap-3">
         <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea] flex items-center justify-center">
           {value ? (
             // Plain <img> on purpose – avoids next/image remote-host config.

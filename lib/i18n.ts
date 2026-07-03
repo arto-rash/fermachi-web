@@ -293,6 +293,9 @@ const az = {
     promoBlurb:
       "Fermachi kiçik fermerləri yaxınlıqdakı texnika sahibləri və xidmət təklif edənlərlə birləşdirir.",
     demoFooter: "© Fermachi · demo versiyası",
+    factFree: "qoşulmaq",
+    factCommission: "komissiya, yalnız iş bitəndə",
+    factAi: "FermachiAI xətdə",
   },
   login: {
     welcomeBack: "Yenidən xoş gəldiniz",
@@ -1314,6 +1317,9 @@ const en: typeof az = {
     promoBlurb:
       "Fermachi connects smallholder farmers with nearby machinery owners and service providers.",
     demoFooter: "© Fermachi · demo build",
+    factFree: "to join",
+    factCommission: "commission, only when done",
+    factAi: "FermachiAI online",
   },
   login: {
     welcomeBack: "Welcome back",
@@ -2334,6 +2340,9 @@ const ru: typeof az = {
     promoBlurb:
       "Fermachi связывает мелких фермеров с ближайшими владельцами техники и поставщиками услуг.",
     demoFooter: "© Fermachi · демоверсия",
+    factFree: "регистрация",
+    factCommission: "комиссия, только после работы",
+    factAi: "FermachiAI на связи",
   },
   login: {
     welcomeBack: "С возвращением",

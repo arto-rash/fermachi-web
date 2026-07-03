@@ -48,7 +48,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/owner/fleet", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-    { key: "ai", href: "/ai", icon: AI_ICON },
+    { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
   admin: [
@@ -61,7 +61,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "legal", href: "/admin/legal", icon: LEGAL_ICON },
     { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-    { key: "ai", href: "/ai", icon: AI_ICON },
+    { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },
   ],
 };
@@ -79,7 +79,7 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
   { key: "messages", href: "/messages", icon: MESSAGES_ICON },
-  { key: "ai", href: "/ai", icon: AI_ICON },
+  { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
   { key: "profile", href: "/profile", icon: PROFILE_ICON },
 ];
 
@@ -223,7 +223,7 @@ export async function AppShell({
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
-              href="/ai"
+              href="/ai?new=1"
               aria-label={t.ai.open}
               title={t.ai.open}
               className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
@@ -251,6 +251,8 @@ export async function AppShell({
   );
 }
 
+// Every page opens on the same green hero band as the dashboard, so the whole
+// app speaks one language (mirrors the mobile screens' green headers).
 export function PageHeader({
   title,
   subtitle,
@@ -261,13 +263,12 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <div className="accent-rule mt-2" />
-        {subtitle && <p className="text-sm text-[var(--muted)] mt-2">{subtitle}</p>}
+    <div className="hero-panel rounded-3xl px-6 py-6 sm:px-8 mb-6 flex items-center justify-between gap-4 flex-wrap">
+      <div className="relative z-10">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sm text-white/75 mt-1">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="relative z-10 flex items-center gap-2">{actions}</div>}
     </div>
   );
 }

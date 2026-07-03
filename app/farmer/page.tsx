@@ -69,7 +69,7 @@ export default async function MemberDashboard() {
       </section>
 
       {/* FermachiAI banner – the guide, front and center like mobile. */}
-      <Link href="/ai" className="block press">
+      <Link href="/ai?new=1" className="block press">
         <div
           className="rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold"
           style={{ background: "var(--grad-gold)" }}

@@ -145,6 +145,15 @@ a, button, summary, [role="button"] {
 .btn-lg { min-height: 54px; padding: 0.85rem 1.4rem; font-size: 1.05rem; border-radius: 14px; }
 .btn-block { width: 100%; }
 
+/* Buttons that land inside a green hero panel flip to light-on-dark so page
+   header actions stay readable. */
+.hero-panel .btn-primary { background: #fff; color: var(--primary); box-shadow: none; }
+.hero-panel .btn-primary:hover { box-shadow: 0 6px 14px -7px rgba(0, 0, 0, 0.35); }
+.hero-panel .btn-outline { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+.hero-panel .btn-outline:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.5); }
+.hero-panel .btn-ghost { color: #fff; }
+.hero-panel .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
 .input, .select, textarea.input {
   background: #fff;
   border: 1px solid var(--border);
