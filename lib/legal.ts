@@ -250,7 +250,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platforma komissiyası",
         paragraphs: [
-          "Komissiya yalnız satıcıdan tutulur: alıcı komissiya ödəmir və razılaşdırılmış tam məbləği ödəyir. Fermachi hər satışdan 20% komissiya tutur; təchizatçının əldə etdiyi məbləğ bu komissiya çıxıldıqdan sonrakı qalıqdır (məsələn, 100 ₼ üçün təchizatçı 80 ₼ alır). Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
+          "Komissiya hər iki tərəfdən tutulur: satıcı 20% ödəyir (ödənişdən çıxılır), alıcı isə üstünə 2% xidmət haqqı ödəyir. Məsələn, 100 ₼-lıq satışda alıcı 102 ₼ ödəyir, təchizatçı 80 ₼ alır. Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
         ],
       },
       {
@@ -327,7 +327,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platform commission",
         paragraphs: [
-          "Commission is charged to the seller only: the buyer pays no commission and pays the full agreed amount. Fermachi charges a 20% commission on every sale; the provider's net is the remainder after this commission (e.g. for 100 ₼ the provider receives 80 ₼). If the commission rate changes, we will notify you in the app.",
+          "Commission is charged to both sides: the seller pays 20% (deducted from the payout) and the buyer pays a 2% service fee on top. For example, on a 100 ₼ sale the buyer pays 102 ₼ and the provider receives 80 ₼. If the commission rate changes, we will notify you in the app.",
         ],
       },
       {
@@ -404,7 +404,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Комиссия платформы",
         paragraphs: [
-          "Комиссия удерживается только с продавца: покупатель не платит комиссию и оплачивает полную согласованную сумму. Fermachi удерживает комиссию 20% с каждой продажи; поставщик получает остаток за вычетом этой комиссии (например, со 100 ₼ поставщик получает 80 ₼). Об изменении ставки комиссии мы сообщим в приложении.",
+          "Комиссия удерживается с обеих сторон: продавец платит 20% (вычитается из выплаты), а покупатель платит сервисный сбор 2% сверху. Например, при продаже на 100 ₼ покупатель платит 102 ₼, а поставщик получает 80 ₼. Об изменении ставки комиссии мы сообщим в приложении.",
         ],
       },
       {
