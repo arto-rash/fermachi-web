@@ -31,11 +31,13 @@ export function ProfileMenu({
   region,
   country,
   color,
+  avatarUrl,
 }: {
   name: string;
   region?: string | null;
   country?: string | null;
   color: string;
+  avatarUrl?: string | null;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -68,7 +70,7 @@ export function ProfileMenu({
         aria-expanded={open}
         className="flex items-center gap-1 rounded-full p-0.5 hover:bg-[#f0f3ec] transition-colors"
       >
-        <Avatar name={name} color={color} size={32} />
+        <Avatar name={name} color={color} size={32} src={avatarUrl} />
         <svg
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden
@@ -81,7 +83,7 @@ export function ProfileMenu({
       {open && (
         <div className="absolute top-full right-0 mt-2 w-60 max-w-[92vw] card shadow-lg z-50 overflow-hidden animate-pop">
           <div className="px-4 py-3 flex items-center gap-3 border-b">
-            <Avatar name={name} color={color} size={38} />
+            <Avatar name={name} color={color} size={38} src={avatarUrl} />
             <div className="min-w-0">
               <div className="font-semibold text-sm truncate">{name}</div>
               {place && <div className="text-[11px] text-[var(--muted)] truncate">{place}</div>}

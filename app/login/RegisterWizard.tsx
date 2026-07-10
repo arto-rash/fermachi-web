@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { SectorIcon } from "@/components/SectorIcon";
 import { tSector } from "@/lib/i18n";
-import { createOnboardingFarmAction, registerUserAction } from "./actions";
+import { createOnboardingFarmAction, registerUserAction, uploadAndSetAvatarAction } from "./actions";
 import type { Sector } from "@/lib/api-types";
 
 // MapLibre is client-only; load with ssr disabled (same as FarmDialog).
@@ -49,6 +49,18 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [accepted, setAccepted] = useState(false);
+  // Optional profile photo (kept as a File until the account exists, then uploaded).
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function onAvatarFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (f) {
+      setAvatarFile(f);
+      setAvatarPreview(URL.createObjectURL(f));
+    }
+  }
 
   // Step 2
   const [picked, setPicked] = useState<number[]>([]);
@@ -164,6 +176,12 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         }
         return;
       }
+      // Optional photo — now that the account exists (cookie set), upload + set it.
+      if (avatarFile) {
+        const fd = new FormData();
+        fd.append("file", avatarFile);
+        await uploadAndSetAvatarAction(fd).catch(() => undefined);
+      }
       if (withFarm && point) {
         await createOnboardingFarmAction({
           name: farmName(),
@@ -211,6 +229,34 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
       {step === 1 && (
         <div className="space-y-3">
+          {/* Optional profile photo. */}
+          <div className="flex flex-col items-center gap-1.5 pb-1">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="relative rounded-full"
+              aria-label={t.profile.avatarUpload}
+            >
+              <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--primary)] bg-[#eef1ea] flex items-center justify-center">
+                {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-2xl font-semibold text-[var(--muted)]">
+                    {name.trim() ? name.trim()[0].toUpperCase() : "?"}
+                  </span>
+                )}
+              </div>
+              <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[var(--primary)] text-white">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </span>
+            </button>
+            <span className="text-xs text-[var(--muted)]">{t.profile.avatarUpload}</span>
+            <input ref={fileRef} type="file" accept="image/*" onChange={onAvatarFile} className="hidden" />
+          </div>
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
           <FieldRow label={t.login.email} type="email" value={email} onChange={setEmail} error={fieldErrors.email} autoComplete="email" />
           <FieldRow label={t.login.phone} type="tel" value={phone} onChange={setPhone} />

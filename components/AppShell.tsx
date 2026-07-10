@@ -237,6 +237,7 @@ export async function AppShell({
               region={user.region}
               country={user.country}
               color={SECTION_COLOR[section]}
+              avatarUrl={user.avatar_url}
             />
           </div>
         </header>

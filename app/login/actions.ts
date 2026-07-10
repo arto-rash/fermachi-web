@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { apiFetch, apiFetchPublic, ApiError, TOKEN_COOKIE } from "@/lib/api";
-import { createFarm } from "@/lib/services";
+import { createFarm, updateProfile, uploadImage } from "@/lib/services";
 import { homeForRoles } from "@/lib/session";
 import type { AuthResponse, Envelope, Role, User } from "@/lib/api-types";
 
@@ -152,6 +152,23 @@ export async function registerUserAction(input: {
     return toState(e);
   }
   return { ok: true };
+}
+
+/**
+ * Optional profile photo from the registration wizard: uploads the file and sets
+ * it as the member's avatar. Runs after the account exists (cookie authed).
+ * Best-effort — a failure just means they add a photo later on the profile page.
+ */
+export async function uploadAndSetAvatarAction(formData: FormData): Promise<{ ok: boolean }> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false };
+  try {
+    const { url } = await uploadImage(file);
+    await updateProfile({ avatar_url: url });
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /**

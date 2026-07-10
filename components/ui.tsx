@@ -83,11 +83,26 @@ export function Avatar({
   name,
   color = "#1f6b3a",
   size = 32,
+  src,
 }: {
   name: string;
   color?: string;
   size?: number;
+  /** Profile photo URL; falls back to initials when absent. */
+  src?: string | null;
 }) {
+  if (src) {
+    return (
+      // Plain <img> on purpose – avoids next/image remote-host config.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={name}
+        className="rounded-full object-cover shrink-0"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
     <div
       className="rounded-full flex items-center justify-center font-semibold text-white shrink-0"
