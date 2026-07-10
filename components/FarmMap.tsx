@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useT } from "@/components/LocaleProvider";
+import { useLocale, useT } from "@/components/LocaleProvider";
 import {
   ringAreaHectares,
   ringCentroid,
@@ -93,6 +93,7 @@ export function FarmMap({
   onPoint?: (point: { lat: number; lng: number }) => void;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   // Initial ring derived once from the prop (don't read refs during render).
   const initialRing = useState(() => polygonOuterRing(initialBoundary))[0];
   const containerRef = useRef<HTMLDivElement>(null);
@@ -109,6 +110,9 @@ export function FarmMap({
   const [area, setArea] = useState<number>(
     initialRing.length >= 3 ? ringAreaHectares(initialRing) : 0,
   );
+  // Place search (Nominatim). Present on every non-read-only map.
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<{ name: string; lat: number; lon: number }[]>([]);
 
   // Keep stable refs to callbacks so the effect doesn't re-init the map.
   const onPolygonRef = useRef(onPolygon);
@@ -400,15 +404,95 @@ export function FarmMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, readOnly, initialBoundary, initialPoint, center]);
 
+  // Drop the point marker at a coordinate (used by search in point mode).
+  function placePointAt(lng: number, lat: number) {
+    const map = mapRef.current;
+    const ml = mlRef.current;
+    if (!map || !ml) return;
+    if (pointMarkerRef.current) pointMarkerRef.current.remove();
+    const el = document.createElement("div");
+    el.style.cssText =
+      "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
+    const m = new ml.Marker({ element: el, draggable: true })
+      .setLngLat([lng, lat])
+      .addTo(map as never) as unknown as MlMarker;
+    m.on("dragend", () => {
+      const p = m.getLngLat();
+      onPointRef.current?.({ lat: p.lat, lng: p.lng });
+    });
+    pointMarkerRef.current = m;
+    onPointRef.current?.({ lat, lng });
+  }
+
+  // Debounced place search (Nominatim): fetch matches as the user types.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${locale}&q=${encodeURIComponent(q)}`;
+        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+        if (!res.ok) return;
+        const list = (await res.json()) as { display_name: string; lat: string; lon: string }[];
+        setResults(
+          list.slice(0, 6).map((i) => ({ name: i.display_name, lat: parseFloat(i.lat), lon: parseFloat(i.lon) })),
+        );
+      } catch {
+        /* ignore aborts / network errors */
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, locale]);
+
+  function selectResult(r: { name: string; lat: number; lon: number }) {
+    mapRef.current?.flyTo({ center: [r.lon, r.lat], zoom: 14, duration: 800 });
+    if (mode === "point" && !readOnly) placePointAt(r.lon, r.lat);
+    setResults([]);
+    setQuery(r.name.split(",")[0]);
+  }
+
   const showDrawTools = mode === "polygon" && !readOnly;
 
   return (
     <div className="space-y-2">
-      <div
-        ref={containerRef}
-        className="w-full overflow-hidden rounded-xl border border-[var(--border)]"
-        style={{ height }}
-      />
+      <div className="relative">
+        <div
+          ref={containerRef}
+          className="w-full overflow-hidden rounded-xl border border-[var(--border)]"
+          style={{ height }}
+        />
+        {!readOnly && (
+          <div className="absolute top-3 left-3 right-3 z-10">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.map.search}
+              className="input shadow-md"
+            />
+            {results.length > 0 && (
+              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-white shadow-lg">
+                {results.map((r, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => selectResult(r)}
+                    className="block w-full border-b border-[#eef1ea] px-3 py-2 text-left text-sm last:border-0 hover:bg-[#eef4ea]"
+                  >
+                    {r.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       {showDrawTools && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-[var(--muted)]">
