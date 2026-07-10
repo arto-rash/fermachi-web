@@ -10,10 +10,11 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Avatar, ProgressBar } from "@/components/ui";
 import { MiniBot } from "@/components/MiniBot";
+import { resolveAiLink } from "@/lib/aiLinks";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDate, fmtTime, relative } from "@/lib/format";
 import type { AiConversation, AiMessage } from "@/lib/api-types";
@@ -517,7 +518,15 @@ function MessageBubble({
           <TypingIndicator label={thinkingLabel} />
         ) : (
           <div className="ai-markdown break-words">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{bubble.content}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{ a: AiLink }}
+              // Keep react-markdown's default sanitizing but let our own
+              // `fermachi:` in-app links (F1/F2) survive it.
+              urlTransform={(url) => (url.startsWith("fermachi:") ? url : defaultUrlTransform(url))}
+            >
+              {bubble.content}
+            </ReactMarkdown>
           </div>
         )}
         {!empty && (
@@ -532,6 +541,26 @@ function MessageBubble({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Renders a Markdown link from an AI reply. `fermachi:` tokens (F1/F2) become
+ * in-app navigation; everything else opens in a new tab.
+ */
+function AiLink({ href, children }: { href?: string; children?: React.ReactNode }) {
+  const inApp = resolveAiLink(href);
+  if (inApp) {
+    return (
+      <Link href={inApp} className="font-semibold text-[var(--primary)] underline">
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="text-[var(--primary)] underline">
+      {children}
+    </a>
   );
 }
 
