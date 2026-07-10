@@ -15,7 +15,7 @@ import remarkGfm from "remark-gfm";
 import { Avatar, ProgressBar } from "@/components/ui";
 import { MiniBot } from "@/components/MiniBot";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { relative, fmtTime } from "@/lib/format";
+import { fmtDate, fmtTime, relative } from "@/lib/format";
 import type { AiConversation, AiMessage } from "@/lib/api-types";
 import {
   createConversationAction,
@@ -355,9 +355,29 @@ export function AiChat({
             <EmptyState onPick={(text) => void send(text)} />
           ) : (
             <div className="max-w-3xl mx-auto space-y-4">
-              {bubbles.map((b) => (
-                <MessageBubble key={b.id} bubble={b} locale={locale} thinkingLabel={t.ai.thinking} youLabel={t.ai.you} assistantLabel={t.ai.assistant} />
-              ))}
+              {(() => {
+                // Interleave day separators before the first bubble of each day (#9).
+                const todayK = new Date().toDateString();
+                const yesterdayK = new Date(Date.now() - 86_400_000).toDateString();
+                const out: React.ReactNode[] = [];
+                let lastDay: string | null = null;
+                for (const b of bubbles) {
+                  if (b.created_at) {
+                    const k = new Date(b.created_at).toDateString();
+                    if (k !== lastDay) {
+                      const label = k === todayK ? t.messages.today : k === yesterdayK ? t.messages.yesterday : fmtDate(b.created_at, locale);
+                      out.push(
+                        <div key={`day-${k}`} className="flex justify-center">
+                          <span className="rounded-full bg-[#ecedea] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--muted)]">{label}</span>
+                        </div>,
+                      );
+                      lastDay = k;
+                    }
+                  }
+                  out.push(<MessageBubble key={b.id} bubble={b} locale={locale} thinkingLabel={t.ai.thinking} youLabel={t.ai.you} assistantLabel={t.ai.assistant} />);
+                }
+                return out;
+              })()}
             </div>
           )}
         </div>
@@ -386,6 +406,8 @@ export function AiChat({
           onRemoveImage={() => setAttachment(null)}
           attachLabel={t.ai.attachImage}
         />
+        {/* AI answers can be wrong — a quiet reminder under the composer (#8). */}
+        <div className="px-4 pb-2 text-center text-xs text-[var(--muted)]">{t.ai.disclaimer}</div>
       </section>
     </div>
   );
