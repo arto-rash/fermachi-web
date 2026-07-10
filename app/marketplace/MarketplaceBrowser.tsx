@@ -152,7 +152,7 @@ export function MarketplaceBrowser({
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2">
         {types.map((ty) => (
           <Chip
             key={ty.label}
@@ -173,7 +173,7 @@ export function MarketplaceBrowser({
         )}
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2">
         <Chip
           label={t.discover.allCategories}
           active={categoryId === null}
