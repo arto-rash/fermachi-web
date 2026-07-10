@@ -52,6 +52,7 @@ export interface User {
   rating_avg: number;
   rating_count: number | null;
   is_active: boolean | null;
+  email_verified?: boolean;
   created_at: string;
 }
 

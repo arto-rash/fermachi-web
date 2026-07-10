@@ -21,6 +21,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
   const { locale } = useLocale();
   const countries = useMemo(() => localizedCountries(locale), [locale]);
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [accepted, setAccepted] = useState(false);
   const [loginState, loginRun, loginPending] = useActionState<AuthState | null, FormData>(
     loginAction,
     null,
@@ -139,6 +140,8 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <form action={regRun} className="space-y-3">
           {/* Everyone joins as a member (buy + sell); a one-option select was noise. */}
           <input type="hidden" name="role" value="member" />
+          {/* Sign-up language so the confirmation email matches the UI locale. */}
+          <input type="hidden" name="locale" value={locale} />
           <label className="block">
             <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
               {t.login.fullName}
@@ -209,24 +212,53 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
               autoComplete="new-password"
             />
           </label>
-          <button type="submit" disabled={pending} className="btn btn-primary w-full mt-2 disabled:opacity-60">
+          {/* Explicit, required consent. Gates the submit; the API enforces it too. */}
+          <div className="flex items-start gap-2.5 pt-1">
+            <input
+              type="checkbox"
+              name="accept_terms"
+              required
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              aria-label={`${t.legal.acceptPrefix} ${t.legal.terms} ${t.legal.agreeAnd} ${t.legal.privacy}`}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--primary)]"
+            />
+            <span className="text-xs text-[var(--muted)] leading-relaxed">
+              {t.legal.acceptPrefix ? `${t.legal.acceptPrefix} ` : ""}
+              <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">
+                {t.legal.terms}
+              </a>{" "}
+              {t.legal.agreeAnd}{" "}
+              <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">
+                {t.legal.privacy}
+              </a>
+              {t.legal.acceptSuffix}
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={pending || !accepted}
+            className="btn btn-primary w-full mt-2 disabled:opacity-60"
+          >
             {pending ? t.login.creating : t.login.register}
           </button>
         </form>
       )}
 
-      {/* Consent: signing in / registering implies accepting the legal terms. */}
-      <p className="text-xs text-[var(--muted)] mt-6">
-        {t.legal.agreePrefix}{" "}
-        <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">
-          {t.legal.terms}
-        </a>{" "}
-        {t.legal.agreeAnd}{" "}
-        <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">
-          {t.legal.privacy}
-        </a>
-        {t.legal.agreeSuffix}
-      </p>
+      {/* Login keeps the passive consent line; register has an explicit checkbox above. */}
+      {mode === "login" && (
+        <p className="text-xs text-[var(--muted)] mt-6">
+          {t.legal.agreePrefix}{" "}
+          <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">
+            {t.legal.terms}
+          </a>{" "}
+          {t.legal.agreeAnd}{" "}
+          <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">
+            {t.legal.privacy}
+          </a>
+          {t.legal.agreeSuffix}
+        </p>
+      )}
 
       <p className="text-xs text-[var(--muted)] mt-3">
         {t.login.apiHint}:{" "}

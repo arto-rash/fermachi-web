@@ -77,12 +77,17 @@ export async function registerAction(
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const region = String(formData.get("region") ?? "").trim() || null;
   const country = String(formData.get("country") ?? "").trim() || null;
+  const locale = String(formData.get("locale") ?? "az").trim() || "az";
+  const acceptTerms = formData.get("accept_terms") === "on";
 
   if (!name || !email || !password) {
     return { ok: false, message: "Name, email, and password are required" };
   }
   if (password !== password_confirmation) {
     return { ok: false, message: "Passwords do not match" };
+  }
+  if (!acceptTerms) {
+    return { ok: false, message: "Please accept the terms to continue" };
   }
 
   try {
@@ -97,6 +102,8 @@ export async function registerAction(
         phone,
         region,
         country,
+        locale,
+        accept_terms: acceptTerms,
       },
     });
     await persistToken(res.token);
