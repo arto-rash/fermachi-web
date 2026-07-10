@@ -34,6 +34,8 @@ const LEGAL_ICON =
   "M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM9 13h6M9 17h5";
 const BANNERS_ICON =
   "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 16l-5-5-4 4-2-2-6 6";
+// Eye – admin oversight of user conversations.
+const EYE_ICON = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
 
 type NavItem = { key: string; href: string; icon: string; exact?: boolean; match?: string[] };
 
@@ -59,6 +61,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
     { key: "support", href: "/admin/support", icon: SUPPORT_ICON },
+    { key: "conversations", href: "/admin/conversations", icon: EYE_ICON },
     { key: "legal", href: "/admin/legal", icon: LEGAL_ICON },
     { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
@@ -74,6 +77,7 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
   { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
   { key: "support", href: "/admin/support", icon: SUPPORT_ICON },
+  { key: "conversations", href: "/admin/conversations", icon: EYE_ICON },
   { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
   { key: "payments", href: "/admin/payments", icon: "M2 9h20M2 14h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
   { key: "legal", href: "/admin/legal", icon: LEGAL_ICON },

@@ -384,6 +384,18 @@ export async function markConversationRead(id: number) {
   });
 }
 
+// ---- Admin oversight of user-to-user conversations (read-only, #31) ----
+export async function adminListConversations(query?: ListQuery) {
+  return apiFetch<Paginated<Conversation>>("/admin/conversations", { query });
+}
+export async function adminGetConversation(id: number) {
+  const r = await apiFetch<Envelope<Conversation>>(`/admin/conversations/${id}`);
+  return r.data;
+}
+export async function adminListConversationMessages(id: number) {
+  return apiFetch<Paginated<Message>>(`/admin/conversations/${id}/messages`);
+}
+
 // ---- FermachiAI assistant ----
 /** Saved chats, newest activity first (backend default). */
 export async function listAiConversations(query?: ListQuery) {
