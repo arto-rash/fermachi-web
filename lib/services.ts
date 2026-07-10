@@ -423,6 +423,11 @@ export async function deleteAiConversation(id: number) {
 export async function getAiUsage() {
   return apiFetch<AiUsage>("/ai/usage");
 }
+/** Stub-activate the FermachiAI subscription (payments not wired yet, #32). */
+export async function subscribeAi() {
+  const r = await apiFetch<Envelope<User>>("/ai/subscribe", { method: "POST" });
+  return r.data;
+}
 
 // ---- Admin ----
 type AdminQuery = Record<string, string | number>;

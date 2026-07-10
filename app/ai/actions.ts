@@ -6,9 +6,20 @@ import {
   createAiConversation,
   deleteAiConversation,
   getAiConversation,
+  subscribeAi,
   uploadImage,
 } from "@/lib/services";
 import type { AiMessage } from "@/lib/api-types";
+
+/** Stub-activate the FermachiAI subscription (#32). */
+export async function subscribeAiAction(): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await subscribeAi();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
 
 type CreateResult =
   | { ok: true; id: number }
