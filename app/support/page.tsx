@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/AppShell";
 import { SupportComposer } from "@/components/SupportComposer";
 import { SupportConversation } from "@/components/SupportConversation";
+import { SupportRatePrompt } from "@/components/SupportRatePrompt";
 import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { getSupportThread } from "@/lib/services";
@@ -22,13 +23,17 @@ export default async function SupportPage() {
           emptyText={t.support.emptyHint}
           locale={locale}
         />
-        <SupportComposer
-          action={sendSupportMessageAction}
-          uploadAction={uploadSupportImageAction}
-          placeholder={t.support.inputPlaceholder}
-          sendLabel={t.support.send}
-          attachLabel={t.messages.attachImage}
-        />
+        {thread.status === "resolved" ? (
+          thread.rating ? null : <SupportRatePrompt />
+        ) : (
+          <SupportComposer
+            action={sendSupportMessageAction}
+            uploadAction={uploadSupportImageAction}
+            placeholder={t.support.inputPlaceholder}
+            sendLabel={t.support.send}
+            attachLabel={t.messages.attachImage}
+          />
+        )}
       </Card>
     </div>
   );

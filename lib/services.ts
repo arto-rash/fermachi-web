@@ -470,6 +470,13 @@ export async function adminUpdateLegal(
 }
 
 // Support — member side
+export async function rateSupport(rating: number, feedback?: string | null) {
+  const r = await apiFetch<Envelope<SupportThread>>("/support/rate", {
+    method: "POST",
+    body: { rating, feedback: feedback ?? null },
+  });
+  return r.data;
+}
 export async function getSupportThread() {
   const r = await apiFetch<Envelope<SupportThread>>("/support");
   return r.data;

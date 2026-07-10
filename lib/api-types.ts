@@ -299,6 +299,9 @@ export interface SupportThread {
   id: number;
   user?: User;
   status: "open" | "resolved";
+  resolved_at?: string | null;
+  rating?: number | null;
+  feedback?: string | null;
   last_message_at: string | null;
   unread_count: number;
   latest_message?: SupportMessage | null;

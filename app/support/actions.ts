@@ -1,12 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { sendSupportMessage, uploadImage } from "@/lib/services";
+import { rateSupport, sendSupportMessage, uploadImage } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 
 export async function sendSupportMessageAction(body: string, attachmentUrl?: string | null) {
   await requireUser();
   await sendSupportMessage(body, attachmentUrl ?? null);
+  revalidatePath("/support");
+}
+
+/** Member rates their resolved support session (#29). */
+export async function rateSupportAction(rating: number, feedback?: string | null) {
+  await requireUser();
+  await rateSupport(rating, feedback ?? null);
   revalidatePath("/support");
 }
 
