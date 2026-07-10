@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { EyeToggle } from "@/components/EyeToggle";
+import { PhoneField } from "@/components/PhoneField";
 import { SectorIcon } from "@/components/SectorIcon";
 import { azUpper } from "@/lib/format";
 import { tSector } from "@/lib/i18n";
@@ -46,7 +47,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   // Step 1
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("+994 ");
+  const [phone, setPhone] = useState("");
   const [region, setRegion] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -115,7 +116,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
   // Auto-locate the first time the user reaches the location step.
   useEffect(() => {
-    if (step !== 3 || located.current) return;
+    if (step !== 4 || located.current) return;
     located.current = true;
     const id = setTimeout(() => locate(true), 0);
     return () => clearTimeout(id);
@@ -142,8 +143,8 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     setError(null);
     if (step === 1) {
       if (validateStep1()) setStep(2);
-    } else if (step === 2) {
-      setStep(3);
+    } else if (step < 4) {
+      setStep((s) => s + 1);
     } else {
       finish(true);
     }
@@ -197,8 +198,10 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     });
   }
 
-  const title = step === 1 ? t.login.createTitle : step === 2 ? t.wizard.sectorsTitle : t.wizard.locationTitle;
-  const subtitle = step === 1 ? t.login.createBlurb : step === 2 ? t.wizard.sectorsHint : t.wizard.locationHint;
+  const title =
+    step === 1 ? t.login.createTitle : step === 2 ? t.wizard.photoTitle : step === 3 ? t.wizard.sectorsTitle : t.wizard.locationTitle;
+  const subtitle =
+    step === 1 ? t.login.createBlurb : step === 2 ? t.wizard.photoHint : step === 3 ? t.wizard.sectorsHint : t.wizard.locationHint;
   const mapCenter = point ?? FALLBACK_CENTER;
 
   return (
@@ -206,7 +209,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
       {/* Progress + skip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-1.5">
-          {[1, 2, 3].map((n) => (
+          {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
               className={`h-2 rounded-full transition-all ${n === step ? "w-6 bg-[var(--primary)]" : n < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
@@ -231,37 +234,9 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
       {step === 1 && (
         <div className="space-y-3">
-          {/* Optional profile photo. */}
-          <div className="flex flex-col items-center gap-1.5 pb-1">
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="relative rounded-full"
-              aria-label={t.profile.avatarUpload}
-            >
-              <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--primary)] bg-[#eef1ea] flex items-center justify-center">
-                {avatarPreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-2xl font-semibold text-[var(--muted)]">
-                    {name.trim() ? azUpper(name.trim()[0]) : "?"}
-                  </span>
-                )}
-              </div>
-              <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[var(--primary)] text-white">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                  <circle cx="12" cy="13" r="4" />
-                </svg>
-              </span>
-            </button>
-            <span className="text-xs text-[var(--muted)]">{t.profile.avatarUpload}</span>
-            <input ref={fileRef} type="file" accept="image/*" onChange={onAvatarFile} className="hidden" />
-          </div>
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
           <FieldRow label={t.login.email} type="email" value={email} onChange={setEmail} error={fieldErrors.email} autoComplete="email" />
-          <FieldRow label={t.login.phone} type="tel" value={phone} onChange={setPhone} />
+          <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} />
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} autoComplete="new-password" />
           <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
 
@@ -286,6 +261,36 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
       )}
 
       {step === 2 && (
+        <div className="flex flex-col items-center gap-2 py-4">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative rounded-full"
+            aria-label={t.profile.avatarUpload}
+          >
+            <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-[var(--primary)] bg-[#eef1ea] flex items-center justify-center">
+              {avatarPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-3xl font-semibold text-[var(--muted)]">
+                  {name.trim() ? azUpper(name.trim()[0]) : "?"}
+                </span>
+              )}
+            </div>
+            <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--primary)] text-white">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
+          </button>
+          <span className="text-sm text-[var(--muted)]">{t.profile.avatarUpload}</span>
+          <input ref={fileRef} type="file" accept="image/*" onChange={onAvatarFile} className="hidden" />
+        </div>
+      )}
+
+      {step === 3 && (
         <div className="grid grid-cols-2 gap-3">
           {sectors.map((s) => {
             const on = picked.includes(s.id);
@@ -310,7 +315,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <div className="space-y-2">
           <div className="flex items-center justify-end">
             <button type="button" onClick={() => locate(false)} disabled={locating} className="btn btn-outline btn-sm disabled:opacity-50">
@@ -322,14 +327,29 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={goNext}
-        disabled={pending || (step === 1 && !accepted)}
-        className="btn btn-primary w-full mt-6 disabled:opacity-60"
-      >
-        {pending ? t.login.creating : step < 3 ? t.wizard.next : t.wizard.finish}
-      </button>
+      <div className="mt-6 flex gap-2">
+        {step > 1 && (
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setStep((s) => s - 1);
+            }}
+            disabled={pending}
+            className="btn btn-outline disabled:opacity-60"
+          >
+            {t.wizard.back}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={goNext}
+          disabled={pending || (step === 1 && !accepted)}
+          className="btn btn-primary flex-1 disabled:opacity-60"
+        >
+          {pending ? t.login.creating : step < 4 ? t.wizard.next : t.wizard.finish}
+        </button>
+      </div>
 
       {step === 1 && (
         <p className="text-xs text-[var(--muted)] mt-4 text-center">

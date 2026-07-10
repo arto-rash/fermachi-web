@@ -71,3 +71,10 @@ export function localizedCountries(locale: Locale = "az"): { code: string; name:
   if (i > 0) list.unshift(list.splice(i, 1)[0]);
   return list;
 }
+
+/** Regional-indicator flag emoji for an ISO alpha-2 code (e.g. "az" → 🇦🇿). */
+export function flagEmoji(code: string | null | undefined): string {
+  const up = (code ?? "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(up)) return "";
+  return String.fromCodePoint(...[...up].map((c) => 127397 + c.charCodeAt(0)));
+}

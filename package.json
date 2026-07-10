@@ -14,6 +14,7 @@
     "@tiptap/react": "^3.27.1",
     "@tiptap/starter-kit": "^3.27.1",
     "laravel-echo": "^2.3.7",
+    "libphonenumber-js": "^1.13.8",
     "maplibre-gl": "^5.24.0",
     "next": "16.2.6",
     "pusher-js": "^8.5.0",
