@@ -53,6 +53,8 @@ export interface User {
   rating_count: number | null;
   is_active: boolean | null;
   email_verified?: boolean;
+  /** Distinct farming sectors across the user's farms (admin user list only). */
+  sectors?: Array<{ slug: string; name: string; icon: string | null }>;
   created_at: string;
 }
 
@@ -443,6 +445,8 @@ export interface AdminStats {
     completed_total?: number;
     pending_total?: number;
   };
+  /** Farming-sector distribution by number of farms, most-used first. */
+  sectors?: Array<{ slug: string; name: string; icon: string | null; farms: number }>;
   // Backend shape may evolve – accept anything else.
   [key: string]: unknown;
 }

@@ -2,6 +2,8 @@ import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
 import { Card, CardHeader, Field, Badge } from "@/components/ui";
 import { FarmMap } from "@/components/FarmMap";
+import { SectorIcon } from "@/components/SectorIcon";
+import { tSector } from "@/lib/i18n";
 import { listFarms, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
@@ -72,6 +74,24 @@ export default async function MyFarms({ searchParams }: { searchParams: Promise<
                 <Field label={t.farmer.farms.primaryCrop} value={f.primary_crop ?? "–"} />
                 <Field label={t.farmer.farms.createdAt} value={fmtDate(f.created_at, locale)} />
               </div>
+              {f.sectors && f.sectors.length > 0 && (
+                <div className="px-5 pb-5 -mt-1">
+                  <div className="text-xs uppercase tracking-wide text-[var(--muted)] mb-2">
+                    {t.farmer.farms.sectorsLabel}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {f.sectors.map((s) => (
+                      <span
+                        key={s.id}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f3ea] px-2.5 py-1 text-xs font-semibold text-[var(--primary)]"
+                      >
+                        <SectorIcon name={s.icon} size={14} />
+                        {tSector(t, s.slug, s.name)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </Card>
           ))}
         </div>

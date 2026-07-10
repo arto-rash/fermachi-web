@@ -6,6 +6,8 @@ import { adminListUsers, adminStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate } from "@/lib/format";
+import { tSector } from "@/lib/i18n";
+import { SectorIcon } from "@/components/SectorIcon";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { UserRowActions } from "./UserRowActions";
 
@@ -52,6 +54,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               <tr>
                 <th className="px-4 py-3 font-medium">{t.admin.users.tUser}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.users.tRoles}</th>
+                <th className="px-4 py-3 font-medium">{t.admin.users.tSectors}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.users.tRegion}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.users.tJoined}</th>
                 <th className="px-4 py-3 font-medium">{t.admin.users.tStatus}</th>
@@ -72,6 +75,24 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {(u.roles ?? []).map((r) => t.userRole[r]).join(", ") || "–"}
+                  </td>
+                  <td className="px-4 py-3">
+                    {u.sectors && u.sectors.length > 0 ? (
+                      <div className="flex flex-wrap gap-1 max-w-[220px]">
+                        {u.sectors.map((s) => (
+                          <span
+                            key={s.slug}
+                            title={tSector(t, s.slug, s.name)}
+                            className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]"
+                          >
+                            <SectorIcon name={s.icon} size={12} />
+                            {tSector(t, s.slug, s.name)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-[var(--muted)]">–</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {u.region ?? "–"}

@@ -11,7 +11,7 @@ import {
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtCompactMoney, fmtMoney, fmtDateTime, fmtLongDate } from "@/lib/format";
-import { tService, tStatus, tListingType } from "@/lib/i18n";
+import { tService, tStatus, tListingType, tSector } from "@/lib/i18n";
 import type { AdminStats } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +79,11 @@ export default async function AdminOverview() {
     value: v,
     color: kindColors[k] ?? "#9aa394",
   }));
+  // Which type of farming is most/least used, by number of farms (#).
+  const sectorPalette = ["#1f6b3a", "#199e7e", "#f0a92e", "#2f9ed6", "#c0392b", "#8e44ad", "#16a085", "#d35400", "#2c3e50", "#7f8c8d", "#27ae60", "#e67e22", "#2980b9"];
+  const sectorSegments: DonutSegment[] = (stats?.sectors ?? [])
+    .filter((s) => s.farms > 0)
+    .map((s, i) => ({ label: tSector(t, s.slug, s.name), value: s.farms, color: sectorPalette[i % sectorPalette.length] }));
 
   return (
     <div>
@@ -123,6 +128,7 @@ export default async function AdminOverview() {
         <DonutChart title={ch.bookingsByStatus} segments={statusSegments} emptyLabel={ch.empty} />
         <DonutChart title={ch.listingsByType} segments={typeSegments} emptyLabel={ch.empty} />
         <DonutChart title={ch.bookingsByKind} segments={kindSegments} emptyLabel={ch.empty} />
+        <DonutChart title={ch.sectors} segments={sectorSegments} emptyLabel={ch.empty} />
       </div>
 
       <Card>
