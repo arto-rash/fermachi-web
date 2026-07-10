@@ -118,6 +118,26 @@ export async function registerAction(
 }
 
 /**
+ * Pre-check that an email + phone are still free so the wizard blocks on step 1
+ * instead of only failing at the final submit (#4). Returns the same
+ * `fieldErrors` shape as register; messages come back localized (X-Locale).
+ */
+export async function checkAvailabilityAction(input: {
+  email: string;
+  phone?: string | null;
+}): Promise<AuthState> {
+  try {
+    await apiFetchPublic("/auth/check", {
+      method: "POST",
+      body: { email: input.email, phone: input.phone || null },
+    });
+  } catch (e) {
+    return toState(e);
+  }
+  return { ok: true };
+}
+
+/**
  * Programmatic sign-up for the registration wizard: takes the step-1 fields as a
  * plain object (not a form), creates the account and sets the token cookie, but
  * does NOT redirect — the wizard advances to the sector + location steps itself.

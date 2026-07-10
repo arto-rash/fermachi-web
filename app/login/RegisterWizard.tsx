@@ -9,7 +9,7 @@ import { PhoneField } from "@/components/PhoneField";
 import { SectorIcon } from "@/components/SectorIcon";
 import { azUpper } from "@/lib/format";
 import { tSector } from "@/lib/i18n";
-import { createOnboardingFarmAction, registerUserAction, uploadAndSetAvatarAction } from "./actions";
+import { checkAvailabilityAction, createOnboardingFarmAction, registerUserAction, uploadAndSetAvatarAction } from "./actions";
 import type { Sector } from "@/lib/api-types";
 
 // MapLibre is client-only; load with ssr disabled (same as FarmDialog).
@@ -147,7 +147,21 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   function goNext() {
     setError(null);
     if (step === 1) {
-      if (validateStep1()) setStep(2);
+      if (!validateStep1()) return;
+      // Block a taken email/phone on step 1, not just at the final submit (#4).
+      startTransition(async () => {
+        const res = await checkAvailabilityAction({ email: email.trim(), phone: phone.trim() || null });
+        if (!res.ok) {
+          setError(res.message);
+          if (res.fieldErrors) {
+            const fe: Record<string, string> = {};
+            for (const [k, v] of Object.entries(res.fieldErrors)) fe[k] = v.join(", ");
+            setFieldErrors((prev) => ({ ...prev, ...fe }));
+          }
+          return;
+        }
+        setStep(2);
+      });
     } else if (step < 4) {
       setStep((s) => s + 1);
     } else {
@@ -241,7 +255,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         <div className="space-y-3">
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
           <FieldRow label={t.login.email} type="email" value={email} onChange={setEmail} error={fieldErrors.email} autoComplete="email" />
-          <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} />
+          <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} autoComplete="new-password" />
           <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
 
