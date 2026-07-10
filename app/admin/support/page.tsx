@@ -33,7 +33,7 @@ export default async function AdminSupportList({ searchParams }: { searchParams:
             {threads.map((th) => (
               <li key={th.id}>
                 <Link href={`/admin/support/${th.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#f6f8f3]">
-                  <Avatar name={th.user?.name ?? "?"} color="#1f6b3a" />
+                  <Avatar name={th.user?.name ?? "?"} src={th.user?.avatar_url} color="#1f6b3a" />
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{th.user?.name ?? ""}</div>
                     <div className="truncate text-xs text-[var(--muted)]">{th.latest_message?.body ?? ""}</div>

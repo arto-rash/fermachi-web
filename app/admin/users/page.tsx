@@ -63,7 +63,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <tr key={u.id} className="hover:bg-[#f6f8f3]">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Avatar name={u.name} color="#1f6b3a" />
+                      <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" />
                       <div>
                         <div className="font-medium">{u.name}</div>
                         <div className="text-xs text-[var(--muted)]">{u.email}</div>
