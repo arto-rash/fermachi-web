@@ -4,6 +4,7 @@ import {
   AsYouType,
   type CountryCode,
   getCountryCallingCode,
+  Metadata,
   parsePhoneNumberFromString,
 } from "libphonenumber-js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +16,21 @@ function callingCode(country: CountryCode): string {
     return getCountryCallingCode(country);
   } catch {
     return "";
+  }
+}
+
+// The longest national number the country allows, from libphonenumber metadata
+// (AZ 9, TR 13, DE 15…). Used to cap input so the user can't over-type past a
+// valid number. 15 is the E.164 national-significant-number ceiling (fallback).
+const phoneMeta = new Metadata();
+function maxNationalDigits(country: CountryCode): number {
+  try {
+    phoneMeta.selectNumberingPlan(country);
+    // `possibleLengths()` isn't in the public typings but is stable at runtime.
+    const lengths = (phoneMeta.numberingPlan as unknown as { possibleLengths(): number[] })?.possibleLengths?.() ?? [];
+    return lengths.length ? Math.max(...lengths) : 15;
+  } catch {
+    return 15;
   }
 }
 
@@ -88,6 +104,10 @@ export function PhoneField({
   }
 
   function onType(raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    // Cap at the selected country's maximum length so the user can't keep typing
+    // past a valid number (AZ stops at 9, TR at 13, etc.).
+    if (digits.length > maxNationalDigits(country)) return;
     const formatted = formatNational(raw, country);
     setNational(formatted);
     emit(formatted, country);
