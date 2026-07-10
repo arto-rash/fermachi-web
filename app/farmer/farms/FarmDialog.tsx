@@ -84,8 +84,11 @@ export function FarmDialog({
   const address = useRef<string | null>(farm?.address ?? null);
 
   function runGeocode(pt: Pt) {
+    // The point moved: drop the now-stale region/address so a wrong one is never
+    // submitted while the fresh lookup is in flight (#21).
+    region.current = null;
+    address.current = null;
     void reverseGeocode(pt, locale).then((r) => {
-      // Don't clobber a manually-seeded edit value with an empty result.
       if (r.region) region.current = r.region;
       if (r.address) address.current = r.address;
     });

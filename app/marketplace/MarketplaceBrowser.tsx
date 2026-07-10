@@ -9,7 +9,7 @@ import { tService } from "@/lib/i18n";
 import type { Category, Listing, ListingType } from "@/lib/api-types";
 import { loadMoreListings } from "./actions";
 
-const NEAR_ME_KM = 150;
+const NEAR_ME_KM = 50;
 
 /** Great-circle distance in km – used for the opt-in "near me" filter. */
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -72,7 +72,7 @@ export function MarketplaceBrowser({
   const [type, setType] = useState<ListingType | null>(initialType);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const [nearMe, setNearMe] = useState(false);
+  const [nearMe, setNearMe] = useState(true);
 
   // The full set loaded so far. Filters run client-side over this; "Load more"
   // appends the next server page so distance/category filters cover it too.
@@ -120,7 +120,9 @@ export function MarketplaceBrowser({
         (!q || l.title.toLowerCase().includes(q)),
     );
     if (nearMe && hasHome) {
-      // Same semantics as the API's radius filter: located listings only.
+      // Mirror the API's radius filter: located listings within the radius, sorted
+      // by distance — but keep listings without coordinates (goods) rather than
+      // hiding them, so "nearby" never empties the goods catalogue.
       list = list
         .map((l) => ({
           l,
@@ -129,9 +131,9 @@ export function MarketplaceBrowser({
               ? haversineKm(homeLat!, homeLng!, l.location.lat, l.location.lng)
               : null,
         }))
-        .filter((x): x is { l: Listing; d: number } => x.d != null && x.d <= NEAR_ME_KM)
-        .sort((a, b) => a.d - b.d)
-        .map((x) => ({ ...x.l, distance_km: x.d }));
+        .filter((x) => x.d == null || x.d <= NEAR_ME_KM)
+        .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity))
+        .map((x) => (x.d == null ? x.l : { ...x.l, distance_km: x.d }));
     }
     return list;
   }, [items, type, categoryId, query, nearMe, hasHome, homeLat, homeLng]);

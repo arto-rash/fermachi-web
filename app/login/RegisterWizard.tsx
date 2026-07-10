@@ -81,10 +81,15 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   function runGeocode(pt: Pt) {
+    // The point moved: drop the now-stale region so a wrong one is never used for
+    // the auto-created farm while the fresh lookup is in flight (#21). Region is
+    // derived-only here (no input), so it always tracks the latest point.
+    geoRegion.current = null;
+    setRegion("");
     void reverseGeocode(pt, locale).then((r) => {
       if (r) {
         geoRegion.current = r;
-        if (!region) setRegion(r);
+        setRegion(r);
       }
     });
   }
