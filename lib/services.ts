@@ -24,6 +24,7 @@ import type {
   Paginated,
   Payment,
   PriceUnit,
+  Sector,
   SupportMessage,
   SupportThread,
   User,
@@ -41,6 +42,13 @@ export async function listCategories(type?: ListingType) {
 }
 export async function getCategory(id: number) {
   const r = await apiFetchPublic<Envelope<Category>>(`/categories/${id}`);
+  return r.data;
+}
+/** Production sectors shown as picker cards in the registration wizard. */
+export async function listSectors() {
+  const r = await apiFetchPublic<{ data: Sector[] }>("/sectors", {
+    next: { revalidate: 3600 },
+  });
   return r.data;
 }
 
@@ -83,6 +91,8 @@ export async function createFarm(
     size_hectares?: number | null;
     name: string;
     boundary?: GeoJSONPolygon | null;
+    /** Production sectors picked in the registration wizard. */
+    sector_ids?: number[];
   },
 ) {
   return apiFetch<Envelope<Farm>>("/farms", { method: "POST", body });

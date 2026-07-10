@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useLocale, useT } from "@/components/LocaleProvider";
+import { SectorIcon } from "@/components/SectorIcon";
+import { tSector } from "@/lib/i18n";
+import { createOnboardingFarmAction, registerUserAction } from "./actions";
+import type { Sector } from "@/lib/api-types";
+
+// MapLibre is client-only; load with ssr disabled (same as FarmDialog).
+const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[300px] rounded-xl border border-[var(--border)] bg-[#eef1ea] animate-pulse" />
+  ),
+});
+
+const FALLBACK_CENTER = { lat: 40.4093, lng: 49.8671 }; // Baku, AZ
+type Pt = { lat: number; lng: number };
+
+async function reverseGeocode(pt: Pt, lang: string): Promise<string | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pt.lat}&lon=${pt.lng}&accept-language=${lang}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { address?: Record<string, string> };
+    const a = j.address ?? {};
+    return a.state || a.region || a.county || a.city || a.town || a.village || null;
+  } catch {
+    return null;
+  }
+}
+
+export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSignIn?: () => void }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  const [step, setStep] = useState(1);
+
+  // Step 1
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("+994 ");
+  const [region, setRegion] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [accepted, setAccepted] = useState(false);
+
+  // Step 2
+  const [picked, setPicked] = useState<number[]>([]);
+  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  // Step 3
+  const [point, setPoint] = useState<Pt | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoDenied, setGeoDenied] = useState(false);
+  const [mapKey, setMapKey] = useState(0);
+  const geoRegion = useRef<string | null>(null);
+  const located = useRef(false);
+
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  function runGeocode(pt: Pt) {
+    void reverseGeocode(pt, locale).then((r) => {
+      if (r) {
+        geoRegion.current = r;
+        if (!region) setRegion(r);
+      }
+    });
+  }
+
+  function locate(fallbackOnFail: boolean) {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoDenied(true);
+      if (fallbackOnFail) setPoint(FALLBACK_CENTER);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setPoint(p);
+        setMapKey((k) => k + 1);
+        setLocating(false);
+        setGeoDenied(false);
+        runGeocode(p);
+      },
+      () => {
+        setGeoDenied(true);
+        setLocating(false);
+        if (fallbackOnFail) setPoint(FALLBACK_CENTER);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+    );
+  }
+
+  // Auto-locate the first time the user reaches the location step.
+  useEffect(() => {
+    if (step !== 3 || located.current) return;
+    located.current = true;
+    const id = setTimeout(() => locate(true), 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  function onPointPicked(p: Pt) {
+    setPoint(p);
+    runGeocode(p);
+  }
+
+  function validateStep1(): boolean {
+    const next: Record<string, string> = {};
+    if (!name.trim()) next.name = t.login.needsNameEmailPass;
+    if (!email.trim()) next.email = t.login.needsNameEmailPass;
+    if (password.length < 8) next.password = t.login.needsNameEmailPass;
+    if (password !== confirm) next.confirm = t.login.passMismatch;
+    if (!accepted) next.accept = t.legal.mustAccept;
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
+  }
+
+  function goNext() {
+    setError(null);
+    if (step === 1) {
+      if (validateStep1()) setStep(2);
+    } else if (step === 2) {
+      setStep(3);
+    } else {
+      finish(true);
+    }
+  }
+
+  function farmName(): string {
+    const n = name.trim();
+    return locale === "en" ? `${n}'s farm` : locale === "ru" ? `Ферма ${n}` : `${n} təsərrüfatı`;
+  }
+
+  function finish(withFarm: boolean) {
+    setError(null);
+    startTransition(async () => {
+      const res = await registerUserAction({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        password_confirmation: confirm,
+        phone: phone.trim() || null,
+        region: region.trim() || null,
+        country: "AZ",
+        locale,
+        accept_terms: accepted,
+      });
+      if (!res.ok) {
+        setStep(1);
+        setError(res.message);
+        if (res.fieldErrors) {
+          const fe: Record<string, string> = {};
+          for (const [k, v] of Object.entries(res.fieldErrors)) fe[k] = v.join(", ");
+          setFieldErrors(fe);
+        }
+        return;
+      }
+      if (withFarm && point) {
+        await createOnboardingFarmAction({
+          name: farmName(),
+          latitude: point.lat,
+          longitude: point.lng,
+          region: geoRegion.current ?? region.trim() ?? null,
+          sector_ids: picked,
+        }).catch(() => undefined);
+      }
+      router.push("/farmer");
+    });
+  }
+
+  const title = step === 1 ? t.login.createTitle : step === 2 ? t.wizard.sectorsTitle : t.wizard.locationTitle;
+  const subtitle = step === 1 ? t.login.createBlurb : step === 2 ? t.wizard.sectorsHint : t.wizard.locationHint;
+  const mapCenter = point ?? FALLBACK_CENTER;
+
+  return (
+    <div className="card p-6 sm:p-8">
+      {/* Progress + skip */}
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-1.5">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className={`h-2 rounded-full transition-all ${n === step ? "w-6 bg-[var(--primary)]" : n < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
+            />
+          ))}
+        </div>
+        {step > 1 && (
+          <button type="button" onClick={() => finish(false)} disabled={pending} className="text-sm font-semibold text-[var(--primary)] hover:opacity-80 disabled:opacity-50">
+            {t.wizard.skip}
+          </button>
+        )}
+      </div>
+
+      <div className="mb-5">
+        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+        <p className="text-sm text-[var(--muted)] mt-1">{subtitle}</p>
+      </div>
+
+      {error && (
+        <div className="mb-4 p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">{error}</div>
+      )}
+
+      {step === 1 && (
+        <div className="space-y-3">
+          <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
+          <FieldRow label={t.login.email} type="email" value={email} onChange={setEmail} error={fieldErrors.email} autoComplete="email" />
+          <FieldRow label={t.login.phone} type="tel" value={phone} onChange={setPhone} />
+          <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} autoComplete="new-password" />
+          <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
+
+          <div className="flex items-start gap-2.5 pt-1">
+            <input
+              type="checkbox"
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--primary)]"
+              aria-label={`${t.legal.acceptPrefix} ${t.legal.terms} ${t.legal.agreeAnd} ${t.legal.privacy}`}
+            />
+            <span className="text-xs text-[var(--muted)] leading-relaxed">
+              {t.legal.acceptPrefix ? `${t.legal.acceptPrefix} ` : ""}
+              <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.terms}</a>{" "}
+              {t.legal.agreeAnd}{" "}
+              <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.privacy}</a>
+              {t.legal.acceptSuffix}
+            </span>
+          </div>
+          {fieldErrors.accept && <p className="text-xs text-[var(--danger)]">{fieldErrors.accept}</p>}
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="grid grid-cols-2 gap-3">
+          {sectors.map((s) => {
+            const on = picked.includes(s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => toggle(s.id)}
+                aria-pressed={on}
+                className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
+              >
+                {on && (
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
+                )}
+                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+                  <SectorIcon name={s.icon} size={26} />
+                </span>
+                <span className="text-sm font-semibold text-[var(--foreground)] leading-tight">{tSector(t, s.slug, s.name)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-end">
+            <button type="button" onClick={() => locate(false)} disabled={locating} className="btn btn-outline btn-sm disabled:opacity-50">
+              {locating ? t.map.locating : t.map.useCurrentLocation}
+            </button>
+          </div>
+          <FarmMap key={`pt-${mapKey}`} mode="point" height={300} center={mapCenter} initialPoint={point} onPoint={onPointPicked} />
+          {geoDenied && <p className="text-xs text-[var(--muted)]">{t.map.locationDenied}</p>}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={goNext}
+        disabled={pending || (step === 1 && !accepted)}
+        className="btn btn-primary w-full mt-6 disabled:opacity-60"
+      >
+        {pending ? t.login.creating : step < 3 ? t.wizard.next : t.wizard.finish}
+      </button>
+
+      {step === 1 && (
+        <p className="text-xs text-[var(--muted)] mt-4 text-center">
+          <button type="button" onClick={onSignIn} className="font-semibold text-[var(--primary)] hover:underline">
+            {t.login.signIn}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function FieldRow({
+  label,
+  value,
+  onChange,
+  error,
+  type = "text",
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  type?: string;
+  autoComplete?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{label}</span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        className="input mt-1.5"
+      />
+      {error && <span className="mt-1 block text-xs text-[var(--danger)]">{error}</span>}
+    </label>
+  );
+}

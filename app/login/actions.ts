@@ -2,7 +2,9 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { apiFetch, apiFetchPublic, ApiError, TOKEN_COOKIE } from "@/lib/api";
+import { createFarm } from "@/lib/services";
 import { homeForRoles } from "@/lib/session";
 import type { AuthResponse, Envelope, Role, User } from "@/lib/api-types";
 
@@ -110,8 +112,73 @@ export async function registerAction(
   } catch (e) {
     return toState(e);
   }
-  await postAuthRedirect();
+  // No redirect here: the client wizard keeps the newly-authenticated member on
+  // the sector + location steps (the token cookie is already set).
   return { ok: true };
+}
+
+/**
+ * Programmatic sign-up for the registration wizard: takes the step-1 fields as a
+ * plain object (not a form), creates the account and sets the token cookie, but
+ * does NOT redirect — the wizard advances to the sector + location steps itself.
+ */
+export async function registerUserAction(input: {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+  phone?: string | null;
+  region?: string | null;
+  country?: string | null;
+  locale: string;
+  accept_terms: boolean;
+}): Promise<AuthState> {
+  if (!input.name || !input.email || !input.password) {
+    return { ok: false, message: "Name, email, and password are required" };
+  }
+  if (input.password !== input.password_confirmation) {
+    return { ok: false, message: "Passwords do not match" };
+  }
+  if (!input.accept_terms) {
+    return { ok: false, message: "Please accept the terms to continue" };
+  }
+  try {
+    const res = await apiFetchPublic<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: { ...input, role: "member" as Role },
+    });
+    await persistToken(res.token);
+  } catch (e) {
+    return toState(e);
+  }
+  return { ok: true };
+}
+
+/**
+ * Auto-creates the member's first təsərrüfat from the registration wizard
+ * (sectors + map location). Best-effort — the member is already registered, so a
+ * failure just means they add a farm later.
+ */
+export async function createOnboardingFarmAction(input: {
+  name: string;
+  latitude: number;
+  longitude: number;
+  region?: string | null;
+  sector_ids: number[];
+}): Promise<{ ok: boolean }> {
+  try {
+    await createFarm({
+      name: input.name,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      region: input.region ?? null,
+      sector_ids: input.sector_ids,
+    });
+    revalidatePath("/farmer");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
 }
 
 export async function logoutAction(): Promise<void> {

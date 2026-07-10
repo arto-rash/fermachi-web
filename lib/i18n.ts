@@ -48,6 +48,31 @@ const az = {
     gateBody: "Sifariş vermək və ya elan yerləşdirmək üçün əvvəlcə e-poçt ünvanınızı təsdiqləyin.",
     sentTo: "Təsdiq linki bu ünvana göndərildi:",
   },
+  wizard: {
+    sectorsTitle: "Nə yetişdirirsiniz?",
+    sectorsHint: "Uyğun olanların hamısını seçin",
+    locationTitle: "Təsərrüfatınız haradadır?",
+    locationHint: "Sizi tapdıq. Lazım olsa, nişanı sürüşdürün.",
+    next: "Növbəti",
+    back: "Geri",
+    skip: "Keç",
+    finish: "Hesabı yarat",
+  },
+  sectors: {
+    "crop-production": "Tarla bitkiləri",
+    horticulture: "Tərəvəzçilik",
+    orchard: "Bağçılıq",
+    viticulture: "Üzümçülük",
+    greenhouse: "İstixana",
+    floriculture: "Gülçülük",
+    livestock: "Heyvandarlıq",
+    dairy: "Südçülük",
+    poultry: "Quşçuluq",
+    swine: "Donuzçuluq",
+    aquaculture: "Balıqçılıq",
+    apiculture: "Arıçılıq",
+    forestry: "Meşəçilik",
+  },
   notFound: {
     title: "Səhifə tapılmadı",
     message: "Axtardığınız səhifə mövcud deyil və ya köçürülüb.",
@@ -1093,6 +1118,31 @@ const en: typeof az = {
     gateBody: "Confirm your email address before you can order or post a listing.",
     sentTo: "We sent the confirmation link to:",
   },
+  wizard: {
+    sectorsTitle: "What do you grow?",
+    sectorsHint: "Pick any that apply",
+    locationTitle: "Where is your farm?",
+    locationHint: "We found you. Drag the pin if needed.",
+    next: "Continue",
+    back: "Back",
+    skip: "Skip",
+    finish: "Create account",
+  },
+  sectors: {
+    "crop-production": "Field crops",
+    horticulture: "Vegetables",
+    orchard: "Fruit & orchard",
+    viticulture: "Vineyards",
+    greenhouse: "Greenhouse",
+    floriculture: "Flowers & nursery",
+    livestock: "Livestock",
+    dairy: "Dairy",
+    poultry: "Poultry",
+    swine: "Swine",
+    aquaculture: "Aquaculture",
+    apiculture: "Beekeeping",
+    forestry: "Forestry",
+  },
   notFound: {
     title: "Page not found",
     message: "The page you're looking for doesn't exist or has moved.",
@@ -2136,6 +2186,31 @@ const ru: typeof az = {
     gateBody: "Подтвердите адрес почты, прежде чем заказывать или размещать объявления.",
     sentTo: "Ссылка для подтверждения отправлена на:",
   },
+  wizard: {
+    sectorsTitle: "Что вы выращиваете?",
+    sectorsHint: "Выберите всё подходящее",
+    locationTitle: "Где ваша ферма?",
+    locationHint: "Мы вас нашли. Двигайте метку при необходимости.",
+    next: "Продолжить",
+    back: "Назад",
+    skip: "Пропустить",
+    finish: "Создать аккаунт",
+  },
+  sectors: {
+    "crop-production": "Полевые культуры",
+    horticulture: "Овощеводство",
+    orchard: "Садоводство",
+    viticulture: "Виноградарство",
+    greenhouse: "Теплицы",
+    floriculture: "Цветоводство",
+    livestock: "Животноводство",
+    dairy: "Молочное",
+    poultry: "Птицеводство",
+    swine: "Свиноводство",
+    aquaculture: "Аквакультура",
+    apiculture: "Пчеловодство",
+    forestry: "Лесное хозяйство",
+  },
   notFound: {
     title: "Страница не найдена",
     message: "Запрашиваемая страница не существует или была перемещена.",
@@ -3171,6 +3246,16 @@ export function tService(
   return (
     (t.service as Record<string, string>)[slug] ?? fallback ?? slug.replace(/-/g, " ")
   );
+}
+
+/** Localize a production-sector name by its stable slug (registration wizard). */
+export function tSector(
+  t: Dict,
+  slug: string | null | undefined,
+  fallback?: string | null,
+): string {
+  if (!slug) return fallback ?? "–";
+  return (t.sectors as Record<string, string>)[slug] ?? fallback ?? slug.replace(/-/g, " ");
 }
 
 export function tPaymentMethod(t: Dict, m: string | null | undefined): string {

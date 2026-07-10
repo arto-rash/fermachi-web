@@ -83,7 +83,16 @@ export interface Farm {
   primary_crop: string | null;
   soil_type: string | null;
   notes: string | null;
+  sectors?: Sector[];
   created_at: string;
+}
+
+/** A production sector a farm operates in (crops, livestock, dairy ...). */
+export interface Sector {
+  id: number;
+  slug: string;
+  name: string;
+  icon: string | null;
 }
 
 export type EquipmentTrackingStatus = "coming_soon" | "manual" | "live";
