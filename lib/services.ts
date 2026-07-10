@@ -325,6 +325,14 @@ export async function updateProfile(body: UpdateProfileBody) {
   });
   return r.data;
 }
+/** Soft-close the current account (#5). Backend guards active bookings/escrow. */
+export async function deleteAccount() {
+  return apiFetch<void>("/auth/account", { method: "DELETE" });
+}
+/** The member's own charge history, read-only (#6). */
+export async function listBilling(query?: ListQuery) {
+  return apiFetch<Paginated<Payment>>("/billing", { query });
+}
 
 // ---- Payments ----
 export async function createPayment(

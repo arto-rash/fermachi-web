@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Field, Badge, Avatar } from "@/components/ui";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -82,6 +83,14 @@ export default async function ProfilePage() {
                 </div>
               </div>
             </div>
+
+            <Link
+              href="/profile/billing"
+              className="flex items-center justify-between rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-medium hover:bg-[#f6f8f3]"
+            >
+              <span>{t.profile.billing}</span>
+              <span aria-hidden className="text-[var(--muted)]">›</span>
+            </Link>
           </div>
         </Card>
 

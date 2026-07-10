@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { initials } from "@/lib/format";
-import { updateProfileAction, uploadImageAction } from "./actions";
+import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
 import { CountryCombobox } from "@/components/CountryCombobox";
 import { localizedCountries, DEFAULT_COUNTRY } from "@/lib/countries";
 import type { User } from "@/lib/api-types";
@@ -18,6 +18,20 @@ export function ProfileForm({ user }: { user: User }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string>(user.avatar_url ?? "");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function onDelete() {
+    setDeleteError(null);
+    setDeleting(true);
+    start(async () => {
+      const r = await deleteAccountAction();
+      // On success the action redirects; only failures return here.
+      setDeleting(false);
+      if (!r.ok) setDeleteError(r.message ?? "");
+    });
+  }
 
   function onSubmit(formData: FormData) {
     setError(null);
@@ -33,6 +47,7 @@ export function ProfileForm({ user }: { user: User }) {
   }
 
   return (
+    <>
     <form action={onSubmit} className="p-5 space-y-4">
       {/* avatar_url is set by the image field below (upload or pasted URL). */}
       <input type="hidden" name="avatar_url" value={avatarUrl} />
@@ -103,6 +118,30 @@ export function ProfileForm({ user }: { user: User }) {
         </button>
       </div>
     </form>
+
+    {/* Danger zone: soft-close the account (#5). */}
+    <div className="border-t border-[var(--border)] p-5">
+      <div className="text-sm font-semibold text-[var(--danger)]">{t.profile.dangerZone}</div>
+      {deleteError && <div className="mt-2 rounded-lg bg-[#fbe1de] px-3 py-2 text-xs text-[#8a2418]">{deleteError}</div>}
+      {!confirmingDelete ? (
+        <button type="button" onClick={() => setConfirmingDelete(true)} className="mt-2 text-sm text-[var(--danger)] underline hover:opacity-80">
+          {t.profile.deleteAccount}
+        </button>
+      ) : (
+        <div className="mt-2 space-y-2">
+          <p className="text-sm text-[var(--muted)]">{t.profile.deleteAccountConfirm}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={onDelete} disabled={deleting} className="btn btn-danger btn-sm disabled:opacity-50">
+              {deleting ? t.common.loading : t.profile.deleteAccount}
+            </button>
+            <button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting} className="btn btn-outline btn-sm">
+              {t.common.cancel}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+    </>
   );
 }
 

@@ -258,8 +258,11 @@ export interface Payment {
   currency: string;
   method: PaymentMethod;
   status: string;
+  /** What the charge was for (booking_payment | listing_premium | ai_subscription …). */
+  purpose?: string | null;
   provider_reference: string | null;
   paid_at: string | null;
+  processed_at?: string | null;
   refunded_at: string | null;
   created_at: string;
 }

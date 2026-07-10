@@ -1,10 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiError } from "@/lib/api";
-import { updateProfile, uploadImage, type UpdateProfileBody } from "@/lib/services";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { ApiError, TOKEN_COOKIE } from "@/lib/api";
+import { deleteAccount, updateProfile, uploadImage, type UpdateProfileBody } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
+
+/** Soft-close the account (#5). On success clears the session + redirects to login. */
+export async function deleteAccountAction(): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await deleteAccount();
+  } catch (e) {
+    return err(e);
+  }
+  const c = await cookies();
+  c.delete(TOKEN_COOKIE);
+  redirect("/login");
+}
 
 function err(e: unknown): { ok: false; message: string } {
   if (e instanceof ApiError) {
