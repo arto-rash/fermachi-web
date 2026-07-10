@@ -55,7 +55,7 @@ const az = {
     locationHint: "Sizi tapdıq. Lazım olsa, nişanı sürüşdürün.",
     next: "Növbəti",
     back: "Geri",
-    skip: "Keç",
+    skip: "Ötür",
     finish: "Hesabı yarat",
   },
   sectors: {

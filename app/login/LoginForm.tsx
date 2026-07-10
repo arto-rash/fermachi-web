@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { loginAction, type AuthState } from "./actions";
 import { RegisterWizard } from "./RegisterWizard";
+import { EyeToggle } from "@/components/EyeToggle";
 import { useT } from "@/components/LocaleProvider";
 import type { Sector } from "@/lib/api-types";
 
@@ -23,6 +24,7 @@ export function LoginForm({
 }) {
   const t = useT();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [showPw, setShowPw] = useState(false);
   const [state, run, pending] = useActionState<AuthState | null, FormData>(loginAction, null);
 
   // Registration is its own 3-step wizard (account → sectors → location).
@@ -77,7 +79,10 @@ export function LoginForm({
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.login.password}</span>
-          <input name="password" type="password" required className="input mt-1.5" autoComplete="current-password" />
+          <div className="relative mt-1.5">
+            <input name="password" type={showPw ? "text" : "password"} required className="input pr-11" autoComplete="current-password" />
+            <EyeToggle reveal={showPw} onToggle={() => setShowPw((v) => !v)} />
+          </div>
         </label>
         <button type="submit" disabled={pending} className="btn btn-primary w-full mt-2 disabled:opacity-60">
           {pending ? t.login.signingIn : t.login.signIn}
@@ -108,10 +113,6 @@ export function LoginForm({
         {t.legal.agreeSuffix}
       </p>
 
-      <p className="text-xs text-[var(--muted)] mt-3">
-        {t.login.apiHint}:{" "}
-        <code className="kbd">{(process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com") + "/api"}</code>
-      </p>
     </div>
   );
 }

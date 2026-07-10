@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "./LocaleProvider";
 import { Badge, StatusBadge } from "./ui";
-import { fmtMoney } from "@/lib/format";
+import { azUpper, fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
 import type { Listing } from "@/lib/api-types";
 
@@ -50,7 +50,7 @@ export function ListingCard({
   const categoryName = listing.category?.name ?? null;
   const tint = tintFor(listing.category_id ?? listing.id);
   const initial =
-    (categoryName ?? listing.title ?? "?").trim().charAt(0).toUpperCase() || "?";
+    azUpper((categoryName ?? listing.title ?? "?").trim().charAt(0)) || "?";
   const hp = listing.attributes?.horsepower;
 
   const cls = `card card-hover text-left flex flex-col overflow-hidden w-full ${

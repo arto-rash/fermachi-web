@@ -30,6 +30,13 @@ export async function getToken(): Promise<string | null> {
   return c.get(TOKEN_COOKIE)?.value ?? null;
 }
 
+/** App language for the X-Locale header, so the API localizes its messages. */
+async function getLocaleHeader(): Promise<string> {
+  const c = await cookies();
+  const v = c.get("hf_locale")?.value;
+  return v === "en" || v === "ru" ? v : "az";
+}
+
 function buildUrl(path: string, query?: ApiInit["query"]): string {
   const url = new URL(path.startsWith("/api") ? path : `/api${path}`, API_BASE);
   if (query) {
@@ -51,6 +58,7 @@ export async function apiFetch<T = unknown>(
 
   const finalHeaders: Record<string, string> = {
     Accept: "application/json",
+    "X-Locale": await getLocaleHeader(),
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(headers as Record<string, string> | undefined),

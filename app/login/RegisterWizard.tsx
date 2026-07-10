@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "re
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
+import { EyeToggle } from "@/components/EyeToggle";
 import { SectorIcon } from "@/components/SectorIcon";
+import { azUpper } from "@/lib/format";
 import { tSector } from "@/lib/i18n";
 import { createOnboardingFarmAction, registerUserAction, uploadAndSetAvatarAction } from "./actions";
 import type { Sector } from "@/lib/api-types";
@@ -243,7 +245,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
                   <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-2xl font-semibold text-[var(--muted)]">
-                    {name.trim() ? name.trim()[0].toUpperCase() : "?"}
+                    {name.trim() ? azUpper(name.trim()[0]) : "?"}
                   </span>
                 )}
               </div>
@@ -355,16 +357,21 @@ function FieldRow({
   type?: string;
   autoComplete?: string;
 }) {
+  const [reveal, setReveal] = useState(false);
+  const isPassword = type === "password";
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        autoComplete={autoComplete}
-        className="input mt-1.5"
-      />
+      <div className="relative mt-1.5">
+        <input
+          type={isPassword && reveal ? "text" : type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete={autoComplete}
+          className={`input ${isPassword ? "pr-11" : ""}`}
+        />
+        {isPassword && <EyeToggle reveal={reveal} onToggle={() => setReveal((v) => !v)} />}
+      </div>
       {error && <span className="mt-1 block text-xs text-[var(--danger)]">{error}</span>}
     </label>
   );
