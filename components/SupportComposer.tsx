@@ -1,56 +1,119 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type ChangeEvent, useRef, useState, useTransition } from "react";
+
+type UploadResult = { ok: true; url: string } | { ok: false; message: string };
 
 /**
  * Client composer. The parent passes a bound server action (member send or admin
- * reply); on submit we call it and clear the box. The page revalidates server-side.
+ * reply) plus an image-upload action; on submit we call it and clear the box. The
+ * page revalidates server-side. Supports an optional image attachment (#30).
  */
 export function SupportComposer({
   action,
+  uploadAction,
   placeholder,
   sendLabel,
+  attachLabel,
 }: {
-  action: (body: string) => Promise<void>;
+  action: (body: string, attachmentUrl?: string | null) => Promise<void>;
+  uploadAction: (formData: FormData) => Promise<UploadResult>;
   placeholder: string;
   sendLabel: string;
+  attachLabel: string;
 }) {
   const [body, setBody] = useState("");
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [pending, start] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function onPickFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    start(async () => {
+      const res = await uploadAction(fd);
+      setUploading(false);
+      if (res.ok) setAttachment(res.url);
+    });
+  }
 
   const submit = () => {
     const b = body.trim();
-    if (!b || pending) return;
+    if ((!b && !attachment) || pending || uploading) return;
     start(async () => {
-      await action(b);
+      await action(b, attachment);
       setBody("");
+      setAttachment(null);
     });
   };
 
   return (
-    <form
-      className="flex items-end gap-2 border-t p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            submit();
-          }
+    <div className="border-t p-3">
+      {(attachment || uploading) && (
+        <div className="mb-2 flex">
+          <div className="relative">
+            {attachment ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={attachment} alt="" className="h-20 w-20 rounded-lg object-cover" />
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-[#eef1ea] text-xs text-[var(--muted)]">…</div>
+            )}
+            {attachment && (
+              <button
+                type="button"
+                onClick={() => setAttachment(null)}
+                aria-label="Remove"
+                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)] text-xs text-white"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <form
+        className="flex items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
         }}
-        placeholder={placeholder}
-        rows={1}
-        className="min-h-[40px] flex-1 resize-none rounded-lg border px-3 py-2 text-sm"
-      />
-      <button type="submit" disabled={!body.trim() || pending} className="btn btn-sm">
-        {sendLabel}
-      </button>
-    </form>
+      >
+        <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          aria-label={attachLabel}
+          className="btn btn-outline btn-sm shrink-0 disabled:opacity-50"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+        </button>
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          placeholder={placeholder}
+          rows={1}
+          className="min-h-[40px] flex-1 resize-none rounded-lg border px-3 py-2 text-sm"
+        />
+        <button type="submit" disabled={(!body.trim() && !attachment) || pending || uploading} className="btn btn-sm">
+          {sendLabel}
+        </button>
+      </form>
+    </div>
   );
 }

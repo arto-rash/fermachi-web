@@ -5,7 +5,7 @@ import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { getSupportThread } from "@/lib/services";
 import { requireUser } from "@/lib/session";
-import { sendSupportMessageAction } from "./actions";
+import { sendSupportMessageAction, uploadSupportImageAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,10 @@ export default async function SupportPage() {
         />
         <SupportComposer
           action={sendSupportMessageAction}
+          uploadAction={uploadSupportImageAction}
           placeholder={t.support.inputPlaceholder}
           sendLabel={t.support.send}
+          attachLabel={t.messages.attachImage}
         />
       </Card>
     </div>

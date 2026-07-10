@@ -474,8 +474,11 @@ export async function getSupportThread() {
   const r = await apiFetch<Envelope<SupportThread>>("/support");
   return r.data;
 }
-export async function sendSupportMessage(body: string) {
-  const r = await apiFetch<Envelope<SupportMessage>>("/support/messages", { method: "POST", body: { body } });
+export async function sendSupportMessage(body: string, attachmentUrl?: string | null) {
+  const r = await apiFetch<Envelope<SupportMessage>>("/support/messages", {
+    method: "POST",
+    body: { body, attachment_url: attachmentUrl ?? null },
+  });
   return r.data;
 }
 
@@ -489,8 +492,11 @@ export async function adminGetSupportThread(id: number) {
   const r = await apiFetch<Envelope<SupportThread>>(`/admin/support/${id}`);
   return r.data;
 }
-export async function adminReplySupport(id: number, body: string) {
-  const r = await apiFetch<Envelope<SupportMessage>>(`/admin/support/${id}/messages`, { method: "POST", body: { body } });
+export async function adminReplySupport(id: number, body: string, attachmentUrl?: string | null) {
+  const r = await apiFetch<Envelope<SupportMessage>>(`/admin/support/${id}/messages`, {
+    method: "POST",
+    body: { body, attachment_url: attachmentUrl ?? null },
+  });
   return r.data;
 }
 export async function adminResolveSupport(id: number) {

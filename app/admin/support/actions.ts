@@ -1,12 +1,27 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { adminReplySupport, adminResolveSupport } from "@/lib/services";
+import { adminReplySupport, adminResolveSupport, uploadImage } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 
-export async function replySupportAction(threadId: number, body: string) {
+type UploadResult = { ok: true; url: string } | { ok: false; message: string };
+
+/** Upload an image to attach to an admin support reply (#30). */
+export async function uploadSupportImageAction(formData: FormData): Promise<UploadResult> {
   await requireRole("admin");
-  await adminReplySupport(threadId, body);
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "" };
+  try {
+    const { url } = await uploadImage(file);
+    return { ok: true, url };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Upload failed" };
+  }
+}
+
+export async function replySupportAction(threadId: number, body: string, attachmentUrl?: string | null) {
+  await requireRole("admin");
+  await adminReplySupport(threadId, body, attachmentUrl ?? null);
   revalidatePath(`/admin/support/${threadId}`);
   revalidatePath("/admin/support");
 }

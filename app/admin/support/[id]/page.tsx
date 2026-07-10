@@ -5,7 +5,7 @@ import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { adminGetSupportThread } from "@/lib/services";
 import { requireRole, requireUser } from "@/lib/session";
-import { replySupportAction, resolveSupportAction } from "../actions";
+import { replySupportAction, resolveSupportAction, uploadSupportImageAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +49,10 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
         {!resolved && (
           <SupportComposer
             action={replySupportAction.bind(null, threadId)}
+            uploadAction={uploadSupportImageAction}
             placeholder={t.support.replyPlaceholder}
             sendLabel={t.support.send}
+            attachLabel={t.messages.attachImage}
           />
         )}
       </Card>

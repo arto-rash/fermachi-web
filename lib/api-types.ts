@@ -290,7 +290,8 @@ export interface SupportMessage {
   support_thread_id: number;
   sender?: User;
   sender_id: number;
-  body: string;
+  body: string | null;
+  attachment_url?: string | null;
   created_at: string;
 }
 

@@ -26,6 +26,10 @@ export function SupportConversation({
             <div
               className={`rounded-2xl px-3 py-2 text-sm ${mine ? "bg-[var(--primary)] text-white" : "bg-[#f1f5ee] text-[var(--foreground)]"}`}
             >
+              {m.attachment_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.attachment_url} alt="" className={`max-w-[220px] rounded-lg ${m.body ? "mb-1.5" : ""}`} />
+              )}
               {m.body}
             </div>
             <div className="mt-0.5 text-[11px] text-[var(--muted)]">{fmtTime(m.created_at, locale)}</div>

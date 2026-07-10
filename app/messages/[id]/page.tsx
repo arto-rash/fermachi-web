@@ -171,7 +171,15 @@ function Bubble({
             {sender.name}
           </div>
         )}
-        <div className="whitespace-pre-wrap break-words">{message.body}</div>
+        {message.attachment_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={message.attachment_url}
+            alt=""
+            className={`max-w-[220px] rounded-lg ${message.body ? "mb-1.5" : ""}`}
+          />
+        )}
+        {message.body && <div className="whitespace-pre-wrap break-words">{message.body}</div>}
         <div
           className={`text-[10px] mt-1 text-right ${
             mine ? "text-white/70" : "text-[var(--muted)]"
