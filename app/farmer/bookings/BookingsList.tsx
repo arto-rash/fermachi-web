@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Card, StatusBadge, Avatar, Chevron } from "@/components/ui";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
-import { tService } from "@/lib/i18n";
+import { type Dict, tService } from "@/lib/i18n";
 import type { Booking, BookingStatus } from "@/lib/api-types";
 
 type StatusKey = "active" | "completed" | "cancelled" | "all";
@@ -16,6 +16,46 @@ const STATUS_SETS: Record<StatusKey, BookingStatus[] | null> = {
   cancelled: ["cancelled", "declined"],
   all: null,
 };
+
+type HintTone = "act" | "wait";
+
+/**
+ * The plain-language "what to do next" for a booking, from the current user's
+ * side. Mirrors the mobile bookingHint / the server-enforced state machine so
+ * the orders list shows at a glance whose move it is. "act" = your move (amber),
+ * "wait" = waiting on the other side (blue).
+ */
+function bookingHint(b: Booking, selling: boolean, t: Dict): { label: string; tone: HintTone } | null {
+  const B = t.farmer.bookings;
+  const isCustomer = !selling;
+  const isOrder = b.kind === "order";
+  const terminal = b.status === "completed" || b.status === "cancelled" || b.status === "declined";
+  const agreed = b.agreed_price != null;
+  const funded = !!b.is_funded;
+  const providerDone = b.provider_done_at != null;
+  const customerDone = b.customer_done_at != null;
+  const inEscrow = funded && !b.is_paid && !terminal;
+  const canFund = isCustomer && agreed && !funded && !terminal && ["accepted", "scheduled", "in_progress"].includes(b.status);
+  const canConfirmDone =
+    isCustomer && funded && providerDone && !customerDone && !terminal &&
+    (isOrder ? b.status === "accepted" || b.status === "scheduled" : b.status === "in_progress");
+
+  if (b.status === "completed") return b.has_my_review ? null : { label: B.hintReview, tone: "act" };
+  if (terminal) return null;
+  if (isCustomer) {
+    if (b.status === "pending") return { label: B.hintWaitAccept, tone: "wait" };
+    if (!agreed) return { label: B.hintAgreePrice, tone: "act" };
+    if (canFund) return { label: B.hintFund, tone: "act" };
+    if (canConfirmDone) return { label: B.hintConfirm, tone: "act" };
+    if (inEscrow) return { label: B.hintWaitWork, tone: "wait" };
+    return null;
+  }
+  if (b.status === "pending") return { label: B.hintReviewRequest, tone: "act" };
+  if (!agreed) return { label: B.hintAgreePrice, tone: "act" };
+  if (!funded) return { label: B.hintWaitPayment, tone: "wait" };
+  if (providerDone && !customerDone) return { label: B.hintWaitCustomerConfirm, tone: "wait" };
+  return { label: B.hintDoWork, tone: "act" };
+}
 
 function Chip({
   label,
@@ -55,10 +95,19 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
     { key: "all", label: t.farmer.bookings.fAll },
   ];
 
+  // Filter by status, attach each booking's next-action hint, then float the
+  // orders that need YOUR action (the amber "act" hint) to the top.
   const items = useMemo(() => {
     const statuses = STATUS_SETS[statusKey];
-    return bookings.filter((b) => statuses === null || statuses.includes(b.status));
-  }, [bookings, statusKey]);
+    return bookings
+      .filter((b) => statuses === null || statuses.includes(b.status))
+      .map((b, i) => ({ b, i, hint: bookingHint(b, b.provider?.id === meId, t) }))
+      .sort((x, y) => {
+        const xa = x.hint?.tone === "act";
+        const ya = y.hint?.tone === "act";
+        return xa === ya ? x.i - y.i : xa ? -1 : 1;
+      });
+  }, [bookings, statusKey, meId, t]);
 
   return (
     <div className="space-y-3">
@@ -75,7 +124,7 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
 
       {/* Card rows, like the mobile orders list — no data table. */}
       <div className="space-y-3">
-        {items.map((b) => {
+        {items.map(({ b, hint }) => {
           const selling = b.provider?.id === meId;
           const counterparty = selling ? b.customer : b.provider;
           return (
@@ -122,6 +171,17 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
                     {t.common.open} <Chevron dir="right" size={13} />
                   </span>
                 </div>
+
+                {/* Next-action hint: amber = your move, blue = waiting on the other side. */}
+                {hint && (
+                  <div
+                    className={`mt-3 rounded-md px-2.5 py-1.5 text-xs font-semibold ${
+                      hint.tone === "act" ? "bg-[#fbedd2] text-[#8a5a14]" : "bg-[#dfeaf8] text-[#194d80]"
+                    }`}
+                  >
+                    {hint.label}
+                  </div>
+                )}
               </Card>
             </Link>
           );
