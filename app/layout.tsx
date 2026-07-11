@@ -23,9 +23,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  // Makes the file-based opengraph-image resolve to an absolute https URL.
+  metadataBase: new URL("https://app.fermachi.com"),
   title: "Fermachi – Traktor marketplace",
   description:
     "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.",
+  openGraph: {
+    type: "website",
+    siteName: "Fermachi",
+    title: "Fermachi – Traktor marketplace",
+    description:
+      "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.",
+  },
 };
 
 export default async function RootLayout({
