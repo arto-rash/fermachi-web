@@ -308,7 +308,9 @@ export async function uploadImage(file: File) {
 // ---- Account / profile ----
 export interface UpdateProfileBody {
   name?: string;
-  phone?: string | null;
+  /** Optional contact detail, not identity. Null clears it. The phone is the
+   *  account identity and cannot be changed here (needs a fresh code). */
+  email?: string | null;
   avatar_url?: string | null;
   region?: string | null;
   /** ISO 3166-1 alpha-2 (2 letters). */

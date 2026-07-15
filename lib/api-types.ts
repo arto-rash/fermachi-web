@@ -41,7 +41,8 @@ export interface GeoJSONPolygon {
 export interface User {
   id: number;
   name: string;
-  email: string;
+  /** Optional contact detail, not identity. The phone is the account identity. */
+  email: string | null;
   phone: string | null;
   avatar_url: string | null;
   roles: Role[];
@@ -52,7 +53,7 @@ export interface User {
   rating_avg: number;
   rating_count: number | null;
   is_active: boolean | null;
-  email_verified?: boolean;
+  phone_verified?: boolean;
   /** Distinct farming sectors across the user's farms (admin user list only). */
   sectors?: Array<{ slug: string; name: string; icon: string | null }>;
   created_at: string;

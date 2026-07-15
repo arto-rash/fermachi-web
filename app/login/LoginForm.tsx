@@ -1,18 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { loginAction, type AuthState } from "./actions";
 import { RegisterWizard } from "./RegisterWizard";
 import { EyeToggle } from "@/components/EyeToggle";
 import { useT } from "@/components/LocaleProvider";
+import { PhoneField } from "@/components/PhoneField";
 import type { Sector } from "@/lib/api-types";
 
-// Seeded demo accounts (all password `password`) for one-tap testing.
+// Seeded demo accounts (all password `password`) for one-tap testing. Same
+// numbers as the mobile chips and DemoDataSeeder.
 const DEMO_ACCOUNTS = [
-  { email: "uzv1@fermachi.test", label: "Üzv 1" },
-  { email: "uzv2@fermachi.test", label: "Üzv 2" },
-  { email: "uzv3@fermachi.test", label: "Üzv 3" },
-  { email: "admin@fermachi.test", label: "Admin" },
+  { phone: "+994501000001", label: "Üzv 1" },
+  { phone: "+994501000002", label: "Üzv 2" },
+  { phone: "+994501000003", label: "Üzv 3" },
+  { phone: "+994501000000", label: "Admin" },
 ] as const;
 
 export function LoginForm({
@@ -25,9 +28,10 @@ export function LoginForm({
   const t = useT();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [showPw, setShowPw] = useState(false);
+  const [phone, setPhone] = useState("");
   const [state, run, pending] = useActionState<AuthState | null, FormData>(loginAction, null);
 
-  // Registration is its own 3-step wizard (account → sectors → location).
+  // Registration is its own 5-step wizard (account → code → photo → sectors → location).
   if (mode === "register") {
     return <RegisterWizard sectors={sectors} onSignIn={() => setMode("login")} />;
   }
@@ -73,10 +77,9 @@ export function LoginForm({
       )}
 
       <form action={run} className="space-y-3">
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.login.email}</span>
-          <input name="email" type="email" required className="input mt-1.5" placeholder="you@example.com" autoComplete="email" />
-        </label>
+        {/* PhoneField is controlled, so the E.164 rides along in a hidden input. */}
+        <input type="hidden" name="phone" value={phone} />
+        <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} />
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.login.password}</span>
           <div className="relative mt-1.5">
@@ -89,14 +92,18 @@ export function LoginForm({
         </button>
       </form>
 
+      <Link href="/forgot-password" className="mt-3 block text-center text-sm font-semibold text-[var(--primary)] hover:underline">
+        {t.login.forgotPassword}
+      </Link>
+
       <div className="mt-5">
         <div className="mb-2 block text-sm font-semibold text-[var(--foreground)]">{t.login.demoTitle}</div>
         <div className="flex flex-wrap gap-2">
           {DEMO_ACCOUNTS.map((d) => (
-            <form key={d.email} action={run}>
-              <input type="hidden" name="email" value={d.email} />
+            <form key={d.phone} action={run}>
+              <input type="hidden" name="phone" value={d.phone} />
               <input type="hidden" name="password" value="password" />
-              <button type="submit" disabled={pending} title={d.email} className="btn btn-outline btn-sm disabled:opacity-60">
+              <button type="submit" disabled={pending} title={d.phone} className="btn btn-outline btn-sm disabled:opacity-60">
                 {d.label}
               </button>
             </form>

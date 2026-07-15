@@ -68,13 +68,26 @@ export function ProfileForm({ user }: { user: User }) {
         defaultValue={user.name}
       />
 
-      <Input
-        name="phone"
-        label={t.profile.phoneLabel}
-        type="tel"
-        placeholder={t.profile.phonePh}
-        defaultValue={user.phone ?? "+994 "}
-      />
+      {/* The number is the sign-in identity, so it is shown but not editable:
+          changing it needs a fresh code, and the API rejects it here. */}
+      <label className="block">
+        <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
+          {t.profile.phoneLabel}
+        </span>
+        <div className="input mt-1.5 bg-[#f4f6f1] text-[var(--muted)]">{user.phone ?? "–"}</div>
+      </label>
+
+      {/* Optional contact detail. Blank clears it. */}
+      <div>
+        <Input
+          name="email"
+          label={t.login.emailOptional}
+          type="email"
+          autoComplete="email"
+          defaultValue={user.email ?? ""}
+        />
+        <p className="mt-1 text-[11px] text-[var(--muted)]">{t.login.emailOptionalHint}</p>
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input

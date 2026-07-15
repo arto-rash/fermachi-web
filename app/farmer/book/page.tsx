@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
-import { VerifyGate } from "@/components/VerifyGate";
 import { BookTabs } from "./BookTabs";
 import { listCategories, listFarms, searchListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
@@ -19,15 +18,6 @@ export default async function BookListing({
   if (user.roles.includes("admin")) redirect("/marketplace");
   const t = await getT();
 
-  // Ordering is gated on a confirmed email (the API rejects it too).
-  if (user.email_verified === false) {
-    return (
-      <div>
-        <PageHeader title={t.farmer.book.title} subtitle={t.farmer.book.subtitle} />
-        <VerifyGate email={user.email} />
-      </div>
-    );
-  }
   const { listing_id, request } = await searchParams;
   const [categories, farmsRes, listingsRes] = await Promise.all([
     listCategories(),

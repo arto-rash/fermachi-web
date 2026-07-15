@@ -5,12 +5,16 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { EyeToggle } from "@/components/EyeToggle";
+import { OtpInput, ResendTimer } from "@/components/OtpInput";
 import { PhoneField } from "@/components/PhoneField";
 import { SectorIcon } from "@/components/SectorIcon";
 import { azUpper } from "@/lib/format";
 import { tSector } from "@/lib/i18n";
-import { checkAvailabilityAction, createOnboardingFarmAction, registerUserAction, uploadAndSetAvatarAction } from "./actions";
+import { createOnboardingFarmAction, registerUserAction, requestOtpAction, uploadAndSetAvatarAction, verifyOtpAction } from "./actions";
 import type { Sector } from "@/lib/api-types";
+
+/** 1 credentials · 2 SMS code · 3 photo · 4 sectors · 5 location. */
+const TOTAL_STEPS = 5;
 
 // MapLibre is client-only; load with ssr disabled (same as FarmDialog).
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
@@ -44,15 +48,22 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
   const [step, setStep] = useState(1);
 
-  // Step 1
+  // Step 1 — credentials. The phone is the account identity; email is optional
+  // and can just as well be added later from Profile.
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [region, setRegion] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [accepted, setAccepted] = useState(false);
-  // Optional profile photo (kept as a File until the account exists, then uploaded).
+
+  // Step 2 — the SMS code. `otpToken` is the proof that the number is theirs;
+  // without it the account cannot be created at all.
+  const [code, setCode] = useState("");
+  const [otpToken, setOtpToken] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(60);
+
+  // Step 3 — optional profile photo (a File until the account exists, then uploaded).
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -65,11 +76,11 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     }
   }
 
-  // Step 2
+  // Step 4
   const [picked, setPicked] = useState<number[]>([]);
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  // Step 3
+  // Step 5
   const [point, setPoint] = useState<Pt | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoDenied, setGeoDenied] = useState(false);
@@ -121,7 +132,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
   // Auto-locate the first time the user reaches the location step.
   useEffect(() => {
-    if (step !== 4 || located.current) return;
+    if (step !== TOTAL_STEPS || located.current) return;
     located.current = true;
     const id = setTimeout(() => locate(true), 0);
     return () => clearTimeout(id);
@@ -136,7 +147,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
     if (!name.trim()) next.name = t.login.needsNameEmailPass;
-    if (!email.trim()) next.email = t.login.needsNameEmailPass;
+    if (!phone.trim()) next.phone = t.login.needsNameEmailPass;
     if (password.length < 8) next.password = t.login.needsNameEmailPass;
     if (password !== confirm) next.confirm = t.login.passMismatch;
     if (!accepted) next.accept = t.legal.mustAccept;
@@ -144,29 +155,66 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     return Object.keys(next).length === 0;
   }
 
+  /**
+   * Ask for a code. Doubles as the step-1 gate: the API refuses a number that is
+   * already registered (and sends no SMS), so a taken number surfaces here rather
+   * than after four more steps. A 422 is also how the resend cooldown and the
+   * per-number daily cap come back.
+   */
+  async function sendCode(): Promise<boolean> {
+    const res = await requestOtpAction(phone, "register");
+    if (!res.ok) {
+      setError(res.message);
+      if (res.fieldErrors) {
+        const fe: Record<string, string> = {};
+        for (const [k, v] of Object.entries(res.fieldErrors)) fe[k] = v.join(", ");
+        setFieldErrors((prev) => ({ ...prev, ...fe }));
+      }
+      return false;
+    }
+    if (res.resendIn != null) setResendIn(res.resendIn);
+    return true;
+  }
+
+  function verifyCode(entered: string) {
+    setFieldErrors((p) => ({ ...p, code: "" }));
+    startTransition(async () => {
+      const res = await verifyOtpAction(phone, entered, "register");
+      if (!res.ok || !res.token) {
+        setCode("");
+        setFieldErrors((p) => ({ ...p, code: res.ok ? t.login.otpInvalid : res.fieldErrors?.code?.join(", ") ?? res.message }));
+        return;
+      }
+      setOtpToken(res.token);
+      setStep(3);
+    });
+  }
+
   function goNext() {
     setError(null);
     if (step === 1) {
       if (!validateStep1()) return;
-      // Block a taken email/phone on step 1, not just at the final submit (#4).
       startTransition(async () => {
-        const res = await checkAvailabilityAction({ email: email.trim(), phone: phone.trim() || null });
-        if (!res.ok) {
-          setError(res.message);
-          if (res.fieldErrors) {
-            const fe: Record<string, string> = {};
-            for (const [k, v] of Object.entries(res.fieldErrors)) fe[k] = v.join(", ");
-            setFieldErrors((prev) => ({ ...prev, ...fe }));
-          }
-          return;
-        }
-        setStep(2);
+        if (await sendCode()) setStep(2);
       });
-    } else if (step < 4) {
+    } else if (step === 2) {
+      if (code.length === 6) verifyCode(code);
+    } else if (step < TOTAL_STEPS) {
       setStep((s) => s + 1);
     } else {
       finish(true);
     }
+  }
+
+  function goBack() {
+    setError(null);
+    if (step === 2) {
+      // Going back to edit the number invalidates the code that was sent to the
+      // old one, so drop it rather than leave a stale digit in the boxes.
+      setCode("");
+      setFieldErrors((p) => ({ ...p, code: "" }));
+    }
+    setStep((s) => s - 1);
   }
 
   function farmName(): string {
@@ -175,26 +223,39 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   }
 
   function finish(withFarm: boolean) {
+    // Unreachable via the UI (Skip only shows from step 3, which is past the
+    // code), but the account must never be attempted without proof of the
+    // number, so bail to the code rather than send a request that cannot succeed.
+    if (!otpToken) {
+      setStep(2);
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const res = await registerUserAction({
         name: name.trim(),
-        email: email.trim(),
+        phone,
+        otp_token: otpToken,
         password,
         password_confirmation: confirm,
-        phone: phone.trim() || null,
         region: region.trim() || null,
         country: "AZ",
         locale,
         accept_terms: accepted,
       });
       if (!res.ok) {
-        setStep(1);
         setError(res.message);
-        if (res.fieldErrors) {
-          const fe: Record<string, string> = {};
-          for (const [k, v] of Object.entries(res.fieldErrors)) fe[k] = v.join(", ");
-          setFieldErrors(fe);
+        const fe: Record<string, string> = {};
+        for (const [k, v] of Object.entries(res.fieldErrors ?? {})) fe[k] = v.join(", ");
+        setFieldErrors(fe);
+        // An expired or spent token means the number has to be proven again;
+        // bouncing to step 1 would only make them retype everything.
+        if (fe.otp_token) {
+          setOtpToken(null);
+          setCode("");
+          setStep(2);
+        } else {
+          setStep(1);
         }
         return;
       }
@@ -217,10 +278,14 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     });
   }
 
-  const title =
-    step === 1 ? t.login.createTitle : step === 2 ? t.wizard.photoTitle : step === 3 ? t.wizard.sectorsTitle : t.wizard.locationTitle;
-  const subtitle =
-    step === 1 ? t.login.createBlurb : step === 2 ? t.wizard.photoHint : step === 3 ? t.wizard.sectorsHint : t.wizard.locationHint;
+  const TITLES: Record<number, { title: string; subtitle: string }> = {
+    1: { title: t.login.createTitle, subtitle: t.login.createBlurb },
+    2: { title: t.login.otpTitle, subtitle: t.login.otpSentTo(phone) },
+    3: { title: t.wizard.photoTitle, subtitle: t.wizard.photoHint },
+    4: { title: t.wizard.sectorsTitle, subtitle: t.wizard.sectorsHint },
+    5: { title: t.wizard.locationTitle, subtitle: t.wizard.locationHint },
+  };
+  const { title, subtitle } = TITLES[step];
   const mapCenter = point ?? FALLBACK_CENTER;
 
   return (
@@ -228,14 +293,16 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
       {/* Progress + skip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-1.5">
-          {[1, 2, 3, 4].map((n) => (
+          {[1, 2, 3, 4, 5].map((n) => (
             <div
               key={n}
               className={`h-2 rounded-full transition-all ${n === step ? "w-6 bg-[var(--primary)]" : n < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
             />
           ))}
         </div>
-        {step > 1 && (
+        {/* Only past the code: everything from step 3 on is optional polish, but
+            the number is not skippable. */}
+        {step > 2 && (
           <button type="button" onClick={() => finish(false)} disabled={pending} className="text-sm font-semibold text-[var(--primary)] hover:opacity-80 disabled:opacity-50">
             {t.wizard.skip}
           </button>
@@ -254,8 +321,8 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
       {step === 1 && (
         <div className="space-y-3">
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
-          <FieldRow label={t.login.email} type="email" value={email} onChange={setEmail} error={fieldErrors.email} autoComplete="email" />
           <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
+          <p className="text-xs text-[var(--muted)]">{t.login.phoneHint}</p>
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} autoComplete="new-password" />
           <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
 
@@ -280,6 +347,32 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
       )}
 
       {step === 2 && (
+        <div className="space-y-4 py-2">
+          <OtpInput
+            value={code}
+            onChange={setCode}
+            error={fieldErrors.code || undefined}
+            // Six digits in means there is nothing left to decide, so submit
+            // rather than make them reach for Confirm.
+            onComplete={verifyCode}
+          />
+          <ResendTimer
+            seconds={resendIn}
+            onResend={() => {
+              setCode("");
+              setFieldErrors((p) => ({ ...p, code: "" }));
+              startTransition(async () => {
+                await sendCode();
+              });
+            }}
+          />
+          <button type="button" onClick={goBack} className="w-full text-center text-sm font-semibold text-[var(--primary)] hover:underline">
+            {t.login.otpWrongNumber}
+          </button>
+        </div>
+      )}
+
+      {step === 3 && (
         <div className="flex flex-col items-center gap-2 py-4">
           <button
             type="button"
@@ -309,7 +402,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <div className="grid grid-cols-2 gap-3">
           {sectors.map((s) => {
             const on = picked.includes(s.id);
@@ -334,7 +427,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 4 && (
+      {step === TOTAL_STEPS && (
         <div className="space-y-2">
           <div className="flex items-center justify-end">
             <button type="button" onClick={() => locate(false)} disabled={locating} className="btn btn-outline btn-sm disabled:opacity-50">
@@ -348,15 +441,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
       <div className="mt-6 flex gap-2">
         {step > 1 && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setStep((s) => s - 1);
-            }}
-            disabled={pending}
-            className="btn btn-outline disabled:opacity-60"
-          >
+          <button type="button" onClick={goBack} disabled={pending} className="btn btn-outline disabled:opacity-60">
             {t.wizard.back}
           </button>
         )}
@@ -366,7 +451,13 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
           disabled={pending || (step === 1 && !accepted)}
           className="btn btn-primary flex-1 disabled:opacity-60"
         >
-          {pending ? t.login.creating : step < 4 ? t.wizard.next : t.wizard.finish}
+          {pending
+            ? t.login.creating
+            : step === 2
+              ? t.login.otpConfirm
+              : step < TOTAL_STEPS
+                ? t.wizard.next
+                : t.wizard.finish}
         </button>
       </div>
 

@@ -50,7 +50,7 @@ export async function getExportData(type: ExportType): Promise<ExportDataset> {
       ],
       rows: rows.map((u) => [
         u.name,
-        u.email,
+        u.email ?? DASH,
         u.phone ?? DASH,
         (u.roles ?? []).join(", "),
         [u.region, u.country ? u.country.toUpperCase() : null].filter(Boolean).join(" · ") || DASH,

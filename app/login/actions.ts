@@ -6,7 +6,10 @@ import { revalidatePath } from "next/cache";
 import { apiFetch, apiFetchPublic, ApiError, TOKEN_COOKIE } from "@/lib/api";
 import { createFarm, updateProfile, uploadImage } from "@/lib/services";
 import { homeForRoles } from "@/lib/session";
-import type { AuthResponse, Envelope, Role, User } from "@/lib/api-types";
+import type { AuthResponse, Envelope, User } from "@/lib/api-types";
+
+/** What a one-time code is for. Tokens are bound to their purpose server-side. */
+export type OtpPurpose = "register" | "password_reset";
 
 export type AuthState =
   | { ok: false; message: string; fieldErrors?: Record<string, string[]> }
@@ -50,14 +53,14 @@ export async function loginAction(
   _prev: AuthState | null,
   formData: FormData,
 ): Promise<AuthState> {
-  const email = String(formData.get("email") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { ok: false, message: "Email and password are required" };
+  if (!phone || !password) return { ok: false, message: "Phone and password are required" };
 
   try {
     const res = await apiFetchPublic<AuthResponse>("/auth/login", {
       method: "POST",
-      body: { email, password, device_name: "fermachi-web" },
+      body: { phone, password, device_name: "fermachi-web" },
     });
     await persistToken(res.token);
   } catch (e) {
@@ -67,70 +70,55 @@ export async function loginAction(
   return { ok: true };
 }
 
-export async function registerAction(
-  _prev: AuthState | null,
-  formData: FormData,
-): Promise<AuthState> {
-  const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-  const password_confirmation = String(formData.get("password_confirmation") ?? "");
-  const role = String(formData.get("role") ?? "member") as Role;
-  const phone = String(formData.get("phone") ?? "").trim() || null;
-  const region = String(formData.get("region") ?? "").trim() || null;
-  const country = String(formData.get("country") ?? "").trim() || null;
-  const locale = String(formData.get("locale") ?? "az").trim() || "az";
-  const acceptTerms = formData.get("accept_terms") === "on";
-
-  if (!name || !email || !password) {
-    return { ok: false, message: "Name, email, and password are required" };
-  }
-  if (password !== password_confirmation) {
-    return { ok: false, message: "Passwords do not match" };
-  }
-  if (!acceptTerms) {
-    return { ok: false, message: "Please accept the terms to continue" };
-  }
-
+/**
+ * Send a code by SMS. Also the wizard's step-1 gate: a number that is already
+ * registered comes back as a 422 on `phone` and costs no SMS. A 422 here is also
+ * how the resend cooldown and the per-number daily cap surface.
+ *
+ * For `password_reset` an unknown number answers 200 and sends nothing, so this
+ * cannot be used to find out who is registered — always advance the UI.
+ */
+export async function requestOtpAction(
+  phone: string,
+  purpose: OtpPurpose,
+): Promise<AuthState & { resendIn?: number }> {
   try {
-    const res = await apiFetchPublic<AuthResponse>("/auth/register", {
-      method: "POST",
-      body: {
-        name,
-        email,
-        password,
-        password_confirmation,
-        role,
-        phone,
-        region,
-        country,
-        locale,
-        accept_terms: acceptTerms,
-      },
-    });
-    await persistToken(res.token);
+    const res = await apiFetchPublic<{ sent: boolean; expires_in: number; resend_in: number }>(
+      "/auth/otp/request",
+      { method: "POST", body: { phone, purpose } },
+    );
+    return { ok: true, resendIn: res.resend_in };
   } catch (e) {
     return toState(e);
   }
-  // No redirect here: the client wizard keeps the newly-authenticated member on
-  // the sector + location steps (the token cookie is already set).
-  return { ok: true };
 }
 
-/**
- * Pre-check that an email + phone are still free so the wizard blocks on step 1
- * instead of only failing at the final submit (#4). Returns the same
- * `fieldErrors` shape as register; messages come back localized (X-Locale).
- */
-export async function checkAvailabilityAction(input: {
-  email: string;
-  phone?: string | null;
+/** Answer the code. The token is the proof to hand to register / password reset. */
+export async function verifyOtpAction(
+  phone: string,
+  code: string,
+  purpose: OtpPurpose,
+): Promise<AuthState & { token?: string }> {
+  try {
+    const res = await apiFetchPublic<{ token: string; expires_in: number }>("/auth/otp/verify", {
+      method: "POST",
+      body: { phone, code, purpose },
+    });
+    return { ok: true, token: res.token };
+  } catch (e) {
+    return toState(e);
+  }
+}
+
+/** Finish a forgotten-password flow with a token from verifyOtpAction. */
+export async function resetPasswordAction(input: {
+  phone: string;
+  otp_token: string;
+  password: string;
+  password_confirmation: string;
 }): Promise<AuthState> {
   try {
-    await apiFetchPublic("/auth/check", {
-      method: "POST",
-      body: { email: input.email, phone: input.phone || null },
-    });
+    await apiFetchPublic("/auth/password/reset", { method: "POST", body: input });
   } catch (e) {
     return toState(e);
   }
@@ -140,21 +128,24 @@ export async function checkAvailabilityAction(input: {
 /**
  * Programmatic sign-up for the registration wizard: takes the step-1 fields as a
  * plain object (not a form), creates the account and sets the token cookie, but
- * does NOT redirect — the wizard advances to the sector + location steps itself.
+ * does NOT redirect — the wizard advances to the photo, sector + location steps
+ * itself. `otp_token` proves the number is theirs; without it there is no account.
  */
 export async function registerUserAction(input: {
   name: string;
-  email: string;
+  phone: string;
+  otp_token: string;
   password: string;
   password_confirmation: string;
-  phone?: string | null;
+  /** Optional contact detail, not identity. Omitted when blank. */
+  email?: string | null;
   region?: string | null;
   country?: string | null;
   locale: string;
   accept_terms: boolean;
 }): Promise<AuthState> {
-  if (!input.name || !input.email || !input.password) {
-    return { ok: false, message: "Name, email, and password are required" };
+  if (!input.name || !input.phone || !input.password) {
+    return { ok: false, message: "Name, phone, and password are required" };
   }
   if (input.password !== input.password_confirmation) {
     return { ok: false, message: "Passwords do not match" };
@@ -162,10 +153,11 @@ export async function registerUserAction(input: {
   if (!input.accept_terms) {
     return { ok: false, message: "Please accept the terms to continue" };
   }
+  const { email, ...rest } = input;
   try {
     const res = await apiFetchPublic<AuthResponse>("/auth/register", {
       method: "POST",
-      body: { ...input, role: "member" as Role },
+      body: { ...rest, ...(email ? { email } : {}) },
     });
     await persistToken(res.token);
   } catch (e) {

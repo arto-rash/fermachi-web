@@ -80,12 +80,27 @@ export function PhoneField({
 }) {
   const t = useT();
   const { locale } = useLocale();
+  // Country + national number as typed. Seeded from the incoming value.
   const init = useMemo(() => parseInitial(value, defaultCountry), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [country, setCountry] = useState<CountryCode>(init.country);
   const [national, setNational] = useState(init.national);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // The last E.164 we handed up. Anything else arriving in `value` came from the
+  // parent (a demo-login chip, a reset), so the display has to catch up.
+  const lastEmitted = useRef(value);
+
+  useEffect(() => {
+    // Our own emission echoing back: re-parsing it would reformat mid-keystroke
+    // and fight the caret.
+    if (value === lastEmitted.current) return;
+    const next = parseInitial(value, defaultCountry);
+    setCountry(next.country);
+    setNational(next.national);
+    lastEmitted.current = value;
+  }, [value, defaultCountry]);
 
   useEffect(() => {
     if (!open) return;
@@ -98,9 +113,11 @@ export function PhoneField({
 
   function emit(nextNational: string, nextCountry: CountryCode) {
     const digits = nextNational.replace(/\D/g, "");
-    if (!digits) return onChangeE164("");
-    const parsed = parsePhoneNumberFromString(digits, nextCountry);
-    onChangeE164(parsed?.number ?? `+${callingCode(nextCountry)}${digits}`);
+    const next = digits
+      ? parsePhoneNumberFromString(digits, nextCountry)?.number ?? `+${callingCode(nextCountry)}${digits}`
+      : "";
+    lastEmitted.current = next;
+    onChangeE164(next);
   }
 
   function onType(raw: string) {

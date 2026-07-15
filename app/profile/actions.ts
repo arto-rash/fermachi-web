@@ -55,7 +55,9 @@ function buildBody(formData: FormData): UpdateProfileBody {
   };
   return {
     name: get("name"),
-    phone: get("phone") || null,
+    // No `phone`: it is the sign-in identity and the API rejects it here.
+    // Blank email clears it.
+    email: get("email") || null,
     avatar_url: get("avatar_url") || null,
     region: get("region") || null,
     // 2-letter ISO code, stored lower-case to match the rest of the app.

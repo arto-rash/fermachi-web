@@ -9,7 +9,6 @@ import { fmtMoney } from "@/lib/format";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import { AddListingDialog } from "./AddTractorDialog";
-import { VerifyGate } from "@/components/VerifyGate";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +23,6 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
     listCategories(),
   ]);
   const listings = pickArray(listingsRes);
-
-  // Selling is gated on a confirmed email (the API rejects publishing too).
-  if (user.email_verified === false) {
-    return (
-      <div>
-        <PageHeader title={t.owner.fleet.title} subtitle={`${listingsRes.meta.total}`} />
-        <VerifyGate email={user.email} />
-      </div>
-    );
-  }
 
   return (
     <div>
