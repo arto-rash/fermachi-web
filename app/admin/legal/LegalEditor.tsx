@@ -207,7 +207,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
         {editing?.kind === "intro" ? (
           <EditorPanel editor={editor} onLink={editLink} onSave={saveEditing} onCancel={cancelEditing} saving={pending} t={t} />
         ) : (
-          <div className="ai-markdown mt-2 text-sm text-[var(--foreground)]" dangerouslySetInnerHTML={{ __html: doc.intro || `<span class="text-[var(--muted)]">—</span>` }} />
+          <div className="ai-markdown mt-2 text-sm text-[var(--foreground)]" dangerouslySetInnerHTML={{ __html: doc.intro || `<span class="text-[var(--muted)]">–</span>` }} />
         )}
       </div>
 
@@ -231,7 +231,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
                       className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[15px] font-semibold"
                     />
                   ) : (
-                    <div className="font-semibold text-[15px] truncate">{s.heading || <span className="text-[var(--muted)]">—</span>}</div>
+                    <div className="font-semibold text-[15px] truncate">{s.heading || <span className="text-[var(--muted)]">–</span>}</div>
                   )}
                 </div>
                 {!open && (
@@ -241,7 +241,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
                     <button type="button" onClick={() => openSection(i)} className="btn btn-outline btn-sm">
                       {t.admin.legal.edit}
                     </button>
-                    <IconBtn label="🗑" title={t.admin.legal.delete} disabled={pending} onClick={() => deletePoint(i)} />
+                    <IconBtn label="✕" title={t.admin.legal.delete} disabled={pending} onClick={() => deletePoint(i)} />
                   </div>
                 )}
               </div>
@@ -374,7 +374,7 @@ function Toolbar({ editor, onLink }: { editor: Editor | null; onLink: () => void
       <ToolbarButton title="Numbered list" label="1. List" active={editor.isActive("orderedList")} on={() => editor.chain().focus().toggleOrderedList().run()} />
       <ToolbarButton title="Quote" label="❝" active={editor.isActive("blockquote")} on={() => editor.chain().focus().toggleBlockquote().run()} />
       <ToolbarDivider />
-      <ToolbarButton title="Link" label="🔗" active={editor.isActive("link")} on={onLink} />
+      <ToolbarButton title="Link" label="Link" active={editor.isActive("link")} on={onLink} />
       <ToolbarDivider />
       <ToolbarButton title="Undo" label="↶" on={() => editor.chain().focus().undo().run()} />
       <ToolbarButton title="Redo" label="↷" on={() => editor.chain().focus().redo().run()} />

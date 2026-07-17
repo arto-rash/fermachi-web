@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BannerCarousel } from "@/components/BannerCarousel";
 import { CountUp } from "@/components/CountUp";
-import { Card, Chevron } from "@/components/ui";
+import { Card, Chevron, Icon } from "@/components/ui";
 import { MiniBot } from "@/components/MiniBot";
 import { listBanners, listBookings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
@@ -26,19 +26,19 @@ export default async function MemberDashboard() {
   const activeCount = bookings.filter((b) => ACTIVE_STATUSES.has(b.status)).length;
 
   const services = [
-    { emoji: "🚜", label: t.home.rentMachinery, href: "/marketplace?type=rental", tint: "#e3f3e7" },
-    { emoji: "🌿", label: t.home.fieldServices, href: "/marketplace?type=service", tint: "#dfeaf8" },
-    { emoji: "🧺", label: t.home.buySupplies, href: "/marketplace?type=goods", tint: "#fbedd2" },
-  ];
+    { icon: "tractor", label: t.home.rentMachinery, href: "/marketplace?type=rental", tint: "#e3f3e7", color: "#2e7d43" },
+    { icon: "leaf", label: t.home.fieldServices, href: "/marketplace?type=service", tint: "#dfeaf8", color: "#2f5fa0" },
+    { icon: "basket", label: t.home.buySupplies, href: "/marketplace?type=goods", tint: "#fbedd2", color: "#9a6b1a" },
+  ] as const;
 
   const quickRows = [
-    { emoji: "🛒", label: t.home.placeAnOrder, href: "/farmer/book" },
-    { emoji: "📣", label: t.request.tabRequest, href: "/farmer/book?request=1" },
-    { emoji: "🏷️", label: t.nav.myListings, href: "/owner/fleet" },
-    { emoji: "🗺️", label: t.nav.myFarms, href: "/farmer/farms" },
-    { emoji: "🔧", label: t.nav.myEquipment, href: "/farmer/equipment" },
-    { emoji: "💬", label: t.nav.support, href: "/support" },
-  ];
+    { icon: "cart", label: t.home.placeAnOrder, href: "/farmer/book" },
+    { icon: "megaphone", label: t.request.tabRequest, href: "/farmer/book?request=1" },
+    { icon: "tag", label: t.nav.myListings, href: "/owner/fleet" },
+    { icon: "map", label: t.nav.myFarms, href: "/farmer/farms" },
+    { icon: "wrench", label: t.nav.myEquipment, href: "/farmer/equipment" },
+    { icon: "chat", label: t.nav.support, href: "/support" },
+  ] as const;
 
   return (
     <div className="space-y-5">
@@ -92,10 +92,10 @@ export default async function MemberDashboard() {
             <Link key={s.href} href={s.href} className="block press">
               <Card className="p-5 h-full card-hover">
                 <span
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl"
-                  style={{ backgroundColor: s.tint }}
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center"
+                  style={{ backgroundColor: s.tint, color: s.color }}
                 >
-                  {s.emoji}
+                  <Icon name={s.icon} size={24} />
                 </span>
                 <div className="mt-3 font-bold">{s.label}</div>
               </Card>
@@ -103,8 +103,8 @@ export default async function MemberDashboard() {
           ))}
           <Link href="/owner/fleet" className="block press">
             <Card className="p-5 h-full !bg-[var(--primary)] !border-[var(--primary)] text-white card-hover">
-              <span className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">
-                💰
+              <span className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
+                <Icon name="coins" size={24} />
               </span>
               <div className="mt-3 font-bold">{t.home.sellAndEarn}</div>
             </Card>
@@ -115,7 +115,9 @@ export default async function MemberDashboard() {
       {/* Nearby requests – the provider work feed, one slim row. */}
       <Link href="/owner/requests" className="block press">
         <Card className="p-4 flex items-center gap-3 card-hover">
-          <span className="w-10 h-10 rounded-xl bg-[#dfeaf8] flex items-center justify-center">📣</span>
+          <span className="w-10 h-10 rounded-xl bg-[#dfeaf8] flex items-center justify-center text-[#2f5fa0]">
+            <Icon name="megaphone" size={20} />
+          </span>
           <span className="flex-1">
             <span className="block font-bold text-sm">{t.home.nearbyRequests}</span>
             <span className="block text-xs text-[var(--muted)]">{t.home.nearbyRequestsHint}</span>
@@ -134,8 +136,8 @@ export default async function MemberDashboard() {
                 href={r.href}
                 className="flex items-center gap-3 px-4 py-3.5 hover:bg-[#f6f8f3] transition-colors"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#e3f3e7] flex items-center justify-center">
-                  {r.emoji}
+                <span className="w-9 h-9 rounded-xl bg-[#e3f3e7] flex items-center justify-center text-[#2e7d43]">
+                  <Icon name={r.icon} size={18} />
                 </span>
                 <span className="flex-1 font-medium text-sm">{r.label}</span>
                 <Chevron dir="right" size={14} />

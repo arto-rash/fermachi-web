@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
 import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
+import { Icon } from "@/components/ui";
 import { tService } from "@/lib/i18n";
 import type { Category, Listing, ListingType } from "@/lib/api-types";
 import { loadMoreListings } from "./actions";
@@ -27,7 +28,7 @@ function Chip({
   active,
   onClick,
 }: {
-  label: string;
+  label: React.ReactNode;
   active: boolean;
   onClick: () => void;
 }) {
@@ -111,12 +112,49 @@ export function MarketplaceBrowser({
     [categories, type],
   );
 
+  // Root-to-leaf path of the selected node, driving the refinement chip rows.
+  const selectedPath = useMemo(() => {
+    if (categoryId == null) return [] as Category[];
+    const walk = (nodes: Category[], path: Category[]): Category[] | null => {
+      for (const n of nodes) {
+        if (n.id === categoryId) return [...path, n];
+        const hit = n.children?.length ? walk(n.children, [...path, n]) : null;
+        if (hit) return hit;
+      }
+      return null;
+    };
+    return walk(visibleCategories, []) ?? [];
+  }, [visibleCategories, categoryId]);
+
+  const drillRows = useMemo(
+    () =>
+      selectedPath
+        .filter((n) => n.children?.length)
+        .map((n) => ({ parent: n, children: n.children! })),
+    [selectedPath],
+  );
+
+  // This browser filters client-side, so a parent chip must match its whole
+  // subtree - listings attach to leaf categories now.
+  const categorySubtree = useMemo(() => {
+    if (categoryId == null) return null;
+    const node = selectedPath[selectedPath.length - 1];
+    const ids = new Set<number>();
+    const collect = (n: Category) => {
+      ids.add(n.id);
+      n.children?.forEach(collect);
+    };
+    if (node) collect(node);
+    else ids.add(categoryId);
+    return ids;
+  }, [categoryId, selectedPath]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = items.filter(
       (l) =>
         (type === null || l.type === type) &&
-        (categoryId === null || l.category_id === categoryId) &&
+        (categorySubtree === null || (l.category_id != null && categorySubtree.has(l.category_id))) &&
         (!q || l.title.toLowerCase().includes(q)),
     );
     if (nearMe && hasHome) {
@@ -136,7 +174,7 @@ export function MarketplaceBrowser({
         .map((x) => (x.d == null ? x.l : { ...x.l, distance_km: x.d }));
     }
     return list;
-  }, [items, type, categoryId, query, nearMe, hasHome, homeLat, homeLng]);
+  }, [items, type, categorySubtree, query, nearMe, hasHome, homeLat, homeLng]);
 
   return (
     <div className="space-y-4">
@@ -166,7 +204,12 @@ export function MarketplaceBrowser({
         ))}
         {hasHome && (
           <Chip
-            label={`📍 ${t.discover.nearMe}`}
+            label={
+              <span className="inline-flex items-center gap-1">
+                <Icon name="pin" size={13} />
+                {t.discover.nearMe}
+              </span>
+            }
             active={nearMe}
             onClick={() => setNearMe((v) => !v)}
           />
@@ -183,11 +226,31 @@ export function MarketplaceBrowser({
           <Chip
             key={c.id}
             label={tService(t, c.slug, c.name)}
-            active={categoryId === c.id}
+            active={selectedPath[0]?.id === c.id}
             onClick={() => setCategoryId(c.id)}
           />
         ))}
       </div>
+
+      {/* One refinement row per drilled level; a parent chip is a complete
+          shelf (subtree filtering), each row narrows it - no modal needed. */}
+      {drillRows.map((row) => (
+        <div key={row.parent.id} className="flex flex-wrap gap-2">
+          <Chip
+            label={t.discover.wholeCategory(tService(t, row.parent.slug, row.parent.name))}
+            active={categoryId === row.parent.id}
+            onClick={() => setCategoryId(row.parent.id)}
+          />
+          {row.children.map((c) => (
+            <Chip
+              key={c.id}
+              label={tService(t, c.slug, c.name)}
+              active={selectedPath.some((pnode) => pnode.id === c.id)}
+              onClick={() => setCategoryId(c.id)}
+            />
+          ))}
+        </div>
+      ))}
 
       {filtered.length === 0 ? (
         <div className="card p-10 text-center">

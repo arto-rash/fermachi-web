@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
 import { addTractorAction, editTractorAction, uploadImageAction } from "./actions";
 import { tListingType } from "@/lib/i18n";
@@ -45,10 +46,19 @@ export function AddListingDialog({
   const [unitMode, setUnitMode] = useState<string>(
     editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "",
   );
-  const category = useMemo(
-    () => categories.find((c) => c.id === categoryId) ?? null,
-    [categories, categoryId],
-  );
+  // The selected node can sit anywhere in the taxonomy tree, so index it flat.
+  const byId = useMemo(() => {
+    const map = new Map<number, Category>();
+    const walk = (nodes: Category[]) => {
+      for (const n of nodes) {
+        map.set(n.id, n);
+        if (n.children?.length) walk(n.children);
+      }
+    };
+    walk(categories);
+    return map;
+  }, [categories]);
+  const category = byId.get(categoryId) ?? null;
   const type = category?.type ?? editing?.type ?? "rental";
   const isGoods = type === "goods";
 
@@ -108,20 +118,15 @@ export function AddListingDialog({
               {/* photo_url is set by the image field below (upload or pasted URL). */}
               <input type="hidden" name="photo_url" value={photoUrl} />
 
+              {/* Drill-down taxonomy picker (mirrors mobile); the picked id
+                  travels in a hidden field since the picker isn't a select. */}
+              <input type="hidden" name="category_id" value={categoryId} />
               <Labeled label={t.owner.fleet.categoryLabel}>
-                <select
-                  name="category_id"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(Number(e.target.value))}
-                  className="input"
-                  required
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} · {tListingType(t, c.type)}
-                    </option>
-                  ))}
-                </select>
+                <CategoryPicker
+                  categories={categories}
+                  selectedId={categoryId}
+                  onPick={(c) => setCategoryId(c.id)}
+                />
               </Labeled>
 
               <Input

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardHeader, Stat, StatusBadge, Chevron } from "@/components/ui";
+import { Card, CardHeader, Stat, StatusBadge, Chevron, Icon } from "@/components/ui";
 import { DonutChart, type DonutSegment } from "@/components/DonutChart";
 import {
   adminListBookings,
@@ -95,7 +95,7 @@ export default async function AdminOverview() {
             </div>
             <h1 className="text-[26px] sm:text-3xl font-bold mt-1.5 flex items-center gap-2.5">
               {t.admin.overview.title}
-              <span className="animate-float inline-block">🌱</span>
+              <span className="animate-float inline-block text-[var(--primary)]"><Icon name="seedling" size={24} /></span>
             </h1>
           </div>
           {pending > 0 && (

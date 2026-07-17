@@ -75,7 +75,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
                       <div className="font-medium">{l.title}</div>
                       <div className="text-xs text-[var(--muted)]">
                         {l.provider?.name ?? ""}
-                        {count > 1 ? ` · ${count} 📷` : ""}
+                        {count > 1 ? ` · ${count} ${t.moderation.photos.toLowerCase()}` : ""}
                       </div>
                     </div>
                     <span className={badgeClass[st] ?? "badge badge-gray"}>{label[st] ?? st}</span>

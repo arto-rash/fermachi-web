@@ -16,6 +16,55 @@ export function Card({
  * Modern chevron, replacing the dated long unicode arrows (← →) used for
  * back/forward affordances across the app. Inherits color via currentColor.
  */
+/**
+ * Stroke icons in the same visual language as the AppShell nav paths. These
+ * replaced the color emoji that used to sit on the home tiles: emoji render
+ * differently on every OS and read as filler, not product.
+ */
+const ICON_PATHS = {
+  tractor: "M3 16.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0zM14.5 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0zM10 16.5h4.5M5 13V8h6l2.5 5M12 8V5h3.5L17 10.5",
+  leaf: "M6 19C6 10.5 12.5 5 20 4.5 20 13 15 19 7.5 19H6zM6 19c2-5 5.5-8.5 10-10.5",
+  basket: "M4 9.5h16M6 9.5 7.5 20h9L18 9.5M9.5 9.5 12 4l2.5 5.5",
+  cart: "M3 4.5h2.2L7.5 16h10.6L21 8H6.3M9.8 20.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM16.8 20.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z",
+  megaphone: "M4 10.5v3a1 1 0 0 0 1 1h2.5L14 19V5l-6.5 4.5H5a1 1 0 0 0-1 1zM17.5 9s1.5 1 1.5 3-1.5 3-1.5 3",
+  tag: "M3.5 3.5H11l9.5 9.5-7.5 7.5-9.5-9.5v-7.5zM7.6 7.6h.01",
+  map: "M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13",
+  wrench: "M14.5 6.5a4.3 4.3 0 0 0-5.7 5.7L3.5 17.5l3 3 5.3-5.3a4.3 4.3 0 0 0 5.7-5.7L14 13l-3-3 3.5-3.5z",
+  chat: "M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2.3-2.8a8.5 8.5 0 1 1 14.2-5.7z",
+  coins: "M12 3.5c3.9 0 7 1.2 7 2.75S15.9 9 12 9 5 7.8 5 6.25 8.1 3.5 12 3.5zM5 6.5v5.5c0 1.55 3.1 2.75 7 2.75s7-1.2 7-2.75V6.5M5 12v5.5c0 1.55 3.1 2.75 7 2.75s7-1.2 7-2.75V12",
+  pin: "M12 21s-6.5-5.7-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.3 12 21 12 21zM12 12.4a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  seedling: "M12 21v-8M12 13c0-4.2 3.2-7 7.5-7 0 4.2-3.2 7-7.5 7zM12 13c0-3-2.3-5-5.5-5 0 3 2.3 5 5.5 5z",
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;
+
+export function Icon({
+  name,
+  size = 22,
+  className = "",
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
 export function Chevron({
   dir = "right",
   size = 16,

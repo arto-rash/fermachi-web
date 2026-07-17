@@ -48,7 +48,11 @@ export default async function ListingDetailPage({
       <PageHeader
         title={listing.title}
         subtitle={`${tListingType(t, listing.type)}${
-          listing.category ? ` · ${tService(t, listing.category.slug, listing.category.name)}` : ""
+          listing.category_path?.length
+            ? ` · ${listing.category_path.map((n) => tService(t, n.slug, n.name)).join(" › ")}`
+            : listing.category
+              ? ` · ${tService(t, listing.category.slug, listing.category.name)}`
+              : ""
         }`}
       />
 
