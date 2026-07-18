@@ -9,15 +9,6 @@ import { useT } from "@/components/LocaleProvider";
 import { PhoneField } from "@/components/PhoneField";
 import type { Sector } from "@/lib/api-types";
 
-// Seeded demo accounts (all password `password`) for one-tap testing. Same
-// numbers as the mobile chips and DemoDataSeeder.
-const DEMO_ACCOUNTS = [
-  { phone: "+994501000001", label: "Üzv 1" },
-  { phone: "+994501000002", label: "Üzv 2" },
-  { phone: "+994501000003", label: "Üzv 3" },
-  { phone: "+994501000000", label: "Admin" },
-] as const;
-
 export function LoginForm({
   initialMode = "login",
   sectors,
@@ -95,21 +86,6 @@ export function LoginForm({
       <Link href="/forgot-password" className="mt-3 block text-center text-sm font-semibold text-[var(--primary)] hover:underline">
         {t.login.forgotPassword}
       </Link>
-
-      <div className="mt-5">
-        <div className="mb-2 block text-sm font-semibold text-[var(--foreground)]">{t.login.demoTitle}</div>
-        <div className="flex flex-wrap gap-2">
-          {DEMO_ACCOUNTS.map((d) => (
-            <form key={d.phone} action={run}>
-              <input type="hidden" name="phone" value={d.phone} />
-              <input type="hidden" name="password" value="password" />
-              <button type="submit" disabled={pending} title={d.phone} className="btn btn-outline btn-sm disabled:opacity-60">
-                {d.label}
-              </button>
-            </form>
-          ))}
-        </div>
-      </div>
 
       {/* By continuing you agree to the legal terms (register has an explicit checkbox). */}
       <p className="text-xs text-[var(--muted)] mt-6">
