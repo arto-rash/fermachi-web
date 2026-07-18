@@ -29,7 +29,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   }
   const u = detail.data;
   const s = detail.stats;
-  const recent = detail.recent_bookings.data;
+  const recent = detail.recent_bookings;
   const au = t.admin.users;
 
   const contact: { label: string; value: string }[] = [

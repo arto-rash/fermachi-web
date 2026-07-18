@@ -446,7 +446,9 @@ export interface AdminUserDetail {
     spent: number;
     earned: number;
   };
-  recent_bookings: { data: Booking[] };
+  // A nested resource collection serializes as a plain array (the `data`
+  // wrapper is only added for a top-level resource response).
+  recent_bookings: Booking[];
 }
 
 export interface ContactSettings {
