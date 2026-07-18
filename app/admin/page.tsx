@@ -72,10 +72,12 @@ export default async function AdminOverview() {
     .map((s) => ({ label: tSector(t, s.slug, s.name), value: s.farms }));
 
   // The three triage queues an admin lands here to clear.
-  const triage: { label: string; value: number; href: string; icon: IconName; tile: string }[] = [
-    { label: o.pendingModeration, value: pendingModeration, href: "/admin/listings", icon: "shield", tile: "tile-gold" },
-    { label: o.openSupport, value: openSupport, href: "/admin/support", icon: "chat", tile: "tile-sky" },
-    { label: o.suspendedUsers, value: suspended, href: "/admin/users", icon: "users", tile: "tile" },
+  // Soft-tinted chips, same language as the farmer home + the Manage grid below
+  // (not the loud gradient tiles). A quiet per-queue tint hints at severity.
+  const triage: { label: string; value: number; href: string; icon: IconName; bg: string; fg: string }[] = [
+    { label: o.pendingModeration, value: pendingModeration, href: "/admin/listings", icon: "shield", bg: "#fdf3df", fg: "#b7791f" },
+    { label: o.openSupport, value: openSupport, href: "/admin/support", icon: "chat", bg: "#dfeaf8", fg: "#2f5fa0" },
+    { label: o.suspendedUsers, value: suspended, href: "/admin/users", icon: "users", bg: "#fbe4e0", fg: "#c0392b" },
   ];
 
   // Quick links to every admin section (the dashboard's navigational job).
@@ -127,8 +129,11 @@ export default async function AdminOverview() {
           {triage.map((q) => (
             <Link key={q.href + q.label} href={q.href} className="block press">
               <Card className="p-5 flex items-center gap-4 card-hover">
-                <span className={`${q.tile} w-12 h-12 flex items-center justify-center text-white`}>
-                  <Icon name={q.icon} size={22} />
+                <span
+                  className="w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{ backgroundColor: q.bg, color: q.fg }}
+                >
+                  <Icon name={q.icon} size={20} />
                 </span>
                 <div className="flex-1">
                   <div className="stat-num text-[26px] leading-none font-bold">{q.value}</div>
