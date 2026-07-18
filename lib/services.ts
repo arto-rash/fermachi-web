@@ -2,6 +2,7 @@ import "server-only";
 import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
   AdminStats,
+  AdminUserDetail,
   AiConversation,
   Banner,
   BannerInput,
@@ -438,6 +439,9 @@ type AdminQuery = Record<string, string | number>;
 
 export async function adminListUsers(query?: AdminQuery) {
   return apiFetch<Paginated<User>>("/admin/users", { query });
+}
+export async function adminGetUser(id: number) {
+  return apiFetch<AdminUserDetail>(`/admin/users/${id}`);
 }
 export async function adminSuspendUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/suspend`, { method: "PATCH" });

@@ -1,0 +1,144 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ApiError } from "@/lib/api";
+import { Avatar, Card, CardHeader, Chevron, Icon, Stat, StatusBadge } from "@/components/ui";
+import { SectorIcon } from "@/components/SectorIcon";
+import { adminGetUser } from "@/lib/services";
+import { requireRole } from "@/lib/session";
+import { getLocale, getT } from "@/lib/locale";
+import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
+import { tSector, tStatus } from "@/lib/i18n";
+import { UserRowActions } from "../UserRowActions";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin");
+  const { id } = await params;
+  const userId = Number(id);
+  if (!Number.isFinite(userId)) notFound();
+
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+
+  let detail;
+  try {
+    detail = await adminGetUser(userId);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  }
+  const u = detail.data;
+  const s = detail.stats;
+  const recent = detail.recent_bookings.data;
+  const au = t.admin.users;
+
+  const contact: { label: string; value: string }[] = [
+    { label: au.dPhone, value: u.phone ?? "–" },
+    { label: au.dEmail, value: u.email ?? "–" },
+    { label: au.tRegion, value: [u.region, u.country?.toUpperCase()].filter(Boolean).join(" · ") || "–" },
+    { label: au.dJoined, value: fmtDate(u.created_at, locale) },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <Link href="/admin/users" className="inline-flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--foreground)]">
+        <Chevron dir="left" size={14} /> {au.title}
+      </Link>
+
+      {/* Identity */}
+      <Card className="p-5">
+        <div className="flex items-start gap-4 flex-wrap">
+          <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" size={56} />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-bold">{u.name}</h1>
+              {u.is_active ? (
+                <span className="badge badge-green">{au.active}</span>
+              ) : (
+                <span className="badge badge-red">{au.suspended}</span>
+              )}
+              {u.phone_verified === false && <span className="badge badge-amber">{au.dUnverified}</span>}
+            </div>
+            <div className="text-sm text-[var(--muted)] mt-0.5">
+              {(u.roles ?? []).map((r) => t.userRole[r]).join(", ")}
+              {(u.rating_count ?? 0) > 0 && ` · ★ ${u.rating_avg.toFixed(1)} (${u.rating_count})`}
+            </div>
+          </div>
+          <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
+        </div>
+      </Card>
+
+      {/* Activity */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Stat label={au.dOrdersPlaced} value={s.orders_placed} />
+        <Stat label={au.dJobsTaken} value={s.jobs_taken} />
+        <Stat label={au.dSpent} value={fmtMoney(s.spent, "AZN", locale)} />
+        <Stat label={au.dEarned} value={fmtMoney(s.earned, "AZN", locale)} />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Contact + profile */}
+        <Card>
+          <CardHeader title={au.dProfile} />
+          <div className="p-5 space-y-3">
+            {contact.map((row) => (
+              <div key={row.label} className="flex items-center justify-between gap-4 text-sm">
+                <span className="text-[var(--muted)]">{row.label}</span>
+                <span className="font-medium text-right">{row.value}</span>
+              </div>
+            ))}
+            {u.sectors && u.sectors.length > 0 && (
+              <div className="pt-1">
+                <div className="text-[var(--muted)] text-sm mb-1.5">{au.tSectors}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {u.sectors.map((sec) => (
+                    <span
+                      key={sec.slug}
+                      className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
+                    >
+                      <SectorIcon name={sec.icon} size={12} />
+                      {tSector(t, sec.slug, sec.name)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="flex items-center gap-4 pt-2 text-sm">
+              <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
+                <Icon name="map" size={15} /> {s.farms} {au.dFarms}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
+                <Icon name="tag" size={15} /> {s.listings} {au.dListings}
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Recent activity */}
+        <Card>
+          <CardHeader title={t.admin.overview.recent} />
+          {recent.length === 0 ? (
+            <div className="p-8 text-center text-[var(--muted)] text-sm">{t.admin.overview.noBookings}</div>
+          ) : (
+            <ul className="divide-y">
+              {recent.map((bk) => (
+                <li key={bk.id} className="flex items-center gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-sm truncate">{bk.reference}</div>
+                    <div className="text-xs text-[var(--muted)]">
+                      {tStatus(t, bk.status)} · {bk.requested_at ? fmtDateTime(bk.requested_at, locale) : ""}
+                    </div>
+                  </div>
+                  <StatusBadge status={bk.status} />
+                  <div className="text-sm font-semibold tabular-nums">
+                    {fmtMoney(bk.final_price ?? bk.quoted_price ?? 0, bk.currency, locale)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -434,6 +434,21 @@ export interface SocialLink {
 }
 
 /** The site-wide contact block (footer/contact page). All fields nullable. */
+/** GET /admin/users/{id} — profile + activity aggregates + recent bookings. */
+export interface AdminUserDetail {
+  data: User;
+  stats: {
+    farms: number;
+    listings: number;
+    orders_placed: number;
+    jobs_taken: number;
+    completed: number;
+    spent: number;
+    earned: number;
+  };
+  recent_bookings: { data: Booking[] };
+}
+
 export interface ContactSettings {
   phone: string | null;
   email: string | null;

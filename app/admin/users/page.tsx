@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
 import { Pagination } from "@/components/Pagination";
@@ -65,13 +66,13 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               {users.map((u) => (
                 <tr key={u.id} className="hover:bg-[#f6f8f3]">
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
+                    <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3 group">
                       <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" />
                       <div>
-                        <div className="font-medium">{u.name}</div>
-                        <div className="text-xs text-[var(--muted)]">{u.email}</div>
+                        <div className="font-medium group-hover:text-[var(--primary)]">{u.name}</div>
+                        <div className="text-xs text-[var(--muted)]">{u.phone ?? u.email ?? "–"}</div>
                       </div>
-                    </div>
+                    </Link>
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {(u.roles ?? []).map((r) => t.userRole[r]).join(", ") || "–"}
