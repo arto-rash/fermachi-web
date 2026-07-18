@@ -1,64 +1,63 @@
 import Link from "next/link";
-import { Card, CardHeader, Stat, StatusBadge, Chevron, Icon } from "@/components/ui";
+import { Card, CardHeader, Stat, StatusBadge, Chevron, Icon, Avatar, type IconName } from "@/components/ui";
 import { DonutChart, type DonutSegment } from "@/components/DonutChart";
+import { BarChart } from "@/components/Chart";
 import {
   adminListBookings,
   adminListPayments,
-  adminListUsers,
+  adminListSupport,
   adminStats,
   pickArray,
 } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtCompactMoney, fmtMoney, fmtDateTime, fmtLongDate } from "@/lib/format";
-import { tService, tStatus, tListingType, tSector } from "@/lib/i18n";
+import { fmtCompactMoney, fmtMoney, fmtTime, fmtLongDate } from "@/lib/format";
+import { tStatus, tSector } from "@/lib/i18n";
 import type { AdminStats } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverview() {
   await requireRole("admin");
-  const [t, locale, statsRaw, bookingsRes, paymentsRes, usersRes] = await Promise.all([
+  const [t, locale, statsRaw, bookingsRes, paymentsRes, openSupportRes] = await Promise.all([
     getT(),
     getLocale(),
     adminStats().catch(() => null),
     adminListBookings().catch(() => ({ data: [] })),
     adminListPayments().catch(() => ({ data: [] })),
-    adminListUsers().catch(() => ({ data: [] })),
+    // Just the count of the open-tickets queue for the triage card.
+    adminListSupport("open", { per_page: 1 }).catch(() => null),
   ]);
   const stats: AdminStats | null = statsRaw;
   const bookings = pickArray(bookingsRes);
   const payments = pickArray(paymentsRes);
-  const users = pickArray(usersRes);
+  const o = t.admin.overview;
 
-  const totalUsers = stats?.users?.total ?? users.length;
+  const totalUsers = stats?.users?.total ?? 0;
+  const providers = stats?.users?.providers ?? 0;
+  const suspended = stats?.users?.suspended ?? 0;
   const totalBookings = stats?.bookings?.total ?? bookings.length;
-  const totalRevenue =
-    stats?.payments?.completed_total ??
-    bookings
-      .filter((b) => b.status === "completed")
-      .reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
   const activeBookings =
     stats?.bookings?.in_progress ??
     bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
+  const totalRevenue =
+    stats?.payments?.completed_total ??
+    bookings.filter((b) => b.status === "completed").reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
+  const heldPayments =
+    stats?.payments?.pending_total ??
+    payments.filter((p) => p.status === "held" || p.status === "pending").reduce((s, p) => s + (p.amount ?? 0), 0);
   const currency = bookings.find((b) => b.currency)?.currency;
+
+  const pendingModeration = stats?.listings?.pending_approval ?? 0;
+  const openSupport = openSupportRes?.meta?.total ?? 0;
 
   const recent = bookings
     .slice()
     .sort((a, b) => +new Date(b.requested_at) - +new Date(a.requested_at))
-    .slice(0, 8);
+    .slice(0, 6);
 
-  const heldPayments =
-    stats?.payments?.pending_total ??
-    payments
-      .filter((p) => p.status === "held" || p.status === "pending")
-      .reduce((s, p) => s + (p.amount ?? 0), 0);
-
-  const pending = stats?.listings?.pending_approval ?? 0;
-
-  // ---- Donut chart data (from cached /admin/stats) ----
+  // Bookings by status — the one chart that earns a donut.
   const b = stats?.bookings;
-  const ch = t.admin.overview.charts;
   const statusSegments: DonutSegment[] = [
     { label: tStatus(t, "pending"), value: b?.pending ?? 0, color: "#f0a92e" },
     { label: tStatus(t, "accepted"), value: b?.accepted ?? 0, color: "#2f9ed6" },
@@ -66,120 +65,147 @@ export default async function AdminOverview() {
     { label: tStatus(t, "completed"), value: b?.completed ?? 0, color: "#9aa394" },
     { label: tStatus(t, "cancelled"), value: b?.cancelled ?? 0, color: "#c0392b" },
   ];
-  const typeColors: Record<string, string> = { rental: "#1f6b3a", service: "#199e7e", goods: "#f0a92e" };
-  const typeSegments: DonutSegment[] = Object.entries(stats?.listings?.by_type ?? {}).map(([k, v]) => ({
-    label: tListingType(t, k),
-    value: v,
-    color: typeColors[k] ?? "#9aa394",
-  }));
-  const kindColors: Record<string, string> = { booking: "#1f6b3a", order: "#f0a92e" };
-  const kindLabels: Record<string, string> = { booking: ch.kindBooking, order: ch.kindOrder };
-  const kindSegments: DonutSegment[] = Object.entries(stats?.bookings?.by_kind ?? {}).map(([k, v]) => ({
-    label: kindLabels[k] ?? k,
-    value: v,
-    color: kindColors[k] ?? "#9aa394",
-  }));
-  // Which type of farming is most/least used, by number of farms (#).
-  const sectorPalette = ["#1f6b3a", "#199e7e", "#f0a92e", "#2f9ed6", "#c0392b", "#8e44ad", "#16a085", "#d35400", "#2c3e50", "#7f8c8d", "#27ae60", "#e67e22", "#2980b9"];
-  const sectorSegments: DonutSegment[] = (stats?.sectors ?? [])
+  // Sectors as a bar chart — a 13-slice donut was the worst of the old four.
+  const sectorBars = (stats?.sectors ?? [])
     .filter((s) => s.farms > 0)
-    .map((s, i) => ({ label: tSector(t, s.slug, s.name), value: s.farms, color: sectorPalette[i % sectorPalette.length] }));
+    .slice(0, 8)
+    .map((s) => ({ label: tSector(t, s.slug, s.name), value: s.farms }));
+
+  // The three triage queues an admin lands here to clear.
+  const triage: { label: string; value: number; href: string; icon: IconName; tile: string }[] = [
+    { label: o.pendingModeration, value: pendingModeration, href: "/admin/listings", icon: "shield", tile: "tile-gold" },
+    { label: o.openSupport, value: openSupport, href: "/admin/support", icon: "chat", tile: "tile-sky" },
+    { label: o.suspendedUsers, value: suspended, href: "/admin/users", icon: "users", tile: "tile" },
+  ];
+
+  // Quick links to every admin section (the dashboard's navigational job).
+  const manage: { label: string; href: string; icon: IconName }[] = [
+    { label: t.nav.moderation, href: "/admin/listings", icon: "shield" },
+    { label: t.nav.users, href: "/admin/users", icon: "users" },
+    { label: t.nav.support, href: "/admin/support", icon: "chat" },
+    { label: t.nav.conversations, href: "/admin/conversations", icon: "eye" },
+    { label: t.nav.bookings, href: "/admin/bookings", icon: "cart" },
+    { label: t.nav.payments, href: "/admin/payments", icon: "card" },
+    { label: t.nav.legal, href: "/admin/legal", icon: "doc" },
+    { label: t.nav.banners, href: "/admin/banners", icon: "image" },
+    { label: t.nav.settings, href: "/admin/settings", icon: "gear" },
+  ];
 
   return (
-    <div>
-      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 mb-6 animate-rise">
-        <div className="relative flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <div className="text-xs uppercase tracking-wider opacity-80">
-              {fmtLongDate(new Date(), locale, true)}
-            </div>
-            <h1 className="text-[26px] sm:text-3xl font-bold mt-1.5 flex items-center gap-2.5">
-              {t.admin.overview.title}
-              <span className="animate-float inline-block text-[var(--primary)]"><Icon name="seedling" size={24} /></span>
-            </h1>
-          </div>
-          {pending > 0 && (
-            <Link
-              href="/admin/listings"
-              className="glass-strong press rounded-2xl px-4 py-2.5 flex items-center gap-3 text-[var(--foreground)] no-underline"
-            >
-              <span className="tile tile-gold w-10 h-10 text-lg">⏳</span>
-              <span>
-                <span className="block text-xl font-bold leading-none">{pending}</span>
-                <span className="block text-xs text-[var(--muted)] mt-0.5">{t.nav.moderation}</span>
-              </span>
+    <div className="space-y-6">
+      {/* Hero */}
+      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 animate-rise">
+        <div className="text-xs uppercase tracking-wider opacity-80">{fmtLongDate(new Date(), locale, true)}</div>
+        <h1 className="text-[26px] sm:text-3xl font-bold mt-1.5 flex items-center gap-2.5">
+          {o.title}
+          <span className="animate-float inline-block text-[var(--primary)]">
+            <Icon name="seedling" size={24} />
+          </span>
+        </h1>
+      </div>
+
+      {/* KPIs — each routes to its section. */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
+        <Link href="/admin/users" className="block press">
+          <Stat label={o.totalUsers} value={totalUsers} hint={`${providers} ${t.nav.fleet.toLowerCase()}`} />
+        </Link>
+        <Link href="/admin/bookings" className="block press">
+          <Stat label={o.totalBookings} value={totalBookings} hint={o.activeHint(activeBookings)} />
+        </Link>
+        <Link href="/admin/payments" className="block press">
+          <Stat label={o.gmv} value={fmtCompactMoney(totalRevenue, currency, locale)} />
+        </Link>
+        <Link href="/admin/payments" className="block press">
+          <Stat label={o.inEscrow} value={fmtMoney(heldPayments, currency, locale)} />
+        </Link>
+      </div>
+
+      {/* Needs attention — the queues to clear. */}
+      <div>
+        <div className="text-sm font-bold mb-2">{o.needsAttention}</div>
+        <div className="grid sm:grid-cols-3 gap-4 stagger">
+          {triage.map((q) => (
+            <Link key={q.href + q.label} href={q.href} className="block press">
+              <Card className="p-5 flex items-center gap-4 card-hover">
+                <span className={`${q.tile} w-12 h-12 flex items-center justify-center text-white`}>
+                  <Icon name={q.icon} size={22} />
+                </span>
+                <div className="flex-1">
+                  <div className="stat-num text-[26px] leading-none font-bold">{q.value}</div>
+                  <div className="text-xs text-[var(--muted)] mt-1">
+                    {q.value === 0 ? o.allClear : q.label}
+                  </div>
+                </div>
+                <Chevron dir="right" size={16} />
+              </Card>
             </Link>
-          )}
+          ))}
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Stat label={t.admin.overview.totalUsers} value={totalUsers} />
-        <Stat
-          label={t.admin.overview.totalBookings}
-          value={totalBookings}
-          hint={t.admin.overview.activeHint(activeBookings)}
-        />
-        <Stat label={t.admin.overview.gmv} value={fmtCompactMoney(totalRevenue, currency, locale)} />
-        <Stat label={t.admin.overview.inEscrow} value={fmtMoney(heldPayments, currency, locale)} />
+      {/* Two charts, not four donuts. */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <DonutChart title={o.charts.bookingsByStatus} segments={statusSegments} emptyLabel={o.charts.empty} />
+        <Card className="p-5">
+          <div className="font-semibold text-base mb-4">{o.charts.sectors}</div>
+          {sectorBars.length ? (
+            <BarChart data={sectorBars} />
+          ) : (
+            <div className="text-sm text-[var(--muted)] py-10 text-center">{o.charts.empty}</div>
+          )}
+        </Card>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <DonutChart title={ch.bookingsByStatus} segments={statusSegments} emptyLabel={ch.empty} />
-        <DonutChart title={ch.listingsByType} segments={typeSegments} emptyLabel={ch.empty} />
-        <DonutChart title={ch.bookingsByKind} segments={kindSegments} emptyLabel={ch.empty} />
-        <DonutChart title={ch.sectors} segments={sectorSegments} emptyLabel={ch.empty} />
-      </div>
-
+      {/* Recent bookings — styled rows, not a bare table. */}
       <Card>
         <CardHeader
-          title={t.admin.overview.recent}
+          title={o.recent}
           action={
             <Link href="/admin/bookings" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] font-medium">
-              {t.admin.overview.all} <Chevron dir="right" size={13} />
+              {o.all} <Chevron dir="right" size={13} />
             </Link>
           }
         />
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-              <tr>
-                <th className="px-4 py-3 font-medium">{t.admin.overview.tBooking}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.overview.tFarmer}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.overview.tService}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.overview.tCreated}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.overview.tStatus}</th>
-                <th className="px-4 py-3 font-medium text-right">{t.admin.overview.tTotal}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {recent.map((b) => (
-                <tr key={b.id}>
-                  <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
-                  <td className="px-4 py-3 text-xs">{b.customer.name}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {tService(t, b.category?.slug, b.category?.name)}
-                  </td>
-                  <td className="px-4 py-3 text-xs">{fmtDateTime(b.requested_at, locale)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={b.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold">
-                    {fmtMoney(b.final_price ?? b.quoted_price ?? 0, b.currency, locale)}
-                  </td>
-                </tr>
-              ))}
-              {recent.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-[var(--muted)]">
-                    {t.admin.overview.noBookings}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        {recent.length === 0 ? (
+          <div className="p-10 text-center text-[var(--muted)]">{o.noBookings}</div>
+        ) : (
+          <ul className="divide-y">
+            {recent.map((bk) => (
+              <li key={bk.id} className="flex items-center gap-3 px-5 py-3">
+                <Avatar name={bk.customer?.name ?? "?"} src={bk.customer?.avatar_url} color="#1f6b3a" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium truncate">{bk.customer?.name ?? bk.reference}</div>
+                  <div className="text-xs text-[var(--muted)] truncate">
+                    {bk.reference} · {bk.requested_at ? fmtTime(bk.requested_at, locale) : ""}
+                  </div>
+                </div>
+                <StatusBadge status={bk.status} />
+                <div className="text-sm font-semibold tabular-nums w-20 text-right">
+                  {fmtMoney(bk.final_price ?? bk.quoted_price ?? 0, bk.currency, locale)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
+
+      {/* Manage — every admin section, one tap away. */}
+      <div>
+        <div className="text-sm font-bold mb-2">{o.manage}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 stagger">
+          {manage.map((m) => (
+            <Link key={m.href} href={m.href} className="block press">
+              <Card className="p-4 flex items-center gap-3 card-hover">
+                <span className="w-10 h-10 rounded-xl bg-[#e3f3e7] text-[var(--primary)] flex items-center justify-center">
+                  <Icon name={m.icon} size={20} />
+                </span>
+                <span className="flex-1 font-medium text-sm">{m.label}</span>
+                <Chevron dir="right" size={14} />
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

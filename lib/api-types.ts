@@ -415,6 +415,42 @@ export interface LegalDocInput {
   sections: LegalSection[];
 }
 
+/** Supported social platforms for the contact block (one of these per link). */
+export type SocialPlatform =
+  | "instagram"
+  | "facebook"
+  | "whatsapp"
+  | "telegram"
+  | "tiktok"
+  | "youtube"
+  | "linkedin"
+  | "x"
+  | "website";
+
+/** One social link: a known platform + its URL. */
+export interface SocialLink {
+  platform: string;
+  url: string;
+}
+
+/** The site-wide contact block (footer/contact page). All fields nullable. */
+export interface ContactSettings {
+  phone: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  socials: SocialLink[];
+}
+
+/** What the admin editor sends when saving the contact block. */
+export interface ContactSettingsInput {
+  phone?: string | null;
+  email?: string | null;
+  whatsapp?: string | null;
+  address?: string | null;
+  socials: SocialLink[];
+}
+
 export interface AuthResponse {
   token: string;
   user: User;

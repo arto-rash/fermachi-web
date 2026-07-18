@@ -7,6 +7,8 @@ import type {
   BannerInput,
   Booking,
   Category,
+  ContactSettings,
+  ContactSettingsInput,
   Conversation,
   Envelope,
   Equipment,
@@ -484,6 +486,26 @@ export async function adminUpdateLegal(
   const r = await apiFetch<{ data: LegalDoc[] }>(`/admin/legal/${slug}`, {
     method: "PUT",
     body: { documents },
+  });
+  return r.data;
+}
+
+// ---- Site settings (contact block) ----
+/** Public: the site contact block for the footer / contact page. */
+export async function getContact() {
+  const r = await apiFetchPublic<Envelope<ContactSettings>>("/settings/contact");
+  return r.data;
+}
+/** Admin: the contact block, for the editor. */
+export async function adminGetContact() {
+  const r = await apiFetch<Envelope<ContactSettings>>("/admin/settings/contact");
+  return r.data;
+}
+/** Admin: save the contact block (blank social URLs are dropped server-side). */
+export async function adminUpdateContact(body: ContactSettingsInput) {
+  const r = await apiFetch<Envelope<ContactSettings>>("/admin/settings/contact", {
+    method: "PUT",
+    body,
   });
   return r.data;
 }

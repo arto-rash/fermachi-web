@@ -1,21 +1,29 @@
 import { PageHeader } from "@/components/AppShell";
+import { ContactCard } from "@/components/ContactCard";
 import { SupportComposer } from "@/components/SupportComposer";
 import { SupportConversation } from "@/components/SupportConversation";
 import { SupportRatePrompt } from "@/components/SupportRatePrompt";
 import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
-import { getSupportThread } from "@/lib/services";
+import { getContact, getSupportThread } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { sendSupportMessageAction, uploadSupportImageAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
-  const [user, t, locale, thread] = await Promise.all([requireUser(), getT(), getLocale(), getSupportThread()]);
+  const [user, t, locale, thread, contact] = await Promise.all([
+    requireUser(),
+    getT(),
+    getLocale(),
+    getSupportThread(),
+    getContact().catch(() => null),
+  ]);
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader title={t.support.title} subtitle={t.support.subtitle} />
+      {contact && <ContactCard contact={contact} title={t.support.contactTitle} />}
       <Card className="overflow-hidden p-0">
         <SupportConversation
           messages={thread.messages ?? []}
