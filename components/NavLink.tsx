@@ -40,7 +40,10 @@ export function NavLink({
       onClick={(e) => {
         // Only for a plain in-app navigation (not cmd/ctrl/middle-click → new tab).
         if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-          setTarget(href);
+          // A link to the page we're already on does not change the pathname, so
+          // the "navigation committed" effect never fires to clear the target —
+          // starting the overlay here would spin it forever. Skip those.
+          if (href.split(/[?#]/)[0] !== pathname) setTarget(href);
         }
       }}
       aria-current={active ? "page" : undefined}

@@ -33,6 +33,16 @@ export function NavActiveProvider({ children }: { children: ReactNode }) {
     setTarget(null);
   }, [pathname]);
 
+  // Safety net: any navigation that doesn't change the pathname (a query-only
+  // self-nav, or a request that hangs) would otherwise leave `target` — and the
+  // loading overlay — stuck forever. Force-clear it after a hard ceiling so the
+  // overlay can never be permanent.
+  useEffect(() => {
+    if (!target) return;
+    const t = setTimeout(() => setTarget(null), 10000);
+    return () => clearTimeout(t);
+  }, [target]);
+
   return (
     <NavActiveContext.Provider value={{ target, setTarget, pathname }}>
       {children}

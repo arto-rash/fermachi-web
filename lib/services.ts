@@ -3,7 +3,6 @@ import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
   AdminStats,
   AiConversation,
-  AiUsage,
   Banner,
   BannerInput,
   Booking,
@@ -425,13 +424,6 @@ export async function getAiConversation(id: number) {
 }
 export async function deleteAiConversation(id: number) {
   return apiFetch<void>(`/ai/conversations/${id}`, { method: "DELETE" });
-}
-/**
- * Total account credit usage. `percent` is an integer 0–100, or `null` when
- * there's no credit limit / it's unavailable.
- */
-export async function getAiUsage() {
-  return apiFetch<AiUsage>("/ai/usage");
 }
 /** Stub-activate the FermachiAI subscription (payments not wired yet, #32). */
 export async function subscribeAi() {

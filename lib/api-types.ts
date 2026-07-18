@@ -365,17 +365,6 @@ export interface AiConversation {
   messages?: AiMessage[];
 }
 
-/**
- * Total account credit usage for FermachiAI. `percent` is an integer 0–100,
- * or `null` when there's no credit limit / it's unavailable.
- */
-export interface AiUsage {
-  usage: number | null;
-  limit: number | null;
-  remaining: number | null;
-  percent: number | null;
-}
-
 export interface Paginated<T> {
   data: T[];
   links: {

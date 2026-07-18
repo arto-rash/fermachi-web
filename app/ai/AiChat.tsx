@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Avatar, ProgressBar } from "@/components/ui";
+import { Avatar } from "@/components/ui";
 import { MiniBot } from "@/components/MiniBot";
 import { resolveAiLink } from "@/lib/aiLinks";
 import { useLocale, useT } from "@/components/LocaleProvider";
@@ -56,12 +56,9 @@ type Bubble = {
 export function AiChat({
   conversations,
   active,
-  usagePercent,
 }: {
   conversations: AiConversation[];
   active: Thread | null;
-  /** Total account credit usage (0–100), or null when unavailable/no limit. */
-  usagePercent: number | null;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -348,18 +345,6 @@ export function AiChat({
             </ul>
           )}
         </div>
-        {typeof usagePercent === "number" && (
-          <div className="border-t border-[var(--border)] px-3 py-2.5">
-            <div className="flex items-center justify-between text-[11px] text-[var(--muted)] mb-1.5">
-              <span>{t.ai.usage}</span>
-              <span className="tabular-nums">{usagePercent}%</span>
-            </div>
-            <ProgressBar
-              value={usagePercent}
-              tone={usagePercent >= 90 ? "danger" : "primary"}
-            />
-          </div>
-        )}
       </aside>
 
       {/* Thread */}

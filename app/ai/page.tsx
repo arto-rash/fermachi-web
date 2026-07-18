@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createAiConversation, getAiUsage, listAiConversations, pickArray } from "@/lib/services";
+import { createAiConversation, listAiConversations, pickArray } from "@/lib/services";
 import { AiChat } from "./AiChat";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +17,8 @@ export default async function AiPage({
     if (conv) redirect(`/ai/${conv.id}`);
   }
 
-  const [res, usage] = await Promise.all([
-    listAiConversations().catch(() => null),
-    getAiUsage().catch(() => null),
-  ]);
+  const res = await listAiConversations().catch(() => null);
   const conversations = res ? pickArray(res) : [];
 
-  return (
-    <AiChat
-      conversations={conversations}
-      active={null}
-      usagePercent={usage?.percent ?? null}
-    />
-  );
+  return <AiChat conversations={conversations} active={null} />;
 }

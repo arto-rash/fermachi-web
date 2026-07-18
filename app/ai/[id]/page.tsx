@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import {
   getAiConversation,
-  getAiUsage,
   listAiConversations,
   pickArray,
 } from "@/lib/services";
@@ -34,13 +33,6 @@ export default async function AiThreadPage({
 
   const conversations = listRes ? pickArray(listRes) : [active];
   const messages: AiMessage[] = active.messages ?? [];
-  const usage = await getAiUsage().catch(() => null);
 
-  return (
-    <AiChat
-      conversations={conversations}
-      active={{ ...active, messages }}
-      usagePercent={usage?.percent ?? null}
-    />
-  );
+  return <AiChat conversations={conversations} active={{ ...active, messages }} />;
 }
