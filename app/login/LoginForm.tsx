@@ -7,14 +7,16 @@ import { RegisterWizard } from "./RegisterWizard";
 import { EyeToggle } from "@/components/EyeToggle";
 import { useT } from "@/components/LocaleProvider";
 import { PhoneField } from "@/components/PhoneField";
-import type { Sector } from "@/lib/api-types";
+import type { Category, Sector } from "@/lib/api-types";
 
 export function LoginForm({
   initialMode = "login",
   sectors,
+  goodsCategories = [],
 }: {
   initialMode?: "login" | "register";
   sectors: Sector[];
+  goodsCategories?: Category[];
 }) {
   const t = useT();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
@@ -22,9 +24,10 @@ export function LoginForm({
   const [phone, setPhone] = useState("");
   const [state, run, pending] = useActionState<AuthState | null, FormData>(loginAction, null);
 
-  // Registration is its own 5-step wizard (account → code → photo → sectors → location).
+  // Registration is a branching wizard (account → code → role → farming/seller →
+  // photo → location), so the steps depend on the chosen role.
   if (mode === "register") {
-    return <RegisterWizard sectors={sectors} onSignIn={() => setMode("login")} />;
+    return <RegisterWizard sectors={sectors} goodsCategories={goodsCategories} onSignIn={() => setMode("login")} />;
   }
 
   return (

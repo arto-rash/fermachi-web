@@ -2,7 +2,7 @@ import { LoginForm } from "./LoginForm";
 import { BrandMark } from "@/components/BrandMark";
 import { LocaleToggle } from "@/components/LocaleToggle";
 import { getCurrentUser, homeForRoles } from "@/lib/session";
-import { listSectors } from "@/lib/services";
+import { listCategories, listSectors } from "@/lib/services";
 import { getT } from "@/lib/locale";
 import { redirect } from "next/navigation";
 
@@ -15,7 +15,12 @@ export default async function LoginPage({
 }) {
   const user = await getCurrentUser();
   if (user) redirect(homeForRoles(user.roles));
-  const [t, sectors, sp] = await Promise.all([getT(), listSectors().catch(() => []), searchParams]);
+  const [t, sectors, goodsCategories, sp] = await Promise.all([
+    getT(),
+    listSectors().catch(() => []),
+    listCategories("goods").catch(() => []),
+    searchParams,
+  ]);
   const mode = sp.mode === "register" ? "register" : "login";
   return (
     <div className="min-h-screen flex">
@@ -51,7 +56,7 @@ export default async function LoginPage({
           <LocaleToggle />
         </div>
         <div className="w-full max-w-md">
-          <LoginForm initialMode={mode} sectors={sectors} />
+          <LoginForm initialMode={mode} sectors={sectors} goodsCategories={goodsCategories} />
         </div>
       </div>
     </div>

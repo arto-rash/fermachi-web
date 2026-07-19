@@ -142,6 +142,12 @@ export async function registerUserAction(input: {
   region?: string | null;
   country?: string | null;
   locale: string;
+  /** Home point, once picked on the map (farmers also get a farm from it). */
+  home_lat?: number | null;
+  home_lng?: number | null;
+  /** How the member self-identified in the wizard (fermer / təchizatçı). */
+  is_farmer?: boolean;
+  is_seller?: boolean;
   accept_terms: boolean;
 }): Promise<AuthState> {
   if (!input.name || !input.phone || !input.password) {
@@ -160,6 +166,31 @@ export async function registerUserAction(input: {
       body: { ...rest, ...(email ? { email } : {}) },
     });
     await persistToken(res.token);
+  } catch (e) {
+    return toState(e);
+  }
+  return { ok: true };
+}
+
+/**
+ * Upsert the member's supplier (təchizatçı) business identity from the wizard,
+ * after the account exists (cookie authed). Best-effort at signup; also called
+ * from the profile page where the VÖEN a first sale needs gets added.
+ */
+export async function sellerProfileAction(input: {
+  business_name: string;
+  voen?: string | null;
+  category_ids?: number[];
+}): Promise<AuthState> {
+  try {
+    await apiFetch("/seller-profile", {
+      method: "PUT",
+      body: {
+        business_name: input.business_name,
+        voen: input.voen ?? null,
+        category_ids: input.category_ids ?? [],
+      },
+    });
   } catch (e) {
     return toState(e);
   }

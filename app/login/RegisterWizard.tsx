@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ChangeEvent } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import {
+  mdiBucketOutline,
+  mdiCow,
+  mdiCorn,
+  mdiFoodApple,
+  mdiPackageVariantClosed,
+  mdiSprout,
+  mdiSpray,
+  mdiStorefrontOutline,
+  mdiTractorVariant,
+} from "@mdi/js";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { EyeToggle } from "@/components/EyeToggle";
 import { OtpInput, ResendTimer } from "@/components/OtpInput";
@@ -10,11 +21,28 @@ import { PhoneField } from "@/components/PhoneField";
 import { SectorIcon } from "@/components/SectorIcon";
 import { azUpper } from "@/lib/format";
 import { tSector } from "@/lib/i18n";
-import { createOnboardingFarmAction, registerUserAction, requestOtpAction, uploadAndSetAvatarAction, verifyOtpAction } from "./actions";
-import type { Sector } from "@/lib/api-types";
+import {
+  createOnboardingFarmAction,
+  registerUserAction,
+  requestOtpAction,
+  sellerProfileAction,
+  uploadAndSetAvatarAction,
+  verifyOtpAction,
+} from "./actions";
+import type { Category, Sector } from "@/lib/api-types";
 
-/** 1 credentials · 2 SMS code · 3 photo · 4 sectors · 5 location. */
-const TOTAL_STEPS = 5;
+/** An @mdi glyph per top-level Goods category (they carry no icon of their own). */
+const GOODS_ICON: Record<string, string> = {
+  seed: mdiSprout,
+  fertilizer: mdiBucketOutline,
+  feed: mdiCorn,
+  produce: mdiFoodApple,
+  livestock: mdiCow,
+  "plant-protection": mdiSpray,
+};
+
+/** The wizard branches on the role step; steps are derived, not a fixed count. */
+type StepKey = "credentials" | "otp" | "role" | "farming" | "seller" | "photo" | "location";
 
 // MapLibre is client-only; load with ssr disabled (same as FarmDialog).
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
@@ -40,7 +68,15 @@ async function reverseGeocode(pt: Pt, lang: string): Promise<string | null> {
   }
 }
 
-export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSignIn?: () => void }) {
+export function RegisterWizard({
+  sectors,
+  goodsCategories = [],
+  onSignIn,
+}: {
+  sectors: Sector[];
+  goodsCategories?: Category[];
+  onSignIn?: () => void;
+}) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
@@ -48,8 +84,8 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
   const [step, setStep] = useState(1);
 
-  // Step 1 — credentials. The phone is the account identity; email is optional
-  // and can just as well be added later from Profile.
+  // Credentials. The phone is the account identity; email is optional and can
+  // just as well be added later from Profile.
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [region, setRegion] = useState("");
@@ -57,13 +93,16 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   const [confirm, setConfirm] = useState("");
   const [accepted, setAccepted] = useState(false);
 
-  // Step 2 — the SMS code. `otpToken` is the proof that the number is theirs;
-  // without it the account cannot be created at all.
+  // The SMS code. `otpToken` is the proof that the number is theirs; without it
+  // the account cannot be created at all.
   const [code, setCode] = useState("");
   const [otpToken, setOtpToken] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(60);
 
-  // Step 3 — optional profile photo (a File until the account exists, then uploaded).
+  // Role — farmer, supplier, or both.
+  const [role, setRole] = useState({ farmer: false, seller: false });
+
+  // Optional profile photo (a File until the account exists, then uploaded).
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -76,11 +115,18 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     }
   }
 
-  // Step 4
+  // Farming — production sectors (farmers only).
   const [picked, setPicked] = useState<number[]>([]);
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggleSector = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  // Step 5
+  // Seller — minimal business identity (suppliers only).
+  const [businessName, setBusinessName] = useState("");
+  const [voen, setVoen] = useState("");
+  const [productCats, setProductCats] = useState<number[]>([]);
+  const toggleProduct = (id: number) =>
+    setProductCats((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  // Location
   const [point, setPoint] = useState<Pt | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoDenied, setGeoDenied] = useState(false);
@@ -91,10 +137,24 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const steps = useMemo<StepKey[]>(
+    () => [
+      "credentials",
+      "otp",
+      "role",
+      ...(role.farmer ? (["farming"] as StepKey[]) : []),
+      ...(role.seller ? (["seller"] as StepKey[]) : []),
+      "photo",
+      "location",
+    ],
+    [role.farmer, role.seller],
+  );
+  const total = steps.length;
+  const stepKey = steps[Math.min(step, total) - 1];
+
   function runGeocode(pt: Pt) {
     // The point moved: drop the now-stale region so a wrong one is never used for
-    // the auto-created farm while the fresh lookup is in flight (#21). Region is
-    // derived-only here (no input), so it always tracks the latest point.
+    // the auto-created farm while the fresh lookup is in flight (#21).
     geoRegion.current = null;
     setRegion("");
     void reverseGeocode(pt, locale).then((r) => {
@@ -132,12 +192,12 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
 
   // Auto-locate the first time the user reaches the location step.
   useEffect(() => {
-    if (step !== TOTAL_STEPS || located.current) return;
+    if (stepKey !== "location" || located.current) return;
     located.current = true;
     const id = setTimeout(() => locate(true), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [stepKey]);
 
   function onPointPicked(p: Pt) {
     setPoint(p);
@@ -158,7 +218,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   /**
    * Ask for a code. Doubles as the step-1 gate: the API refuses a number that is
    * already registered (and sends no SMS), so a taken number surfaces here rather
-   * than after four more steps. A 422 is also how the resend cooldown and the
+   * than after more steps. A 422 is also how the resend cooldown and the
    * per-number daily cap come back.
    */
   async function sendCode(): Promise<boolean> {
@@ -186,29 +246,49 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         return;
       }
       setOtpToken(res.token);
+      // OTP is always index 2, so the role step is always index 3.
       setStep(3);
     });
   }
 
   function goNext() {
     setError(null);
-    if (step === 1) {
+    if (stepKey === "credentials") {
       if (!validateStep1()) return;
       startTransition(async () => {
         if (await sendCode()) setStep(2);
       });
-    } else if (step === 2) {
-      if (code.length === 6) verifyCode(code);
-    } else if (step < TOTAL_STEPS) {
-      setStep((s) => s + 1);
-    } else {
-      finish(true);
+      return;
     }
+    if (stepKey === "otp") {
+      if (code.length === 6) verifyCode(code);
+      return;
+    }
+    if (stepKey === "role") {
+      if (!role.farmer && !role.seller) {
+        setFieldErrors((p) => ({ ...p, role: t.wizard.rolePickOne }));
+        return;
+      }
+      setFieldErrors((p) => ({ ...p, role: "" }));
+      setStep((s) => s + 1);
+      return;
+    }
+    if (stepKey === "seller") {
+      if (!businessName.trim()) {
+        setFieldErrors((p) => ({ ...p, business_name: t.login.needsNameEmailPass }));
+        return;
+      }
+      setFieldErrors((p) => ({ ...p, business_name: "" }));
+      setStep((s) => s + 1);
+      return;
+    }
+    if (step < total) setStep((s) => s + 1);
+    else finish(true);
   }
 
   function goBack() {
     setError(null);
-    if (step === 2) {
+    if (stepKey === "otp") {
       // Going back to edit the number invalidates the code that was sent to the
       // old one, so drop it rather than leave a stale digit in the boxes.
       setCode("");
@@ -223,7 +303,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
   }
 
   function finish(withFarm: boolean) {
-    // Unreachable via the UI (Skip only shows from step 3, which is past the
+    // Unreachable via the UI (Skip only shows from the photo step, past the
     // code), but the account must never be attempted without proof of the
     // number, so bail to the code rather than send a request that cannot succeed.
     if (!otpToken) {
@@ -241,6 +321,9 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         region: region.trim() || null,
         country: "AZ",
         locale,
+        is_farmer: role.farmer,
+        is_seller: role.seller,
+        ...(point ? { home_lat: point.lat, home_lng: point.lng } : {}),
         accept_terms: accepted,
       });
       if (!res.ok) {
@@ -259,13 +342,21 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         }
         return;
       }
-      // Optional photo — now that the account exists (cookie set), upload + set it.
+      // Everything below runs now that the account exists (cookie set); all
+      // best-effort, since each is addable later from the profile page.
       if (avatarFile) {
         const fd = new FormData();
         fd.append("file", avatarFile);
         await uploadAndSetAvatarAction(fd).catch(() => undefined);
       }
-      if (withFarm && point) {
+      if (role.seller && businessName.trim()) {
+        await sellerProfileAction({
+          business_name: businessName.trim(),
+          voen: voen.trim() || null,
+          category_ids: productCats,
+        }).catch(() => undefined);
+      }
+      if (withFarm && role.farmer && point) {
         await createOnboardingFarmAction({
           name: farmName(),
           latitude: point.lat,
@@ -278,31 +369,34 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
     });
   }
 
-  const TITLES: Record<number, { title: string; subtitle: string }> = {
-    1: { title: t.login.createTitle, subtitle: t.login.createBlurb },
-    2: { title: t.login.otpTitle, subtitle: t.login.otpSentTo(phone) },
-    3: { title: t.wizard.photoTitle, subtitle: t.wizard.photoHint },
-    4: { title: t.wizard.sectorsTitle, subtitle: t.wizard.sectorsHint },
-    5: { title: t.wizard.locationTitle, subtitle: t.wizard.locationHint },
+  const TITLES: Record<StepKey, { title: string; subtitle: string }> = {
+    credentials: { title: t.login.createTitle, subtitle: t.login.createBlurb },
+    otp: { title: t.login.otpTitle, subtitle: t.login.otpSentTo(phone) },
+    role: { title: t.wizard.roleTitle, subtitle: t.wizard.roleHint },
+    farming: { title: t.wizard.sectorsTitle, subtitle: t.wizard.sectorsHint },
+    seller: { title: t.wizard.sellerTitle, subtitle: t.wizard.sellerHint },
+    photo: { title: t.wizard.photoTitle, subtitle: t.wizard.photoHint },
+    location: { title: t.wizard.locationTitle, subtitle: t.wizard.locationHint },
   };
-  const { title, subtitle } = TITLES[step];
+  const { title, subtitle } = TITLES[stepKey];
   const mapCenter = point ?? FALLBACK_CENTER;
+  const canSkip = stepKey === "photo" || stepKey === "location";
 
   return (
     <div className="card p-6 sm:p-8">
       {/* Progress + skip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-1.5">
-          {[1, 2, 3, 4, 5].map((n) => (
+          {steps.map((k, i) => (
             <div
-              key={n}
-              className={`h-2 rounded-full transition-all ${n === step ? "w-6 bg-[var(--primary)]" : n < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
+              key={k}
+              className={`h-2 rounded-full transition-all ${i + 1 === step ? "w-6 bg-[var(--primary)]" : i + 1 < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
             />
           ))}
         </div>
-        {/* Only past the code: everything from step 3 on is optional polish, but
-            the number is not skippable. */}
-        {step > 2 && (
+        {/* Only the polish tail (photo/location) is skippable; the number and
+            the role/branch panes are not. */}
+        {canSkip && (
           <button type="button" onClick={() => finish(false)} disabled={pending} className="text-sm font-semibold text-[var(--primary)] hover:opacity-80 disabled:opacity-50">
             {t.wizard.skip}
           </button>
@@ -318,7 +412,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         <div className="mb-4 p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">{error}</div>
       )}
 
-      {step === 1 && (
+      {stepKey === "credentials" && (
         <div className="space-y-3">
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
           <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
@@ -346,7 +440,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 2 && (
+      {stepKey === "otp" && (
         <div className="space-y-4 py-2">
           <OtpInput
             value={code}
@@ -372,7 +466,99 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 3 && (
+      {stepKey === "role" && (
+        <div className="space-y-3">
+          <RoleCard
+            iconPath={mdiTractorVariant}
+            title={t.wizard.roleFarmer}
+            desc={t.wizard.roleFarmerDesc}
+            on={role.farmer}
+            onClick={() => setRole((r) => ({ ...r, farmer: !r.farmer }))}
+          />
+          <RoleCard
+            iconPath={mdiStorefrontOutline}
+            title={t.wizard.roleSupplier}
+            desc={t.wizard.roleSupplierDesc}
+            on={role.seller}
+            onClick={() => setRole((r) => ({ ...r, seller: !r.seller }))}
+          />
+          {fieldErrors.role && <p className="text-xs text-[var(--danger)]">{fieldErrors.role}</p>}
+        </div>
+      )}
+
+      {stepKey === "farming" && (
+        <div className="grid grid-cols-2 gap-3">
+          {sectors.map((s) => {
+            const on = picked.includes(s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => toggleSector(s.id)}
+                aria-pressed={on}
+                className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
+              >
+                {on && (
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
+                )}
+                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+                  <SectorIcon name={s.icon} size={26} />
+                </span>
+                <span className="text-sm font-semibold text-[var(--foreground)] leading-tight">{tSector(t, s.slug, s.name)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {stepKey === "seller" && (
+        <div className="space-y-4">
+          <FieldRow label={t.wizard.businessName} value={businessName} onChange={setBusinessName} error={fieldErrors.business_name} />
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.wizard.voen}</span>
+            <input
+              inputMode="numeric"
+              value={voen}
+              onChange={(e) => setVoen(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="1234567890"
+              className="input mt-1.5"
+            />
+            <span className="mt-1 block text-xs text-[var(--muted)]">{t.wizard.voenHint}</span>
+          </label>
+
+          {goodsCategories.length > 0 && (
+            <div>
+              <p className="mb-2 text-sm font-semibold text-[var(--foreground)]">{t.wizard.productTypes}</p>
+              <div className="grid grid-cols-2 gap-3">
+                {goodsCategories.map((c) => {
+                  const on = productCats.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => toggleProduct(c.id)}
+                      aria-pressed={on}
+                      className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
+                    >
+                      {on && (
+                        <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
+                      )}
+                      <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+                        <svg viewBox="0 0 24 24" width={26} height={26} fill="currentColor" aria-hidden>
+                          <path d={GOODS_ICON[c.slug] ?? mdiPackageVariantClosed} />
+                        </svg>
+                      </span>
+                      <span className="text-sm font-semibold text-[var(--foreground)] leading-tight">{c.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {stepKey === "photo" && (
         <div className="flex flex-col items-center gap-2 py-4">
           <button
             type="button"
@@ -402,32 +588,7 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </div>
       )}
 
-      {step === 4 && (
-        <div className="grid grid-cols-2 gap-3">
-          {sectors.map((s) => {
-            const on = picked.includes(s.id);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => toggle(s.id)}
-                aria-pressed={on}
-                className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
-              >
-                {on && (
-                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
-                )}
-                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
-                  <SectorIcon name={s.icon} size={26} />
-                </span>
-                <span className="text-sm font-semibold text-[var(--foreground)] leading-tight">{tSector(t, s.slug, s.name)}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {step === TOTAL_STEPS && (
+      {stepKey === "location" && (
         <div className="space-y-2">
           <div className="flex items-center justify-end">
             <button type="button" onClick={() => locate(false)} disabled={locating} className="btn btn-outline btn-sm disabled:opacity-50">
@@ -448,20 +609,20 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         <button
           type="button"
           onClick={goNext}
-          disabled={pending || (step === 1 && !accepted)}
+          disabled={pending || (stepKey === "credentials" && !accepted)}
           className="btn btn-primary flex-1 disabled:opacity-60"
         >
           {pending
             ? t.login.creating
-            : step === 2
+            : stepKey === "otp"
               ? t.login.otpConfirm
-              : step < TOTAL_STEPS
+              : step < total
                 ? t.wizard.next
                 : t.wizard.finish}
         </button>
       </div>
 
-      {step === 1 && (
+      {stepKey === "credentials" && (
         <p className="text-xs text-[var(--muted)] mt-4 text-center">
           <button type="button" onClick={onSignIn} className="font-semibold text-[var(--primary)] hover:underline">
             {t.login.signIn}
@@ -469,6 +630,43 @@ export function RegisterWizard({ sectors, onSignIn }: { sectors: Sector[]; onSig
         </p>
       )}
     </div>
+  );
+}
+
+/** A large selectable card for the "who are you?" step. */
+function RoleCard({
+  iconPath,
+  title,
+  desc,
+  on,
+  onClick,
+}: {
+  iconPath: string;
+  title: string;
+  desc: string;
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`w-full card p-4 flex items-center gap-4 text-left transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
+    >
+      <span className={`w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+        <svg viewBox="0 0 24 24" width={30} height={30} fill="currentColor" aria-hidden>
+          <path d={iconPath} />
+        </svg>
+      </span>
+      <span className="flex-1">
+        <span className="block text-base font-extrabold text-[var(--foreground)]">{title}</span>
+        <span className="block text-sm text-[var(--muted)] mt-0.5">{desc}</span>
+      </span>
+      <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[13px] ${on ? "bg-[var(--primary)] border-[var(--primary)] text-white" : "border-[var(--border)] text-transparent"}`}>
+        ✓
+      </span>
+    </button>
   );
 }
 

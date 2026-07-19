@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { initials } from "@/lib/format";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
+import { sellerProfileAction } from "../login/actions";
 import { CountryCombobox } from "@/components/CountryCombobox";
 import { localizedCountries, DEFAULT_COUNTRY } from "@/lib/countries";
 import type { User } from "@/lib/api-types";
@@ -132,6 +133,10 @@ export function ProfileForm({ user }: { user: User }) {
       </div>
     </form>
 
+    {/* Seller details — only for selling members. The VÖEN gates the first Goods
+        sale, so this is where a member adds it after signing up. */}
+    {user.is_seller && <SellerSection t={t} user={user} onSaved={() => router.refresh()} />}
+
     {/* Danger zone: soft-close the account (#5). */}
     <div className="border-t border-[var(--border)] p-5">
       <div className="text-sm font-semibold text-[var(--danger)]">{t.profile.dangerZone}</div>
@@ -155,6 +160,91 @@ export function ProfileForm({ user }: { user: User }) {
       )}
     </div>
     </>
+  );
+}
+
+/**
+ * The supplier business identity, editable after signup. Saves to /seller-profile
+ * (its own endpoint, separate from the profile form). Product types are kept as
+ * they were chosen at registration; only the name and VÖEN are edited here.
+ */
+function SellerSection({
+  t,
+  user,
+  onSaved,
+}: {
+  t: ReturnType<typeof useT>;
+  user: User;
+  onSaved: () => void;
+}) {
+  const sp = user.seller_profile ?? null;
+  const [pending, start] = useTransition();
+  const [businessName, setBusinessName] = useState(sp?.business_name ?? "");
+  const [voen, setVoen] = useState(sp?.voen ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const categoryIds = sp?.categories?.map((c) => c.id) ?? [];
+
+  function save() {
+    setError(null);
+    setSaved(false);
+    start(async () => {
+      const r = await sellerProfileAction({
+        business_name: businessName.trim(),
+        voen: voen.trim() || null,
+        category_ids: categoryIds,
+      });
+      if (!r.ok) setError(r.message);
+      else {
+        setSaved(true);
+        onSaved();
+      }
+    });
+  }
+
+  return (
+    <div className="border-t border-[var(--border)] p-5 space-y-4">
+      <div className="text-sm font-semibold">{t.wizard.sellerTitle}</div>
+      <Input
+        name="business_name"
+        label={t.wizard.businessName}
+        value={businessName}
+        onChange={(e) => {
+          setBusinessName(e.target.value);
+          setSaved(false);
+        }}
+      />
+      <div>
+        <Input
+          name="voen"
+          label={t.wizard.voen}
+          inputMode="numeric"
+          placeholder="1234567890"
+          value={voen}
+          onChange={(e) => {
+            setVoen(e.target.value.replace(/\D/g, "").slice(0, 10));
+            setSaved(false);
+          }}
+        />
+        <p className="mt-1 text-[11px] text-[var(--muted)]">{t.wizard.voenHint}</p>
+      </div>
+      {error && (
+        <div className="p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-xs text-[#8a2418]">{error}</div>
+      )}
+      {saved && !error && (
+        <div className="p-3 rounded-lg bg-[#e3f1e6] border border-[#bfe0c6] text-xs text-[var(--primary)]">{t.profile.success}</div>
+      )}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending || !businessName.trim()}
+          className="btn btn-primary disabled:opacity-50"
+        >
+          {pending ? t.profile.saving : t.profile.save}
+        </button>
+      </div>
+    </div>
   );
 }
 

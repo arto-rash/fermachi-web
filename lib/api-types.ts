@@ -54,9 +54,24 @@ export interface User {
   rating_count: number | null;
   is_active: boolean | null;
   phone_verified?: boolean;
+  /** How the member self-identified at signup (fermer / təchizatçı). */
+  is_farmer?: boolean;
+  is_seller?: boolean;
+  /** True once they may publish a Goods listing (a VÖEN on the seller profile). */
+  can_sell_goods?: boolean;
+  /** The supplier business identity, present when eager-loaded (e.g. /me). */
+  seller_profile?: SellerProfile | null;
   /** Distinct farming sectors across the user's farms (admin user list only). */
   sectors?: Array<{ slug: string; name: string; icon: string | null }>;
   created_at: string;
+}
+
+/** A selling member's (təchizatçı) minimal business identity. */
+export interface SellerProfile {
+  business_name: string;
+  voen: string | null;
+  has_voen: boolean;
+  categories: { id: number; slug: string; name: string; icon: string | null }[];
 }
 
 export interface Category {
