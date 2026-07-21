@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { agreeBookingPrice, cancelBooking, confirmBookingDone, createPayment, proposeBookingPrice, reviewBooking } from "@/lib/services";
+import { agreeBookingPrice, cancelBooking, confirmBookingDone, confirmPayment, createPayment, proposeBookingPrice, reviewBooking } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
+/** Pay can also hand back a hosted-checkout URL to redirect to (United Payment). */
+type PayResult = { ok: true; checkoutUrl?: string | null; paymentId?: number } | { ok: false; message: string };
 
 function toResult(e: unknown): Result {
   if (e instanceof ApiError) {
@@ -65,13 +67,28 @@ export async function reviewBookingAction(
 export async function payBookingAction(
   id: number,
   body: { amount: number; method: "cash" | "mobile_money" | "card" | "bank_transfer"; currency?: string },
-): Promise<Result> {
+): Promise<PayResult> {
   try {
-    await createPayment(id, body);
+    const { data: payment } = await createPayment(id, body);
     revalidatePath(`/farmer/bookings/${id}`);
-    return { ok: true };
+    // Redirect rails (United Payment) come back `processing` with a hosted URL;
+    // instant rails (stub/cash) come back already funded and have no URL.
+    return { ok: true, checkoutUrl: payment.checkout_url ?? null, paymentId: payment.id };
   } catch (e) {
     return toResult(e);
+  }
+}
+
+/** Settle a redirect payment after the buyer returns from the hosted page. */
+export async function confirmPaymentAction(
+  id: number,
+): Promise<{ ok: true; status: string; bookingId: number } | { ok: false; message: string }> {
+  try {
+    const p = await confirmPayment(id);
+    return { ok: true, status: p.status, bookingId: p.booking_id };
+  } catch (e) {
+    const r = toResult(e);
+    return r.ok ? { ok: false, message: "" } : r;
   }
 }
 

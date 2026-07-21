@@ -136,7 +136,12 @@ export function BookingActions({
         currency: currency ?? undefined,
       });
       if (!r.ok) setError(r.message);
-      else {
+      else if (r.checkoutUrl) {
+        // Redirect rail: hand the buyer to the hosted bank page. They return to
+        // /pay/return, which confirms the escrow.
+        setSuccess(t.farmer.bookingDetail.redirectingToPayment);
+        window.location.href = r.checkoutUrl;
+      } else {
         setSuccess(`${t.farmer.bookingDetail.paymentRecorded} · ${fmtMoney(value, currency, locale)}`);
         setAmount("");
         router.refresh();

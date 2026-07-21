@@ -289,6 +289,9 @@ export interface Payment {
   status: string;
   /** What the charge was for (booking_payment | listing_premium | ai_subscription …). */
   purpose?: string | null;
+  provider?: string | null;
+  /** Redirect providers (United Payment): the hosted page to send the buyer to. */
+  checkout_url?: string | null;
   provider_reference: string | null;
   paid_at: string | null;
   processed_at?: string | null;

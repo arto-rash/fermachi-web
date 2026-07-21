@@ -352,6 +352,11 @@ export async function getPayment(id: number) {
   const r = await apiFetch<Envelope<Payment>>(`/payments/${id}`);
   return r.data;
 }
+/** Settle a redirect payment after the buyer returns from the hosted page. */
+export async function confirmPayment(id: number) {
+  const r = await apiFetch<Envelope<Payment>>(`/payments/${id}/confirm`, { method: "POST", body: {} });
+  return r.data;
+}
 export async function refundPayment(id: number) {
   return apiFetch<Envelope<Payment>>(`/payments/${id}/refund`, { method: "POST", body: {} });
 }
