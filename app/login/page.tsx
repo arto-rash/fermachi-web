@@ -36,7 +36,7 @@ export default async function LoginPage({
           </h1>
           <p className="mt-4 text-white/80 max-w-md">{t.landing.promoBlurb}</p>
           <div className="mt-8 flex flex-wrap gap-2">
-            {["0 ₼", "2%", "24/7"].map((v, i) => (
+            {["0 ₼", "0%", "24/7"].map((v, i) => (
               <span
                 key={v}
                 className="rounded-full bg-white/12 ring-1 ring-white/20 px-4 py-1.5 text-sm font-semibold"

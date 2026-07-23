@@ -250,7 +250,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platforma komissiyası",
         paragraphs: [
-          "Komissiya hər iki tərəfdən tutulur: satıcı 20% ödəyir (ödənişdən çıxılır), alıcı isə üstünə 2% xidmət haqqı ödəyir. Məsələn, 100 ₼-lıq satışda alıcı 102 ₼ ödəyir, təchizatçı 80 ₼ alır. Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
+          "Komissiya yalnız satıcıdan tutulur: təchizatçı tamamlanan satışdan 20% ödəyir (ödənişdən çıxılır). Alıcı heç bir komissiya ödəmir. Məsələn, 100 ₼-lıq satışda alıcı 100 ₼ ödəyir, təchizatçı 80 ₼ alır. Komissiya dərəcəsi dəyişdirilərsə, tətbiq vasitəsilə bildiriş veriləcək.",
         ],
       },
       {
@@ -327,7 +327,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Platform commission",
         paragraphs: [
-          "Commission is charged to both sides: the seller pays 20% (deducted from the payout) and the buyer pays a 2% service fee on top. For example, on a 100 ₼ sale the buyer pays 102 ₼ and the provider receives 80 ₼. If the commission rate changes, we will notify you in the app.",
+          "Commission is charged to the seller only: the provider pays 20% on completed sales (deducted from the payout). The buyer pays no commission. For example, on a 100 ₼ sale the buyer pays 100 ₼ and the provider receives 80 ₼. If the commission rate changes, we will notify you in the app.",
         ],
       },
       {
@@ -404,7 +404,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: "7. Комиссия платформы",
         paragraphs: [
-          "Комиссия удерживается с обеих сторон: продавец платит 20% (вычитается из выплаты), а покупатель платит сервисный сбор 2% сверху. Например, при продаже на 100 ₼ покупатель платит 102 ₼, а поставщик получает 80 ₼. Об изменении ставки комиссии мы сообщим в приложении.",
+          "Комиссия удерживается только с продавца: поставщик платит 20% с завершённых продаж (вычитается из выплаты). Покупатель не платит комиссию. Например, при продаже на 100 ₼ покупатель платит 100 ₼, а поставщик получает 80 ₼. Об изменении ставки комиссии мы сообщим в приложении.",
         ],
       },
       {
