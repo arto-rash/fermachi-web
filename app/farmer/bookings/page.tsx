@@ -27,7 +27,7 @@ export default async function FarmerBookings({ searchParams }: { searchParams: P
         subtitle={t.farmer.bookings.subtitleN(res.meta.total)}
         actions={
           <div className="flex items-center gap-2">
-            <Link href="/owner/requests" className="btn btn-outline">
+            <Link href="/farmer/requests" className="btn btn-outline">
               {t.nav.openRequests}
             </Link>
             <Link href="/farmer/book" className="btn btn-primary">

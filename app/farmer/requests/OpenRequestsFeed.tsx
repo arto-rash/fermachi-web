@@ -50,7 +50,7 @@ export function OpenRequestsFeed({
     const c = next.category_id === undefined ? categoryId : next.category_id;
     if (c != null) params.set("category_id", String(c));
     const qs = params.toString();
-    router.push(qs ? `/owner/requests?${qs}` : "/owner/requests");
+    router.push(qs ? `/farmer/requests?${qs}` : "/farmer/requests");
   }
 
   function onClaim(id: number) {

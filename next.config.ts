@@ -15,6 +15,19 @@ const nextConfig: NextConfig = {
       static: 120,
     },
   },
+  // The seller area used to live under /owner/*; it's been merged into the one
+  // unified member prefix /farmer/*. Redirect old links (bookmarks, notifications
+  // sent before the move) so nothing 404s. Evaluated before middleware.
+  async redirects() {
+    return [
+      { source: "/owner/fleet/:id", destination: "/farmer/listings/:id", permanent: false },
+      { source: "/owner/fleet", destination: "/farmer/listings", permanent: false },
+      { source: "/owner/requests", destination: "/farmer/requests", permanent: false },
+      { source: "/owner/bookings", destination: "/farmer/bookings", permanent: false },
+      { source: "/owner", destination: "/farmer", permanent: false },
+      { source: "/owner/:path*", destination: "/farmer", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

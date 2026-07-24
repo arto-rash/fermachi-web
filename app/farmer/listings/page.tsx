@@ -96,7 +96,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
                     </div>
                   </>
                 )}
-                <Link href={`/owner/fleet/${l.id}`} className="btn btn-outline btn-sm w-full mt-2">
+                <Link href={`/farmer/listings/${l.id}`} className="btn btn-outline btn-sm w-full mt-2">
                   {t.common.open}
                 </Link>
               </div>
@@ -107,7 +107,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
 
       <Pagination
         meta={listingsRes.meta}
-        basePath="/owner/fleet"
+        basePath="/farmer/listings"
         labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
       />
     </div>

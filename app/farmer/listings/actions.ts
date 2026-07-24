@@ -88,8 +88,8 @@ export async function addTractorAction(formData: FormData): Promise<Result> {
     if (!body.category_id) return { ok: false, message: "Category is required." };
     if (!body.title) return { ok: false, message: "Title is required." };
     await createProviderListing(body);
-    revalidatePath("/owner/fleet");
-    revalidatePath("/owner");
+    revalidatePath("/farmer/listings");
+    revalidatePath("/farmer");
     return { ok: true };
   } catch (e) {
     return err(e);
@@ -102,8 +102,8 @@ export async function editTractorAction(id: number, formData: FormData): Promise
     if (!body.category_id) return { ok: false, message: "Category is required." };
     if (!body.title) return { ok: false, message: "Title is required." };
     await updateProviderListing(id, body);
-    revalidatePath(`/owner/fleet/${id}`);
-    revalidatePath("/owner/fleet");
+    revalidatePath(`/farmer/listings/${id}`);
+    revalidatePath("/farmer/listings");
     return { ok: true };
   } catch (e) {
     return err(e);
@@ -113,7 +113,7 @@ export async function editTractorAction(id: number, formData: FormData): Promise
 export async function deleteTractorAction(id: number): Promise<Result> {
   try {
     await deleteProviderListing(id);
-    revalidatePath("/owner/fleet");
+    revalidatePath("/farmer/listings");
     return { ok: true };
   } catch (e) {
     return err(e);
@@ -124,8 +124,8 @@ export async function deleteTractorAction(id: number): Promise<Result> {
 export async function makePremiumAction(id: number): Promise<Result> {
   try {
     await makeListingPremium(id);
-    revalidatePath(`/owner/fleet/${id}`);
-    revalidatePath("/owner/fleet");
+    revalidatePath(`/farmer/listings/${id}`);
+    revalidatePath("/farmer/listings");
     revalidatePath("/marketplace");
     return { ok: true };
   } catch (e) {

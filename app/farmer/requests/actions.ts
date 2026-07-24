@@ -11,8 +11,8 @@ export type ClaimResult =
 export async function claimRequestAction(id: number): Promise<ClaimResult> {
   try {
     const res = await claimBooking(id);
-    revalidatePath("/owner/requests");
-    revalidatePath("/owner/bookings");
+    revalidatePath("/farmer/requests");
+    revalidatePath("/farmer/bookings");
     revalidatePath("/farmer/bookings");
     return { ok: true, bookingId: res.data.id };
   } catch (e) {

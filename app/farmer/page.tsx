@@ -34,7 +34,7 @@ export default async function MemberDashboard() {
   const quickRows = [
     { icon: "cart", label: t.home.placeAnOrder, href: "/farmer/book" },
     { icon: "megaphone", label: t.request.tabRequest, href: "/farmer/book?request=1" },
-    { icon: "tag", label: t.nav.myListings, href: "/owner/fleet" },
+    { icon: "tag", label: t.nav.myListings, href: "/farmer/listings" },
     { icon: "map", label: t.nav.myFarms, href: "/farmer/farms" },
     { icon: "wrench", label: t.nav.myEquipment, href: "/farmer/equipment" },
     { icon: "chat", label: t.nav.support, href: "/support" },
@@ -101,7 +101,7 @@ export default async function MemberDashboard() {
               </Card>
             </Link>
           ))}
-          <Link href="/owner/fleet" className="block press">
+          <Link href="/farmer/listings" className="block press">
             <Card className="p-5 h-full !bg-[var(--primary)] !border-[var(--primary)] text-white card-hover">
               <span className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
                 <Icon name="coins" size={24} />
@@ -113,7 +113,7 @@ export default async function MemberDashboard() {
       </div>
 
       {/* Nearby requests – the provider work feed, one slim row. */}
-      <Link href="/owner/requests" className="block press">
+      <Link href="/farmer/requests" className="block press">
         <Card className="p-4 flex items-center gap-3 card-hover">
           <span className="w-10 h-10 rounded-xl bg-[#dfeaf8] flex items-center justify-center text-[#2f5fa0]">
             <Icon name="megaphone" size={20} />

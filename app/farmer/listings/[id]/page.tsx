@@ -37,7 +37,7 @@ export default async function ListingDetail({
   return (
     <div>
       <div className="text-sm text-[var(--muted)] mb-2">
-        <Link href="/owner/fleet" className="hover:text-[var(--foreground)]">
+        <Link href="/farmer/listings" className="hover:text-[var(--foreground)]">
           {t.owner.tractor.back}
         </Link>
       </div>

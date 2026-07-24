@@ -12,7 +12,7 @@ import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tBillingUnit, tService } from "@/lib/i18n";
 import { BookingActions } from "./BookingActions";
-import { BookingRowActions } from "@/app/owner/bookings/BookingRowActions";
+import { BookingRowActions } from "@/app/farmer/bookings/BookingRowActions";
 import type { User } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";

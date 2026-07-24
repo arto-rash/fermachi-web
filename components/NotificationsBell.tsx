@@ -20,7 +20,7 @@ function hrefFor(n: Notification): string | null {
   const threadId = d.support_thread_id as number | string | undefined;
   switch (n.type) {
     case "open_request":
-      return "/owner/requests";
+      return "/farmer/requests";
     case "support_reply":
       return "/support";
     case "support_message":
@@ -29,7 +29,7 @@ function hrefFor(n: Notification): string | null {
       return listingId ? `/admin/listings/${listingId}` : "/admin/listings";
     case "listing_approved":
     case "listing_rejected":
-      return listingId ? `/owner/fleet/${listingId}` : "/owner/fleet";
+      return listingId ? `/farmer/listings/${listingId}` : "/farmer/listings";
     default:
       // booking_* / request_claimed / price_* — the merged booking detail.
       return bookingId ? `/farmer/bookings/${bookingId}` : null;

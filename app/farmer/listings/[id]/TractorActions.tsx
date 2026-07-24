@@ -14,7 +14,7 @@ export function TractorActions({ tractorId }: { tractorId: number }) {
     start(async () => {
       const r = await deleteTractorAction(tractorId);
       if (!r.ok) alert(r.message);
-      else router.push("/owner/fleet");
+      else router.push("/farmer/listings");
     });
   }
   return (

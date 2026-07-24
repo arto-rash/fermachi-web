@@ -66,7 +66,7 @@ export default async function NearbyRequests({
 
       <Pagination
         meta={res?.meta}
-        basePath="/owner/requests"
+        basePath="/farmer/requests"
         params={{
           near: near ? "1" : undefined,
           radius_km: near ? radiusKm : undefined,

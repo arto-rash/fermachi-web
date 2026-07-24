@@ -22,13 +22,13 @@ export function resolveAiLink(url: string | null | undefined): string | null {
     case "orders":
       return "/farmer/bookings";
     case "requests":
-      return "/owner/requests";
+      return "/farmer/requests";
     case "farms":
       return "/farmer/farms";
     case "equipment":
-      return "/owner/fleet";
+      return "/farmer/listings";
     case "sell":
-      return "/owner/fleet";
+      return "/farmer/listings";
     case "support":
       return "/support";
     case "ai":

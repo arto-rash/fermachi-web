@@ -24,8 +24,8 @@ function err(e: unknown): Result {
 }
 
 function bust() {
-  revalidatePath("/owner/bookings");
-  revalidatePath("/owner");
+  revalidatePath("/farmer/bookings");
+  revalidatePath("/farmer");
 }
 
 export async function acceptAction(
