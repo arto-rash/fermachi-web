@@ -41,39 +41,32 @@ export default async function BillingPage({
       <PageHeader title={t.profile.billing} />
 
       <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-              <tr>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tCreated}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tPayment}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tStatus}</th>
-                <th className="px-4 py-3 font-medium text-right">{t.admin.payments.tAmount}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {payments.map((p) => (
-                <tr key={p.id} className="hover:bg-[#f6f8f3]">
-                  <td className="px-4 py-3 text-xs">{fmtDateTime(p.created_at, locale)}</td>
-                  <td className="px-4 py-3">{chargeLabel(p, t)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={p.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold">
-                    {fmtMoney(p.amount, p.currency, locale)}
-                  </td>
-                </tr>
-              ))}
-              {payments.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="p-8 text-center text-sm text-[var(--muted)]">
-                    {t.profile.billingEmpty}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        {/* Card rows instead of a data table, so the charge history fits a phone. */}
+        {payments.length === 0 ? (
+          <div className="p-8 text-center text-sm text-[var(--muted)]">
+            {t.profile.billingEmpty}
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border)]">
+            {payments.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#f6f8f3] sm:px-5"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{chargeLabel(p, t)}</div>
+                  <div className="text-xs text-[var(--muted)]">
+                    {fmtDateTime(p.created_at, locale)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <div className="font-semibold">{fmtMoney(p.amount, p.currency, locale)}</div>
+                  <StatusBadge status={p.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <Pagination
           meta={res.meta}
           basePath="/profile/billing"

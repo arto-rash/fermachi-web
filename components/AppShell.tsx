@@ -10,9 +10,10 @@ import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
 import { MobileSidebar } from "./MobileSidebar";
 import { RealtimeBridge } from "./RealtimeBridge";
+import { WhatsAppFab } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
-import { listNotifications } from "@/lib/services";
+import { getContact, listNotifications } from "@/lib/services";
 import type { User } from "@/lib/api-types";
 
 // A "section" is a UI area, not a user role. Every member uses the single,
@@ -148,6 +149,11 @@ export async function AppShell({
   // Token for the browser realtime client (the auth cookie is httpOnly).
   const realtimeToken = await getToken();
 
+  // WhatsApp contact button for the customer app (member section only, not
+  // admin). Best-effort: a settings fetch failure just hides the button.
+  const contact = section === "member" ? await getContact().catch(() => null) : null;
+  const whatsappNumber = contact?.whatsapp || contact?.phone || null;
+
   // Shared sidebar body – rendered both in the fixed desktop rail and inside
   // the mobile drawer, so the two never drift out of sync.
   const sidebarBody = (
@@ -254,6 +260,7 @@ export async function AppShell({
           <div className="px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto animate-rise">{children}</div>
         </main>
       </div>
+      {whatsappNumber && <WhatsAppFab phone={whatsappNumber} label="WhatsApp" />}
     </div>
     </NavActiveProvider>
   );

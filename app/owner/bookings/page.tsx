@@ -10,6 +10,16 @@ import { BookingRowActions } from "./BookingRowActions";
 
 export const dynamic = "force-dynamic";
 
+/** A labelled field inside a booking card. */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[11px] uppercase tracking-wide text-[var(--muted)]">{label}</div>
+      {children}
+    </div>
+  );
+}
+
 export default async function OwnerBookings() {
   await requireUser();
   const [t, locale, bookingsRes, conversationsRes] = await Promise.all([
@@ -49,79 +59,71 @@ export default async function OwnerBookings() {
         {Object.entries(groups).map(([label, list]) => (
           <Card key={label}>
             <CardHeader title={label} subtitle={`${list.length}`} />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">{t.owner.bookings.tFarmer}</th>
-                    <th className="px-4 py-3 font-medium">{t.owner.bookings.tServiceField}</th>
-                    <th className="px-4 py-3 font-medium">{t.owner.bookings.tTractorOp}</th>
-                    <th className="px-4 py-3 font-medium">{t.owner.bookings.tScheduled}</th>
-                    <th className="px-4 py-3 font-medium">{t.owner.bookings.tStatus}</th>
-                    <th className="px-4 py-3 font-medium text-right">{t.owner.bookings.tQuoted}</th>
-                    <th className="px-4 py-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {list.map((b) => (
-                    <tr key={b.id} className="hover:bg-[#f6f8f3]">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Avatar name={b.customer.name} color="#1f6b3a" size={28} />
-                          <div>
-                            <div className="font-medium">{b.customer.name}</div>
-                            <div className="text-xs text-[var(--muted)]">{b.customer.phone ?? "–"}</div>
+            {/* Card rows (not a data table) so incoming sales read the same on a
+                phone as the buyer orders list and the mobile app. */}
+            {list.length === 0 ? (
+              <div className="p-6 text-center text-sm text-[var(--muted)]">
+                {t.common.nothingHere}
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {list.map((b) => (
+                  <div key={b.id} className="p-4 sm:px-5 hover:bg-[#f6f8f3]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Avatar name={b.customer.name} color="#1f6b3a" size={34} />
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{b.customer.name}</div>
+                          <div className="truncate text-xs text-[var(--muted)]">
+                            {b.customer.phone ?? "–"}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">
+                      </div>
+                      <StatusBadge status={b.status} />
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
+                      <Field label={t.owner.bookings.tServiceField}>
+                        <div className="truncate font-medium">
                           {tService(t, b.category?.slug, b.category?.name)}
                         </div>
-                        <div className="text-xs text-[var(--muted)]">
+                        <div className="truncate text-xs text-[var(--muted)]">
                           {b.farm?.name ?? "–"}
                           {b.estimated_hectares
                             ? ` · ${b.estimated_hectares} ${t.common.hectares}`
                             : ""}
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{b.listing?.title ?? "–"}</div>
-                      </td>
-                      <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={b.status} />
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold">
-                        {fmtMoney(b.quoted_price ?? 0, b.currency, locale)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Link
-                            href={
-                              convoByBooking.has(b.id)
-                                ? `/messages/${convoByBooking.get(b.id)}`
-                                : "/messages"
-                            }
-                            className="btn btn-ghost btn-sm"
-                          >
-                            {t.common.message}
-                          </Link>
-                          <BookingRowActions booking={b} />
+                      </Field>
+                      <Field label={t.owner.bookings.tTractorOp}>
+                        <div className="truncate font-medium">{b.listing?.title ?? "–"}</div>
+                      </Field>
+                      <Field label={t.owner.bookings.tScheduled}>
+                        <div className="text-sm">{fmtDateTime(b.scheduled_for, locale)}</div>
+                      </Field>
+                      <Field label={t.owner.bookings.tQuoted}>
+                        <div className="font-semibold">
+                          {fmtMoney(b.quoted_price ?? 0, b.currency, locale)}
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {list.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="p-6 text-center text-sm text-[var(--muted)]">
-                        {t.common.nothingHere}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                      </Field>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-end gap-1.5">
+                      <Link
+                        href={
+                          convoByBooking.has(b.id)
+                            ? `/messages/${convoByBooking.get(b.id)}`
+                            : "/messages"
+                        }
+                        className="btn btn-ghost btn-sm"
+                      >
+                        {t.common.message}
+                      </Link>
+                      <BookingRowActions booking={b} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         ))}
       </div>

@@ -1,27 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
+import { CategoryField } from "@/components/CategoryField";
 import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
 import { Icon } from "@/components/ui";
-import { tService } from "@/lib/i18n";
 import type { Category, Listing, ListingType } from "@/lib/api-types";
-import { loadMoreListings } from "./actions";
+import { searchMarket, type MarketFilters } from "./actions";
 
 const NEAR_ME_KM = 50;
-
-/** Great-circle distance in km – used for the opt-in "near me" filter. */
-function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad;
-  const dLng = (lng2 - lng1) * rad;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function Chip({
   label,
@@ -47,8 +36,10 @@ function Chip({
   );
 }
 
-/** The web twin of the mobile Discover tab: search, type + category chips,
- *  an opt-in near-me filter, and a card grid. Same data, same defaults. */
+/** The web twin of the mobile Discover tab: search, type chips, an opt-in
+ *  near-me filter, one compact category selector that opens a drill-down sheet,
+ *  and a card grid. Filtering runs on the server (same as mobile), so drilling
+ *  into a deep category returns every match, not just the loaded pages. */
 export function MarketplaceBrowser({
   categories,
   listings,
@@ -70,35 +61,80 @@ export function MarketplaceBrowser({
 }) {
   const t = useT();
   const router = useRouter();
+  const hasHome = homeLat != null && homeLng != null;
+
   const [type, setType] = useState<ListingType | null>(initialType);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const [nearMe, setNearMe] = useState(true);
+  const [nearMe, setNearMe] = useState(hasHome);
 
-  // The full set loaded so far. Filters run client-side over this; "Load more"
-  // appends the next server page so distance/category filters cover it too.
   const [items, setItems] = useState<Listing[]>(listings);
   const [meta, setMeta] = useState<PageMeta>(initialMeta);
+  const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const hasMore = meta.current_page < meta.last_page;
+
+  // Categories for the chosen type – the picker only ever shows categories that
+  // can actually match (a category belongs to one type).
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => type === null || c.type === type),
+    [categories, type],
+  );
+
+  // Debounce only the free-text search; chips/category apply immediately.
+  const [debouncedQ, setDebouncedQ] = useState("");
+  useEffect(() => {
+    const h = setTimeout(() => setDebouncedQ(query.trim()), 300);
+    return () => clearTimeout(h);
+  }, [query]);
+
+  const buildFilters = (q: string): MarketFilters => ({
+    type,
+    categoryId,
+    q,
+    lat: nearMe && hasHome ? homeLat : null,
+    lng: nearMe && hasHome ? homeLng : null,
+    radiusKm: nearMe && hasHome ? NEAR_ME_KM : null,
+  });
+
+  // Refetch page 1 from the server whenever a filter changes. The first render
+  // is skipped: the initial listings prop is already the matching page 1.
+  const reqId = useRef(0);
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    const id = ++reqId.current;
+    setLoading(true);
+    searchMarket(buildFilters(debouncedQ), 1)
+      .then((res) => {
+        if (id !== reqId.current) return; // a newer request superseded this one
+        setItems(res.items);
+        setMeta(res.meta);
+      })
+      .finally(() => {
+        if (id === reqId.current) setLoading(false);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, categoryId, nearMe, debouncedQ]);
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
-      const next = await loadMoreListings(meta.current_page + 1);
+      const res = await searchMarket(buildFilters(debouncedQ), meta.current_page + 1);
       setItems((prev) => {
         const byId = new Map(prev.map((l) => [l.id, l]));
-        for (const l of next.items) byId.set(l.id, l);
+        for (const l of res.items) byId.set(l.id, l);
         return Array.from(byId.values());
       });
-      setMeta(next.meta);
+      setMeta(res.meta);
     } finally {
       setLoadingMore(false);
     }
   }
-
-  const hasHome = homeLat != null && homeLng != null;
 
   const types: { value: ListingType | null; label: string }[] = [
     { value: null, label: t.discover.all },
@@ -106,75 +142,6 @@ export function MarketplaceBrowser({
     { value: "service", label: t.discover.services },
     { value: "goods", label: t.discover.supplies },
   ];
-
-  const visibleCategories = useMemo(
-    () => categories.filter((c) => type === null || c.type === type),
-    [categories, type],
-  );
-
-  // Root-to-leaf path of the selected node, driving the refinement chip rows.
-  const selectedPath = useMemo(() => {
-    if (categoryId == null) return [] as Category[];
-    const walk = (nodes: Category[], path: Category[]): Category[] | null => {
-      for (const n of nodes) {
-        if (n.id === categoryId) return [...path, n];
-        const hit = n.children?.length ? walk(n.children, [...path, n]) : null;
-        if (hit) return hit;
-      }
-      return null;
-    };
-    return walk(visibleCategories, []) ?? [];
-  }, [visibleCategories, categoryId]);
-
-  const drillRows = useMemo(
-    () =>
-      selectedPath
-        .filter((n) => n.children?.length)
-        .map((n) => ({ parent: n, children: n.children! })),
-    [selectedPath],
-  );
-
-  // This browser filters client-side, so a parent chip must match its whole
-  // subtree - listings attach to leaf categories now.
-  const categorySubtree = useMemo(() => {
-    if (categoryId == null) return null;
-    const node = selectedPath[selectedPath.length - 1];
-    const ids = new Set<number>();
-    const collect = (n: Category) => {
-      ids.add(n.id);
-      n.children?.forEach(collect);
-    };
-    if (node) collect(node);
-    else ids.add(categoryId);
-    return ids;
-  }, [categoryId, selectedPath]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let list = items.filter(
-      (l) =>
-        (type === null || l.type === type) &&
-        (categorySubtree === null || (l.category_id != null && categorySubtree.has(l.category_id))) &&
-        (!q || l.title.toLowerCase().includes(q)),
-    );
-    if (nearMe && hasHome) {
-      // Mirror the API's radius filter: located listings within the radius, sorted
-      // by distance — but keep listings without coordinates (goods) rather than
-      // hiding them, so "nearby" never empties the goods catalogue.
-      list = list
-        .map((l) => ({
-          l,
-          d:
-            l.location?.lat != null && l.location?.lng != null
-              ? haversineKm(homeLat!, homeLng!, l.location.lat, l.location.lng)
-              : null,
-        }))
-        .filter((x) => x.d == null || x.d <= NEAR_ME_KM)
-        .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity))
-        .map((x) => (x.d == null ? x.l : { ...x.l, distance_km: x.d }));
-    }
-    return list;
-  }, [items, type, categorySubtree, query, nearMe, hasHome, homeLat, homeLng]);
 
   return (
     <div className="space-y-4">
@@ -216,61 +183,45 @@ export function MarketplaceBrowser({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Chip
-          label={t.discover.allCategories}
-          active={categoryId === null}
-          onClick={() => setCategoryId(null)}
+      {/* One compact category selector that opens a drill-down sheet – the same
+          pattern as the mobile Discover tab (no wall of subcategory chips). It
+          only appears once a type is chosen, since categories are per type. */}
+      {type !== null && visibleCategories.length > 0 && (
+        <CategoryField
+          categories={visibleCategories}
+          value={categoryId}
+          onChange={setCategoryId}
+          allowAll
+          clearable
+          placeholder={t.discover.allCategories}
         />
-        {visibleCategories.map((c) => (
-          <Chip
-            key={c.id}
-            label={tService(t, c.slug, c.name)}
-            active={selectedPath[0]?.id === c.id}
-            onClick={() => setCategoryId(c.id)}
-          />
-        ))}
-      </div>
-
-      {/* One refinement row per drilled level; a parent chip is a complete
-          shelf (subtree filtering), each row narrows it - no modal needed. */}
-      {drillRows.map((row) => (
-        <div key={row.parent.id} className="flex flex-wrap gap-2">
-          <Chip
-            label={t.discover.wholeCategory(tService(t, row.parent.slug, row.parent.name))}
-            active={categoryId === row.parent.id}
-            onClick={() => setCategoryId(row.parent.id)}
-          />
-          {row.children.map((c) => (
-            <Chip
-              key={c.id}
-              label={tService(t, c.slug, c.name)}
-              active={selectedPath.some((pnode) => pnode.id === c.id)}
-              onClick={() => setCategoryId(c.id)}
-            />
-          ))}
-        </div>
-      ))}
-
-      {filtered.length === 0 ? (
-        <div className="card p-10 text-center">
-          <div className="font-semibold">{t.discover.nothingFound}</div>
-          <div className="text-sm text-[var(--muted)] mt-1">
-            {t.discover.tryDifferentSearch}
-          </div>
-        </div>
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((l) => (
-            <ListingCard
-              key={l.id}
-              listing={l}
-              href={`/marketplace/${l.id}`}
-              onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
-            />
-          ))}
-        </div>
       )}
+
+      <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+        {items.length === 0 ? (
+          <div className="card p-10 text-center">
+            <div className="font-semibold">
+              {loading ? t.common.loading : t.discover.nothingFound}
+            </div>
+            {!loading && (
+              <div className="text-sm text-[var(--muted)] mt-1">
+                {t.discover.tryDifferentSearch}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+            {items.map((l) => (
+              <ListingCard
+                key={l.id}
+                listing={l}
+                href={`/marketplace/${l.id}`}
+                onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
       {hasMore && (
         <div className="flex justify-center pt-2">

@@ -4,10 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
+import { CategoryField, findCategoryPath } from "@/components/CategoryField";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDateTime } from "@/lib/format";
-import { tListingType, tService } from "@/lib/i18n";
+import { tService } from "@/lib/i18n";
 import { submitOpenRequest } from "./actions";
 import type { Category, Farm } from "@/lib/api-types";
 
@@ -50,10 +51,12 @@ export function RequestForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const category = useMemo(
-    () => categories.find((c) => c.id === categoryId) ?? null,
-    [categories, categoryId],
-  );
+  // Resolve the picked node anywhere in the tree (root, branch or leaf), so its
+  // type drives the goods/quantity logic no matter how deep it sits.
+  const category = useMemo(() => {
+    const path = findCategoryPath(categories, categoryId || null);
+    return path.length ? path[path.length - 1] : null;
+  }, [categories, categoryId]);
   const farm = useMemo(() => farms.find((f) => f.id === farmId) ?? null, [farms, farmId]);
   const isGoods = category?.type === "goods";
 
@@ -107,18 +110,14 @@ export function RequestForm({
               <span className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
                 {t.request.category}
               </span>
-              <select
-                className="input mt-1.5"
-                value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-              >
-                {categories.length === 0 && <option value={0}>–</option>}
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {tService(t, c.slug, c.name)} · {tListingType(t, c.type)}
-                  </option>
-                ))}
-              </select>
+              <div className="mt-1.5">
+                <CategoryField
+                  categories={categories}
+                  value={categoryId || null}
+                  onChange={(id) => setCategoryId(id ?? 0)}
+                  placeholder={t.request.category}
+                />
+              </div>
             </label>
           </div>
         </Card>
