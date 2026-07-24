@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
-import { addTractorAction, editTractorAction, uploadImageAction } from "./actions";
+import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
 import { tListingType } from "@/lib/i18n";
 import type { Category, Listing, PriceUnit } from "@/lib/api-types";
 
@@ -63,6 +63,7 @@ export function AddListingDialog({
   const isGoods = type === "goods";
 
   const [photoUrl, setPhotoUrl] = useState<string>(editing?.photo_url ?? "");
+  const [videoUrl, setVideoUrl] = useState<string>(editing?.video_url ?? "");
   const editHp =
     typeof editing?.attributes?.horsepower === "number"
       ? (editing.attributes.horsepower as number)
@@ -115,8 +116,9 @@ export function AddListingDialog({
             <form action={onSubmit} className="overflow-auto px-6 py-5 space-y-5">
               {/* Hidden type, derived from the selected category. */}
               <input type="hidden" name="type" value={type} />
-              {/* photo_url is set by the image field below (upload or pasted URL). */}
+              {/* photo_url / video_url are set by the media fields below. */}
               <input type="hidden" name="photo_url" value={photoUrl} />
+              <input type="hidden" name="video_url" value={videoUrl} />
 
               {/* Drill-down taxonomy picker (mirrors mobile); the picked id
                   travels in a hidden field since the picker isn't a select. */}
@@ -142,6 +144,13 @@ export function AddListingDialog({
                 value={photoUrl}
                 onChange={setPhotoUrl}
                 onUpload={uploadImageAction}
+              />
+
+              <VideoField
+                t={t}
+                value={videoUrl}
+                onChange={setVideoUrl}
+                onUpload={uploadVideoAction}
               />
 
               <div className="border-t border-[var(--border)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -424,6 +433,92 @@ function ImageField({
             className="input"
           />
           <p className="text-[11px] text-[var(--muted)]">{t.owner.fleet.photoHint}</p>
+          {err && <p className="text-[11px] text-[var(--danger)]">{err}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Optional single product video. Upload a file (stored + returned as a hosted
+ * URL), lifted via `onChange` and submitted in the hidden `video_url` field.
+ * Previews with a muted <video> thumbnail.
+ */
+function VideoField({
+  t,
+  value,
+  onChange,
+  onUpload,
+}: {
+  t: ReturnType<typeof useT>;
+  value: string;
+  onChange: (url: string) => void;
+  onUpload: (formData: FormData) => Promise<
+    { ok: true; url: string } | { ok: false; message: string }
+  >;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function handleFile(file: File) {
+    setErr(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await onUpload(fd);
+      if (r.ok) onChange(r.url);
+      else setErr(r.message);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
+        {t.owner.fleet.videoLabel}
+      </span>
+      <div className="flex items-start gap-3">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-black/5">
+          {value ? (
+            <video src={value} className="h-full w-full object-cover" muted playsInline />
+          ) : (
+            <span className="px-1 text-center text-[10px] text-[var(--muted)]">
+              {t.owner.fleet.videoNone}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="btn btn-outline btn-sm disabled:opacity-50"
+            >
+              {uploading ? t.owner.fleet.videoUploading : t.owner.fleet.videoUpload}
+            </button>
+            {value && (
+              <button type="button" onClick={() => onChange("")} className="btn btn-ghost btn-sm">
+                {t.owner.fleet.videoRemove}
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFile(f);
+            }}
+          />
+          <p className="text-[11px] text-[var(--muted)]">{t.owner.fleet.videoHint}</p>
           {err && <p className="text-[11px] text-[var(--danger)]">{err}</p>}
         </div>
       </div>

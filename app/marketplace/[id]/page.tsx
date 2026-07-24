@@ -74,6 +74,18 @@ export default async function ListingDetailPage({
             </Card>
           )}
 
+          {listing.video_url && (
+            <Card className="overflow-hidden p-0">
+              <video
+                src={listing.video_url}
+                controls
+                playsInline
+                preload="metadata"
+                className="max-h-[420px] w-full bg-black"
+              />
+            </Card>
+          )}
+
           {listing.description && (
             <Card>
               <CardHeader title={t.listingView.about} />

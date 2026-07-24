@@ -176,6 +176,7 @@ export interface Listing {
   rating_count: number;
   photo_url: string | null;
   photos?: string[];
+  video_url?: string | null;
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;
   /** Paid promotion: true while the promotion window is active (floats to top). */

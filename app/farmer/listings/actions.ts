@@ -8,6 +8,7 @@ import {
   makeListingPremium,
   updateProviderListing,
   uploadImage,
+  uploadVideo,
   type ProviderListingBody,
 } from "@/lib/services";
 import type { ListingStatus, ListingType, PriceUnit } from "@/lib/api-types";
@@ -59,6 +60,7 @@ function parseBody(formData: FormData): ProviderListingBody {
     quantity_available: num("quantity_available"),
     unit: get("unit") || null,
     photo_url: get("photo_url") || null,
+    video_url: get("video_url") || null,
     attributes: Object.keys(attributes).length ? attributes : null,
   };
 }
@@ -75,6 +77,21 @@ export async function uploadImageAction(formData: FormData): Promise<UploadResul
       return { ok: false, message: "No file selected." };
     }
     const res = await uploadImage(file);
+    return { ok: true, url: res.url };
+  } catch (e) {
+    const r = err(e);
+    return { ok: false, message: r.ok ? "Upload failed." : r.message };
+  }
+}
+
+/** Upload a product video file (forwarded from the client) and return its URL. */
+export async function uploadVideoAction(formData: FormData): Promise<UploadResult> {
+  try {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, message: "No file selected." };
+    }
+    const res = await uploadVideo(file);
     return { ok: true, url: res.url };
   } catch (e) {
     const r = err(e);

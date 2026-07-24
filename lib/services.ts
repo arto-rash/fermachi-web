@@ -262,6 +262,7 @@ export interface ProviderListingBody {
   unit?: string | null;
   photo_url?: string | null;
   photo_urls?: string[];
+  video_url?: string | null;
   attributes?: Record<string, unknown> | null;
 }
 export async function createProviderListing(body: ProviderListingBody) {
@@ -305,6 +306,11 @@ export async function uploadImage(file: File) {
   const form = new FormData();
   form.append("file", file);
   return apiUpload<{ url: string; path: string }>("/uploads/image", form);
+}
+export async function uploadVideo(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ url: string; path: string }>("/uploads/video", form);
 }
 
 // ---- Account / profile ----
