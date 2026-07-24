@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { adminReactivateUser, adminSuspendUser } from "@/lib/services";
+import { adminReactivateUser, adminRestoreUser, adminSuspendUser } from "@/lib/services";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -27,6 +27,15 @@ export async function suspendUserAction(id: number): Promise<Result> {
 export async function reactivateUserAction(id: number): Promise<Result> {
   try {
     await adminReactivateUser(id);
+    revalidatePath("/admin/users");
+    return { ok: true };
+  } catch (e) {
+    return err(e);
+  }
+}
+export async function restoreUserAction(id: number): Promise<Result> {
+  try {
+    await adminRestoreUser(id);
     revalidatePath("/admin/users");
     return { ok: true };
   } catch (e) {

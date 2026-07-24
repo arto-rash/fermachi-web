@@ -101,14 +101,20 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="px-4 py-3 text-xs">{fmtDate(u.created_at, locale)}</td>
                   <td className="px-4 py-3">
-                    {u.is_active ? (
+                    {u.deleted_at ? (
+                      <span className="badge badge-gray">{t.admin.users.deleted}</span>
+                    ) : u.is_active ? (
                       <span className="badge badge-green">{t.admin.users.active}</span>
                     ) : (
                       <span className="badge badge-red">{t.admin.users.suspended}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
+                    <UserRowActions
+                      userId={u.id}
+                      active={Boolean(u.is_active)}
+                      deleted={Boolean(u.deleted_at)}
+                    />
                   </td>
                 </tr>
               ))}

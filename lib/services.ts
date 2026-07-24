@@ -454,6 +454,9 @@ export async function adminSuspendUser(id: number) {
 export async function adminReactivateUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/reactivate`, { method: "PATCH" });
 }
+export async function adminRestoreUser(id: number) {
+  return apiFetch<void>(`/admin/users/${id}/restore`, { method: "PATCH" });
+}
 export async function adminListBookings(query?: AdminQuery) {
   return apiFetch<Paginated<Booking>>("/admin/bookings", { query });
 }

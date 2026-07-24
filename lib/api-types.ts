@@ -64,6 +64,8 @@ export interface User {
   /** Distinct farming sectors across the user's farms (admin user list only). */
   sectors?: Array<{ slug: string; name: string; icon: string | null }>;
   created_at: string;
+  /** Set only for soft-deleted (self-deleted) accounts; admins see these. */
+  deleted_at?: string | null;
 }
 
 /** A selling member's (təchizatçı) minimal business identity. */

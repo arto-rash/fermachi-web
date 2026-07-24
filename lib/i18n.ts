@@ -1033,6 +1033,8 @@ const az = {
       dListings: "elan",
 
       reactivate: "Bərpa et",
+      deleted: "Silinib",
+      restore: "Geri qaytar",
       active: "Aktiv",
       suspended: "Dayandırılıb",
     },
@@ -2285,6 +2287,8 @@ const en: typeof az = {
       dListings: "listings",
 
       reactivate: "Reactivate",
+      deleted: "Deleted",
+      restore: "Restore",
       active: "Active",
       suspended: "Suspended",
     },
@@ -3537,6 +3541,8 @@ const ru: typeof az = {
       dListings: "объявлений",
 
       reactivate: "Восстановить",
+      deleted: "Удалён",
+      restore: "Вернуть",
       active: "Активен",
       suspended: "Приостановлен",
     },
