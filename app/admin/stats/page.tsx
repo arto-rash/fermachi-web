@@ -2,16 +2,18 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { BarChart } from "@/components/Chart";
+import { CollapsibleCard } from "@/components/CollapsibleCard";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { DonutChart, type DonutSegment } from "@/components/DonutChart";
+import { ExportMenu } from "@/components/ExportMenu";
 import { Pagination } from "@/components/Pagination";
 import { Card, Chevron } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
-import { adminTraffic, adminListingStats, pickArray } from "@/lib/services";
+import { adminTraffic, adminListingStats, adminVisitors, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
 // Intl's `az` month data is incomplete; use the repo's tables everywhere.
-import { fmtMonthYear, MONTHS_SHORT_TABLE } from "@/lib/format";
+import { fmtDateTime, fmtMonthYear, MONTHS_SHORT_TABLE } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +62,14 @@ function periodLabel(
   return `${s.getFullYear()}–${e.getFullYear()}`;
 }
 
+/** Compact dwell, e.g. "45s" or "3d 20s" (minutes/seconds, never hours here). */
+function fmtDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${m}d ${s}s` : `${m}d`;
+}
+
 /** +12% / −8% growth chip vs the equally-sized previous period. */
 function Delta({ cur, prev, title }: { cur: number; prev: number; title: string }) {
   if (prev === 0) return null; // no baseline to compare against
@@ -89,6 +99,7 @@ export default async function AdminStatsPage({
     sort?: string;
     days?: string;
     page?: string;
+    vpage?: string;
   }>;
 }) {
   await requireRole("admin");
@@ -104,17 +115,22 @@ export default async function AdminStatsPage({
   const sort: Sort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "views";
   const days = sp.days && WINDOWS.some((w) => w > 0 && String(w) === sp.days) ? Number(sp.days) : 0;
   const page = toPage(sp.page);
+  const vpage = toPage(sp.vpage);
 
-  const [t, locale, traffic, listings] = await Promise.all([
+  const [t, locale, traffic, listings, visitors] = await Promise.all([
     getT(),
     getLocale(),
     // A custom range drives its own bucketing; the granularity pills only
     // apply to the preset (navigable) periods.
     (custom ? adminTraffic(undefined, undefined, from, to) : adminTraffic(granularity, date)).catch(() => null),
     adminListingStats({ sort, days: days || undefined, page, per_page: PAGE_SIZE }).catch(() => null),
+    // The log follows the date filter when one is set, so the table always
+    // explains the numbers above it.
+    adminVisitors({ from, to, page: vpage, per_page: PAGE_SIZE }).catch(() => null),
   ]);
   const s = t.admin.stats;
   const rows = listings ? pickArray(listings) : [];
+  const visitorRows = visitors ? pickArray(visitors) : [];
 
   // Keep axis labels readable (at most ~8); every bar still names its exact
   // bucket + value in the hover tooltip.
@@ -312,10 +328,98 @@ export default async function AdminStatsPage({
         <DonutChart title={s.byPlatform} segments={pieSegments} emptyLabel={s.empty} />
       </div>
 
+      {/* The visit log behind the numbers — folded away until asked for. */}
+      <div className="mb-6">
+        <CollapsibleCard
+          title={s.visitorLog}
+          hint={s.visitorLogHint}
+          defaultOpen={!!sp.vpage}
+          badge={
+            <span className="ml-2 shrink-0 rounded-full bg-[#eef1ea] px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+              {visitors?.meta?.total ?? 0}
+            </span>
+          }
+          actions={<ExportMenu type="visitors" filters={{ from, to }} />}
+        >
+          {visitorRows.length === 0 ? (
+            <div className="p-10 text-center text-[var(--muted)]">{s.empty}</div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-[var(--muted)] border-b">
+                      <th className="px-4 py-3 font-semibold">{s.vTime}</th>
+                      <th className="px-4 py-3 font-semibold">{s.vSource}</th>
+                      <th className="px-4 py-3 font-semibold">{s.vDevice}</th>
+                      <th className="px-4 py-3 font-semibold">{s.vOpenedFrom}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{s.vStayed}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{s.tViews}</th>
+                      <th className="px-4 py-3 font-semibold">{s.vUser}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {visitorRows.map((v) => (
+                      <tr key={v.id} className="hover:bg-[#f6f8f3]">
+                        <td className="px-4 py-3 whitespace-nowrap tabular-nums">{fmtDateTime(v.at, locale)}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ background: PLATFORM_COLORS[v.platform ?? "unknown"] }}
+                            />
+                            {platformShort[v.platform ?? "unknown"] ?? v.platform}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block font-semibold">{v.device}</span>
+                          <span className="block text-xs text-[var(--muted)]">{v.os}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {v.in_app ? (
+                            <span className="badge badge-amber whitespace-nowrap">{s.vInApp}</span>
+                          ) : (
+                            <span className="text-[var(--muted)]">{s.vBrowser}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                          {fmtDuration(v.stayed_seconds)}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">{v.listing_views}</td>
+                        <td className="px-4 py-3 truncate max-w-[160px]">
+                          {v.user?.name ?? <span className="text-[var(--muted)]">{s.vGuest}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="p-4">
+                <Pagination
+                  meta={visitors?.meta}
+                  basePath="/admin/stats"
+                  params={{
+                    granularity: granularity === "day" ? undefined : granularity,
+                    date,
+                    from,
+                    to,
+                    sort: sort === "views" ? undefined : sort,
+                    days: days || undefined,
+                    page: page > 1 ? page : undefined,
+                  }}
+                  pageParam="vpage"
+                  labels={{ prev: s.prev, next: s.next, summary: s.summary }}
+                />
+              </div>
+            </>
+          )}
+        </CollapsibleCard>
+      </div>
+
       {/* Per-listing funnel */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
         <div className="text-sm font-bold">{s.products}</div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5 items-center">
           {WINDOWS.map((w) => (
             <Link
               key={w}
@@ -327,6 +431,7 @@ export default async function AdminStatsPage({
               {wLabel(w)}
             </Link>
           ))}
+          <ExportMenu type="listing-stats" filters={{ days, sort }} />
         </div>
       </div>
       <p className="text-xs text-[var(--muted)] mb-3">{s.conversionHint}</p>

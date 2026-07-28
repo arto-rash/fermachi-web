@@ -21,12 +21,15 @@ export function Pagination({
   meta,
   basePath,
   params = {},
+  pageParam = "page",
   labels,
 }: {
   meta: PageMeta | undefined;
   basePath: string;
   /** Current filter params to preserve across pages (e.g. { status }). */
   params?: Record<string, string | number | undefined | null>;
+  /** Query key holding the page number — a page with two tables needs two. */
+  pageParam?: string;
   labels: {
     prev: string;
     next: string;
@@ -40,7 +43,7 @@ export function Pagination({
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
     }
-    sp.set("page", String(page));
+    sp.set(pageParam, String(page));
     return `${basePath}?${sp.toString()}`;
   };
 

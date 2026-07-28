@@ -545,6 +545,20 @@ export interface AdminTraffic {
   by_platform: Record<string, number>;
 }
 
+/** GET /admin/stats/visitors – one session start in the visit log. */
+export interface AdminVisitor {
+  id: number;
+  at: string;
+  platform: string | null;
+  device: string;
+  os: string;
+  /** Opened inside another app's browser (a WhatsApp/Instagram link). */
+  in_app: boolean;
+  stayed_seconds: number;
+  listing_views: number;
+  user: { id: number; name: string } | null;
+}
+
 /** GET /admin/stats/listings – one row of the per-listing funnel table. */
 export interface AdminListingStat {
   id: number;

@@ -5,6 +5,7 @@ import type {
   AdminStats,
   AdminTraffic,
   AdminUserDetail,
+  AdminVisitor,
   AiConversation,
   Banner,
   BannerInput,
@@ -584,6 +585,16 @@ export function adminTraffic(
   to?: string,
 ) {
   return apiFetch<AdminTraffic>("/admin/stats/traffic", { query: { granularity, date, from, to } });
+}
+
+export function adminVisitors(query?: {
+  from?: string;
+  to?: string;
+  platform?: string;
+  page?: number;
+  per_page?: number;
+}) {
+  return apiFetch<Paginated<AdminVisitor>>("/admin/stats/visitors", { query });
 }
 
 export function adminListingStats(query?: {

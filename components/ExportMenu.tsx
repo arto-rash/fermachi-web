@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "./LocaleProvider";
-import { getExportData, type ExportType } from "@/app/admin/export-actions";
+import { getExportData, type ExportFilters, type ExportType } from "@/app/admin/export-actions";
 
 const DOWNLOAD_D = "M12 3v11m0 0 4-4m-4 4-4-4M4 21h16";
 const SHEET_D = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M3 15h18M9 3v18";
@@ -26,7 +26,16 @@ function esc(s: string): string {
  * print-optimized window and triggers the browser's print → "Save as PDF", which
  * renders Azerbaijani/Russian text correctly (jsPDF's default font does not).
  */
-export function ExportMenu({ type }: { type: ExportType }) {
+export function ExportMenu({
+  type,
+  filters,
+  label,
+}: {
+  type: ExportType;
+  /** The screen's active filters, so the file matches what's on screen. */
+  filters?: ExportFilters;
+  label?: string;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<null | "excel" | "pdf">(null);
@@ -54,7 +63,7 @@ export function ExportMenu({ type }: { type: ExportType }) {
     setOpen(false);
     setBusy("excel");
     try {
-      const data = await getExportData(type);
+      const data = await getExportData(type, filters);
       const XLSX = await import("xlsx");
       const ws = XLSX.utils.aoa_to_sheet([data.headers, ...data.rows]);
       const wb = XLSX.utils.book_new();
@@ -73,7 +82,7 @@ export function ExportMenu({ type }: { type: ExportType }) {
     win.document.write("<!doctype html><title>…</title><body style='font:14px sans-serif;padding:24px'>…</body>");
     setBusy("pdf");
     try {
-      const data = await getExportData(type);
+      const data = await getExportData(type, filters);
       const head = data.headers.map((h) => `<th>${esc(h)}</th>`).join("");
       const body = data.rows
         .map((r) => `<tr>${r.map((c) => `<td>${esc(String(c))}</td>`).join("")}</tr>`)
@@ -112,7 +121,7 @@ export function ExportMenu({ type }: { type: ExportType }) {
         className="btn btn-outline btn-sm disabled:opacity-50"
       >
         <Ico d={DOWNLOAD_D} />
-        {busy ? "…" : t.admin.export.export}
+        {busy ? "…" : (label ?? t.admin.export.export)}
       </button>
 
       {open && (

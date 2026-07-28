@@ -8,10 +8,27 @@ import {
   adminListListings,
   adminListPayments,
   adminListUsers,
+  adminListingStats,
+  adminVisitors,
   pickArray,
 } from "@/lib/services";
 
-export type ExportType = "users" | "bookings" | "listings" | "payments";
+export type ExportType = "users" | "bookings" | "listings" | "payments" | "visitors" | "listing-stats";
+
+/**
+ * The filters currently applied on screen. Exports must match what the admin
+ * is looking at, so the same params ride along to the API.
+ */
+export type ExportFilters = {
+  from?: string;
+  to?: string;
+  platform?: string;
+  /** listing-stats: rolling window in days and the sort column. */
+  days?: number;
+  sort?: "views" | "orders" | "conversion";
+  /** listings: the moderation tab currently shown. */
+  status?: "pending" | "approved" | "rejected" | "all";
+};
 
 export type ExportDataset = {
   title: string;
@@ -29,10 +46,55 @@ const DASH = "–";
  * (headers + rows); the client turns it into .xlsx or a printable PDF. Runs on the
  * server so it can use the auth cookie + i18n + formatters.
  */
-export async function getExportData(type: ExportType): Promise<ExportDataset> {
+export async function getExportData(type: ExportType, filters: ExportFilters = {}): Promise<ExportDataset> {
   const t = await getT();
   const locale = await getLocale();
   const ex = t.admin.export;
+
+  // The visit log behind the traffic numbers, with the screen's filters.
+  if (type === "visitors") {
+    const s = t.admin.stats;
+    const rows = pickArray(
+      await adminVisitors({ from: filters.from, to: filters.to, platform: filters.platform, per_page: 1000 }),
+    );
+    const platformName: Record<string, string> = { web: s.pWeb, mobile: s.pMobile, lp: s.pLp };
+    return {
+      title: s.visitorLog,
+      filename: "visitors",
+      headers: [s.vTime, s.vSource, s.vDevice, s.vOs, s.vOpenedFrom, s.vStayed, s.tViews, s.vUser],
+      rows: rows.map((v) => [
+        fmtDateTime(v.at, locale),
+        platformName[v.platform ?? ""] ?? DASH,
+        v.device,
+        v.os,
+        v.in_app ? s.vInApp : s.vBrowser,
+        `${v.stayed_seconds}s`,
+        v.listing_views,
+        v.user?.name ?? DASH,
+      ]),
+    };
+  }
+
+  // Per-listing funnel, honoring the table's window + sort.
+  if (type === "listing-stats") {
+    const s = t.admin.stats;
+    const rows = pickArray(
+      await adminListingStats({ sort: filters.sort, days: filters.days || undefined, per_page: 1000 }),
+    );
+    return {
+      title: s.products,
+      filename: "listing-stats",
+      headers: [s.tProduct, ex.provider, s.tViews, s.tOrders, s.tCompleted, s.tConversion],
+      rows: rows.map((r) => [
+        r.title,
+        r.provider?.name ?? DASH,
+        r.views,
+        r.orders,
+        r.completed,
+        r.conversion == null ? DASH : `${(r.conversion * 100).toFixed(1)}%`,
+      ]),
+    };
+  }
 
   if (type === "users") {
     const rows = pickArray(await adminListUsers(ALL));
@@ -87,7 +149,8 @@ export async function getExportData(type: ExportType): Promise<ExportDataset> {
   }
 
   if (type === "listings") {
-    const rows = pickArray(await adminListListings("all", ALL));
+    // Match the moderation tab the admin is looking at.
+    const rows = pickArray(await adminListListings(filters.status ?? "all", ALL));
     return {
       title: t.nav.moderation,
       filename: "listings",

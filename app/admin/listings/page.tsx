@@ -37,7 +37,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
       <PageHeader
         title={t.moderation.title}
         subtitle={active === "pending" ? t.moderation.pendingN(res.meta.total) : undefined}
-        actions={<ExportMenu type="listings" />}
+        actions={<ExportMenu type="listings" filters={{ status: active }} />}
       />
 
       <div className="mb-4 flex gap-2">
