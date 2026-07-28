@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com";
@@ -47,6 +47,20 @@ async function getVisitorHeader(): Promise<Record<string, string>> {
   return v ? { "X-Visitor-Id": v.slice(0, 64) } : {};
 }
 
+/**
+ * Forward the visitor's real browser UA (API calls otherwise carry Node's),
+ * so the API's bot filter judges the actual client, e.g. for listing views.
+ * Outside a request context (build-time fetches) there is none to forward.
+ */
+async function getUaHeader(): Promise<Record<string, string>> {
+  try {
+    const ua = (await headers()).get("user-agent");
+    return ua ? { "User-Agent": ua } : {};
+  } catch {
+    return {};
+  }
+}
+
 function buildUrl(path: string, query?: ApiInit["query"]): string {
   const url = new URL(path.startsWith("/api") ? path : `/api${path}`, API_BASE);
   if (query) {
@@ -71,6 +85,7 @@ export async function apiFetch<T = unknown>(
     "X-Locale": await getLocaleHeader(),
     "X-Platform": "web",
     ...(await getVisitorHeader()),
+    ...(await getUaHeader()),
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(headers as Record<string, string> | undefined),
