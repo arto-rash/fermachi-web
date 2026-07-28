@@ -60,6 +60,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
   ],
   admin: [
     { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
+    { key: "stats", href: "/admin/stats", icon: "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3" },
     { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
     { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
     { key: "bookings", href: "/admin/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
@@ -78,6 +79,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
 // together, so there's no bazar/admin section to toggle between.
 const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "overview", href: "/admin", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
+  { key: "stats", href: "/admin/stats", icon: "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3" },
   { key: "moderation", href: "/admin/listings", icon: "M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7l8-4zM9.5 12l2 2 3.5-3.5" },
   { key: "users", href: "/admin/users", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
   { key: "support", href: "/admin/support", icon: SUPPORT_ICON },

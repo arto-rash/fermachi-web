@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getLocale } from "@/lib/locale";
 import { LocaleProvider } from "@/components/LocaleProvider";
+import { VisitTracker } from "@/components/VisitTracker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,6 +51,7 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
+        <VisitTracker />
       </body>
     </html>
   );

@@ -52,20 +52,24 @@ interface BarProps {
 export function BarChart({ data, height = 180, color = "#1f6b3a" }: BarProps) {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
-    <div className="flex items-end gap-2" style={{ height }}>
+    <div className="flex items-end gap-1.5 sm:gap-2" style={{ height }}>
       {data.map((d, i) => (
-        <div key={i} className="flex-1 flex flex-col items-center gap-1">
-          <div
-            className="w-full rounded-t-md"
-            style={{
-              height: `${(d.value / max) * 100}%`,
-              background: color,
-              opacity: 0.85,
-              minHeight: 4,
-            }}
-            title={`${d.label}: ${d.value}`}
-          />
-          <span className="text-[10px] text-[var(--muted)]">{d.label}</span>
+        <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center">
+          {/* The bar scales inside its own full-height track; a percentage
+              against the auto-height column would collapse to minHeight. */}
+          <div className="w-full flex-1 flex items-end">
+            <div
+              className="w-full rounded-t-md"
+              style={{
+                height: `${(d.value / max) * 100}%`,
+                background: color,
+                opacity: 0.85,
+                minHeight: 4,
+              }}
+              title={`${d.label}: ${d.value}`}
+            />
+          </div>
+          <span className="mt-1 text-[10px] text-[var(--muted)] truncate max-w-full">{d.label}</span>
         </div>
       ))}
     </div>

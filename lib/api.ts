@@ -37,6 +37,16 @@ async function getLocaleHeader(): Promise<string> {
   return v === "en" || v === "ru" ? v : "az";
 }
 
+/**
+ * Anonymous analytics id set by VisitTracker (plain cookie, not identity).
+ * Forwarded so server-recorded events (listing views) tie to the same visitor.
+ */
+async function getVisitorHeader(): Promise<Record<string, string>> {
+  const c = await cookies();
+  const v = c.get("fv_id")?.value;
+  return v ? { "X-Visitor-Id": v.slice(0, 64) } : {};
+}
+
 function buildUrl(path: string, query?: ApiInit["query"]): string {
   const url = new URL(path.startsWith("/api") ? path : `/api${path}`, API_BASE);
   if (query) {
@@ -59,6 +69,8 @@ export async function apiFetch<T = unknown>(
   const finalHeaders: Record<string, string> = {
     Accept: "application/json",
     "X-Locale": await getLocaleHeader(),
+    "X-Platform": "web",
+    ...(await getVisitorHeader()),
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(headers as Record<string, string> | undefined),

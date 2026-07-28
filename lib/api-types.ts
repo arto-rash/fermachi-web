@@ -525,3 +525,31 @@ export interface AdminStats {
   // Backend shape may evolve – accept anything else.
   [key: string]: unknown;
 }
+
+/** GET /admin/stats/traffic – visits over time + live visitors. */
+export interface AdminTraffic {
+  granularity: "hour" | "day" | "week" | "month" | "year";
+  timezone: string;
+  live: number;
+  series: Array<{ bucket: string; visits: number; visitors: number; listing_views: number }>;
+  totals: { today: number; last_7d: number; last_30d: number };
+  by_platform: Record<string, number>;
+}
+
+/** GET /admin/stats/listings – one row of the per-listing funnel table. */
+export interface AdminListingStat {
+  id: number;
+  title: string;
+  type: string;
+  status: string;
+  approval_status: string;
+  price: number | null;
+  price_unit: string | null;
+  currency: string | null;
+  photo_url: string | null;
+  provider: { id: number; name: string } | null;
+  views: number;
+  orders: number;
+  completed: number;
+  conversion: number | null;
+}

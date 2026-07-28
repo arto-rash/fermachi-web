@@ -1,7 +1,9 @@
 import "server-only";
 import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
+  AdminListingStat,
   AdminStats,
+  AdminTraffic,
   AdminUserDetail,
   AiConversation,
   Banner,
@@ -573,6 +575,20 @@ export async function adminStats() {
   const r = await apiFetch<Envelope<AdminStats> | AdminStats>("/admin/stats");
   // Normalize whether backend returns {data:{...}} or {...}
   return "data" in (r as object) ? (r as Envelope<AdminStats>).data : (r as AdminStats);
+}
+
+export function adminTraffic(granularity?: AdminTraffic["granularity"]) {
+  return apiFetch<AdminTraffic>("/admin/stats/traffic", { query: { granularity } });
+}
+
+export function adminListingStats(query?: {
+  sort?: "views" | "orders" | "conversion";
+  days?: number;
+  q?: string;
+  page?: number;
+  per_page?: number;
+}) {
+  return apiFetch<Paginated<AdminListingStat>>("/admin/stats/listings", { query });
 }
 
 // Utility: pull a flat array from either Paginated or {data}

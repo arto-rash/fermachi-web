@@ -82,6 +82,7 @@ export default async function AdminOverview() {
 
   // Quick links to every admin section (the dashboard's navigational job).
   const manage: { label: string; href: string; icon: IconName }[] = [
+    { label: t.nav.stats, href: "/admin/stats", icon: "chart" },
     { label: t.nav.moderation, href: "/admin/listings", icon: "shield" },
     { label: t.nav.users, href: "/admin/users", icon: "users" },
     { label: t.nav.support, href: "/admin/support", icon: "chat" },
