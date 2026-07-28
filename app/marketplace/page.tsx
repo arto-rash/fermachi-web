@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { GuestBar } from "@/components/GuestBar";
 import { listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
-import { requireUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
+import { loginHref } from "@/lib/guest";
 import { getT } from "@/lib/locale";
 import { MARKET_PAGE_SIZE } from "@/lib/pagination";
 import { MarketplaceBrowser } from "./MarketplaceBrowser";
@@ -13,15 +15,17 @@ export default async function MarketplacePage({
 }: {
   searchParams: Promise<{ type?: string }>;
 }) {
-  const user = await requireUser();
+  // Browsing is public: a guest sees the same catalogue, with actions gated.
+  const user = await getCurrentUser();
   const t = await getT();
   const { type } = await searchParams;
   const initialType = type === "rental" || type === "service" || type === "goods" ? type : null;
 
-  const homeLat = user.home_lat != null ? Number(user.home_lat) : null;
-  const homeLng = user.home_lng != null ? Number(user.home_lng) : null;
+  const homeLat = user?.home_lat != null ? Number(user.home_lat) : null;
+  const homeLng = user?.home_lng != null ? Number(user.home_lng) : null;
   const hasHome = homeLat != null && homeLng != null;
-  const canOrder = !user.roles.includes("admin");
+  const isGuest = !user;
+  const canOrder = !!user && !user.roles.includes("admin");
 
   // Fetch page 1 matching the browser's initial filter state (type from the
   // deep-link, near-me on when the member has a home location), so the client
@@ -48,16 +52,22 @@ export default async function MarketplacePage({
             <Link href="/farmer/book?request=1" className="btn btn-outline btn-sm">
               {t.request.tabRequest}
             </Link>
+          ) : isGuest ? (
+            <Link href={loginHref("/marketplace", "request")} className="btn btn-outline btn-sm">
+              {t.request.tabRequest}
+            </Link>
           ) : undefined
         }
       />
+      {isGuest && <GuestBar next="/marketplace" />}
       <MarketplaceBrowser
         categories={categories}
         listings={pickArray(listingsRes)}
         initialMeta={listingsRes.meta}
         homeLat={homeLat}
         homeLng={homeLng}
-        canOrder={!user.roles.includes("admin")}
+        canOrder={canOrder}
+        isGuest={isGuest}
         initialType={initialType}
       />
     </div>

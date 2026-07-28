@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { apiFetch, apiFetchPublic, ApiError, TOKEN_COOKIE } from "@/lib/api";
 import { createFarm, updateProfile, uploadImage } from "@/lib/services";
 import { homeForRoles } from "@/lib/session";
+import { safeNext } from "@/lib/guest";
 import type { AuthResponse, Envelope, User } from "@/lib/api-types";
 
 /** What a one-time code is for. Tokens are bound to their purpose server-side. */
@@ -38,7 +39,7 @@ function toState(e: unknown): AuthState {
   return { ok: false, message: (e as Error)?.message ?? "Unknown error" };
 }
 
-async function postAuthRedirect(): Promise<never> {
+async function postAuthRedirect(next?: string | null): Promise<never> {
   let me: User | null = null;
   try {
     const r = await apiFetch<Envelope<User>>("/auth/me");
@@ -46,7 +47,9 @@ async function postAuthRedirect(): Promise<never> {
   } catch {
     me = null;
   }
-  redirect(homeForRoles(me?.roles ?? []));
+  // Resume whatever the visitor was doing before the sign-in wall, when the
+  // form carried a safe same-origin path; otherwise their role's home.
+  redirect(next ?? homeForRoles(me?.roles ?? []));
 }
 
 export async function loginAction(
@@ -55,6 +58,7 @@ export async function loginAction(
 ): Promise<AuthState> {
   const phone = String(formData.get("phone") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const next = safeNext(String(formData.get("next") ?? "") || null);
   if (!phone || !password) return { ok: false, message: "Phone and password are required" };
 
   try {
@@ -66,7 +70,7 @@ export async function loginAction(
   } catch (e) {
     return toState(e);
   }
-  await postAuthRedirect();
+  await postAuthRedirect(next);
   return { ok: true };
 }
 

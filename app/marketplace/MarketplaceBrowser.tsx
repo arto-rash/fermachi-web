@@ -8,6 +8,7 @@ import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
 import { Icon } from "@/components/ui";
 import type { Category, Listing, ListingType } from "@/lib/api-types";
+import { loginHref } from "@/lib/guest";
 import { searchMarket, type MarketFilters } from "./actions";
 
 const NEAR_ME_KM = 50;
@@ -47,6 +48,7 @@ export function MarketplaceBrowser({
   homeLat,
   homeLng,
   canOrder = true,
+  isGuest = false,
   initialType = null,
 }: {
   categories: Category[];
@@ -56,6 +58,8 @@ export function MarketplaceBrowser({
   homeLng: number | null;
   /** Admins can browse but not order – hides the select CTA. */
   canOrder?: boolean;
+  /** Signed-out visitor: cards stay tappable, ordering routes to sign-in. */
+  isGuest?: boolean;
   /** Preset type filter – home's service cards deep-link with ?type=rental. */
   initialType?: ListingType | null;
 }) {
@@ -145,7 +149,8 @@ export function MarketplaceBrowser({
 
   return (
     <div className="space-y-4">
-      {!canOrder && (
+      {/* Admins browse read-only; guests get their invitation from GuestBar. */}
+      {!canOrder && !isGuest && (
         <div className="rounded-xl bg-[#f0f3ec] text-[var(--muted)] text-sm px-4 py-2.5">
           {t.discover.adminBrowseOnly}
         </div>
@@ -216,7 +221,15 @@ export function MarketplaceBrowser({
                 key={l.id}
                 listing={l}
                 href={`/marketplace/${l.id}`}
-                onSelect={canOrder ? (id) => router.push(`/farmer/book?listing_id=${id}`) : undefined}
+                onSelect={
+                  canOrder
+                    ? (id) => router.push(`/farmer/book?listing_id=${id}`)
+                    : isGuest
+                      ? // Same button, honest destination: sign in, then come
+                        // back to this listing to order it.
+                        (id) => router.push(loginHref(`/marketplace/${id}`, "order"))
+                      : undefined
+                }
               />
             ))}
           </div>

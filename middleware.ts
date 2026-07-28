@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_PREFIXES = ["/farmer", "/admin"];
+// Everything that needs an account. Browsing (/marketplace, /terms, /privacy,
+// the auth screens) is deliberately absent: guests are welcome there.
+const PROTECTED_PREFIXES = [
+  "/farmer",
+  "/admin",
+  "/messages",
+  "/profile",
+  "/ai",
+  "/support",
+  "/notifications",
+];
 const TOKEN_COOKIE = "hf_token";
 
 export function middleware(req: NextRequest) {
@@ -12,12 +22,22 @@ export function middleware(req: NextRequest) {
   if (!token) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
-    url.search = "";
+    // Carry where they were headed, so signing in resumes it instead of
+    // dumping them on a dashboard (a guest tapping "order" ends up ordering).
+    url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/farmer/:path*", "/admin/:path*"],
+  matcher: [
+    "/farmer/:path*",
+    "/admin/:path*",
+    "/messages/:path*",
+    "/profile/:path*",
+    "/ai/:path*",
+    "/support/:path*",
+    "/notifications/:path*",
+  ],
 };

@@ -15,7 +15,9 @@ import {
   mdiTractorVariant,
 } from "@mdi/js";
 import { useLocale, useT } from "@/components/LocaleProvider";
+import { AuthReason } from "@/components/AuthReason";
 import { AuthTabs } from "@/components/AuthTabs";
+import type { GuestReason } from "@/lib/guest";
 import { EyeToggle } from "@/components/EyeToggle";
 import { OtpInput, ResendTimer } from "@/components/OtpInput";
 import { PhoneField } from "@/components/PhoneField";
@@ -72,9 +74,15 @@ async function reverseGeocode(pt: Pt, lang: string): Promise<string | null> {
 export function RegisterWizard({
   sectors,
   goodsCategories = [],
+  next,
+  reason,
 }: {
   sectors: Sector[];
   goodsCategories?: Category[];
+  /** Where to land after signing up (a gated action the guest came from). */
+  next?: string | null;
+  /** What they were trying to do, so step 1 can say why an account is needed. */
+  reason?: GuestReason;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -364,7 +372,8 @@ export function RegisterWizard({
           sector_ids: picked,
         }).catch(() => undefined);
       }
-      router.push("/farmer");
+      // Back to whatever they were trying to do before signing up.
+      router.push(next ?? "/farmer");
     });
   }
 
@@ -387,9 +396,10 @@ export function RegisterWizard({
           number they already proved. */}
       {stepKey === "credentials" && (
         <div className="mb-5">
-          <AuthTabs active="register" />
+          <AuthTabs active="register" next={next} reason={reason} />
         </div>
       )}
+      {stepKey === "credentials" && <AuthReason reason={reason} />}
 
       {/* Progress + skip */}
       <div className="flex items-center justify-between mb-5">

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { loginAction, type AuthState } from "@/lib/auth-actions";
+import { AuthReason } from "@/components/AuthReason";
 import { AuthTabs } from "@/components/AuthTabs";
 import { EyeToggle } from "@/components/EyeToggle";
+import type { GuestReason } from "@/lib/guest";
 import { useT } from "@/components/LocaleProvider";
 import { PhoneField } from "@/components/PhoneField";
 
-export function LoginForm() {
+export function LoginForm({ next, reason }: { next?: string | null; reason?: GuestReason }) {
   const t = useT();
   const [showPw, setShowPw] = useState(false);
   const [phone, setPhone] = useState("");
@@ -22,8 +24,10 @@ export function LoginForm() {
       </div>
 
       <div className="mb-6">
-        <AuthTabs active="login" />
+        <AuthTabs active="login" next={next} reason={reason} />
       </div>
+
+      <AuthReason reason={reason} />
 
       {state && !state.ok && (
         <div className="mb-4 p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">
@@ -43,6 +47,8 @@ export function LoginForm() {
       <form action={run} className="space-y-3">
         {/* PhoneField is controlled, so the E.164 rides along in a hidden input. */}
         <input type="hidden" name="phone" value={phone} />
+        {/* Where to return after signing in (validated server-side). */}
+        {next && <input type="hidden" name="next" value={next} />}
         <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} />
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.login.password}</span>

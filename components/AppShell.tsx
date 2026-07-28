@@ -124,32 +124,42 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+// What a signed-out visitor can reach: browsing, and the pages that explain
+// the product. Everything else needs an account, so it isn't advertised here.
+const GUEST_NAV: NavItem[] = [
+  { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
+];
+
 export async function AppShell({
   section,
   user,
   children,
 }: {
   section: Section;
-  user: User;
+  /** null = signed-out visitor: browsing works, actions lead to sign-in. */
+  user: User | null;
   children: React.ReactNode;
 }) {
   const t = await getT();
-  const isAdmin = user.roles.includes("admin");
+  const isGuest = !user;
+  const isAdmin = !!user?.roles.includes("admin");
   // Admins get a single unified nav everywhere (no bazar/admin split); everyone
   // else uses the nav for the section they're in.
-  const nav = isAdmin ? ADMIN_UNIFIED_NAV : NAV_PATHS[section];
+  const nav = isGuest ? GUEST_NAV : isAdmin ? ADMIN_UNIFIED_NAV : NAV_PATHS[section];
 
   // Members have a single unified marketplace section; admins have their own
   // unified nav. There's nowhere else to switch to, so the switcher is empty.
   const otherSections: Section[] = [];
 
-  // Best-effort: failures shouldn't break the shell.
-  const notif = await listNotifications().catch(() => ({ data: [], unread_count: 0 }));
+  // Best-effort: failures shouldn't break the shell. Guests have no inbox.
+  const notif = isGuest
+    ? { data: [], unread_count: 0 }
+    : await listNotifications().catch(() => ({ data: [], unread_count: 0 }));
   const items = notif.data ?? [];
   const unread = notif.unread_count ?? items.filter((n) => !n.read_at).length;
 
   // Token for the browser realtime client (the auth cookie is httpOnly).
-  const realtimeToken = await getToken();
+  const realtimeToken = isGuest ? null : await getToken();
 
   // WhatsApp contact button for the customer app (member section only, not
   // admin). Best-effort: a settings fetch failure just hides the button.
@@ -184,6 +194,25 @@ export async function AppShell({
             {(t.nav as Record<string, string>)[item.key] ?? item.key}
           </NavLink>
         ))}
+
+        {/* Guests have one nav item, so the invitation sits right under it
+            rather than stranded at the bottom of an empty rail. */}
+        {isGuest && (
+          <div className="pt-3">
+            <div className="rounded-xl bg-[#eaf2e6] p-3.5">
+              <div className="text-sm font-semibold">{t.guest.joinTitle}</div>
+              <p className="text-xs text-[var(--muted)] mt-0.5 leading-snug">{t.guest.joinBlurb}</p>
+              <div className="mt-3 grid gap-2">
+                <Link href="/register" className="btn btn-primary btn-sm w-full justify-center">
+                  {t.login.register}
+                </Link>
+                <Link href="/login" className="btn btn-outline btn-sm w-full justify-center bg-white">
+                  {t.login.signIn}
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Section switcher: only shown when there's actually somewhere else to go
@@ -224,7 +253,7 @@ export async function AppShell({
     <NavActiveProvider>
     <FarmLoadingOverlay />
     <div className="h-dvh overflow-hidden flex">
-      {realtimeToken && <RealtimeBridge token={realtimeToken} userId={user.id} />}
+      {realtimeToken && user && <RealtimeBridge token={realtimeToken} userId={user.id} />}
       {/* Fixed sidebar – stays put; only the main area scrolls. */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[var(--border)] bg-white flex-col h-full">
         {sidebarBody}
@@ -234,27 +263,55 @@ export async function AppShell({
         <header className="h-14 shrink-0 border-b border-[var(--border)] bg-white sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <MobileSidebar>{sidebarBody}</MobileSidebar>
-            <span className="badge badge-green shrink-0">{t.role[section]}</span>
+            {isGuest ? (
+              // Brand instead of a role chip: a visitor needs to know where
+              // they are before they know who they are.
+              // The wordmark yields to the sign-in CTAs on a phone; the mark
+              // alone still says where you are.
+              <Link href="/marketplace" className="flex items-center gap-2 lg:hidden">
+                <BrandMark size={26} />
+                <span className="font-bold tracking-tight hidden sm:inline">{t.brand.name}</span>
+              </Link>
+            ) : (
+              <span className="badge badge-green shrink-0">{t.role[section]}</span>
+            )}
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Link
-              href="/ai?new=1"
-              aria-label={t.ai.open}
-              title={t.ai.open}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
-            >
-              <Icon d={AI_ICON} />
-              <span className="hidden sm:inline">{t.ai.navLabel}</span>
-            </Link>
-            <NotificationsBell initialItems={items} initialUnread={unread} />
-            <LocaleToggle />
-            <ProfileMenu
-              name={user.name}
-              region={user.region}
-              country={user.country}
-              color={SECTION_COLOR[section]}
-              avatarUrl={user.avatar_url}
-            />
+            {isGuest ? (
+              // The whole point of guest mode: these two are always one tap
+              // away, on every screen, at the top.
+              <>
+                <LocaleToggle />
+                <Link href="/login" className="btn btn-outline btn-sm whitespace-nowrap">
+                  {t.login.signIn}
+                </Link>
+                <Link href="/register" className="btn btn-primary btn-sm">
+                  <span className="hidden sm:inline">{t.login.register}</span>
+                  <span className="sm:hidden">{t.guest.joinShort}</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/ai?new=1"
+                  aria-label={t.ai.open}
+                  title={t.ai.open}
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
+                >
+                  <Icon d={AI_ICON} />
+                  <span className="hidden sm:inline">{t.ai.navLabel}</span>
+                </Link>
+                <NotificationsBell initialItems={items} initialUnread={unread} />
+                <LocaleToggle />
+                <ProfileMenu
+                  name={user.name}
+                  region={user.region}
+                  country={user.country}
+                  color={SECTION_COLOR[section]}
+                  avatarUrl={user.avatar_url}
+                />
+              </>
+            )}
           </div>
         </header>
 

@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Avatar, Badge, Card, CardHeader, StatusBadge } from "@/components/ui";
 import { ApiError } from "@/lib/api";
+import { GuestBar } from "@/components/GuestBar";
 import { getListing } from "@/lib/services";
-import { requireUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
+import { loginHref } from "@/lib/guest";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
@@ -18,7 +20,8 @@ export default async function ListingDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireUser();
+  // Public page: anyone can read a listing; ordering it needs an account.
+  const user = await getCurrentUser();
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const { id } = await params;
 
@@ -30,7 +33,8 @@ export default async function ListingDetailPage({
     throw e;
   }
 
-  const canOrder = !user.roles.includes("admin");
+  const isGuest = !user;
+  const canOrder = !!user && !user.roles.includes("admin");
   const photos = listing.photos?.length
     ? listing.photos
     : listing.photo_url
@@ -55,6 +59,7 @@ export default async function ListingDetailPage({
               : ""
         }`}
       />
+      {isGuest && <GuestBar next={`/marketplace/${listing.id}`} reason="order" />}
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
@@ -160,6 +165,18 @@ export default async function ListingDetailPage({
               >
                 {t.listingView.order}
               </Link>
+            ) : isGuest ? (
+              // The CTA stays exactly where a member sees it — same words,
+              // same weight — and explains the one step in between.
+              <div>
+                <Link
+                  href={loginHref(`/marketplace/${listing.id}`, "order")}
+                  className="btn btn-primary w-full justify-center"
+                >
+                  {t.listingView.order}
+                </Link>
+                <p className="text-xs text-[var(--muted)] mt-2 text-center">{t.guest.orderNeedsAccount}</p>
+              </div>
             ) : (
               <div className="text-xs text-[var(--muted)]">{t.discover.adminBrowseOnly}</div>
             )}
