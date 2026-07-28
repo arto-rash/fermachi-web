@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Avatar } from "./ui";
 import { useT } from "./LocaleProvider";
-import { logoutAction } from "@/app/login/actions";
+import { logoutAction } from "@/lib/auth-actions";
 
 const PROFILE_D = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0";
 const SUPPORT_D =

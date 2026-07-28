@@ -1,4 +1,4 @@
-import { logoutAction } from "@/app/login/actions";
+import { logoutAction } from "@/lib/auth-actions";
 
 export function LogoutButton({ label = "Sign out" }: { label?: string }) {
   return (

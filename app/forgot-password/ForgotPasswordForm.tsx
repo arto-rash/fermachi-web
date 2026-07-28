@@ -6,7 +6,7 @@ import { EyeToggle } from "@/components/EyeToggle";
 import { useT } from "@/components/LocaleProvider";
 import { OtpInput, ResendTimer } from "@/components/OtpInput";
 import { PhoneField } from "@/components/PhoneField";
-import { requestOtpAction, resetPasswordAction, verifyOtpAction } from "../login/actions";
+import { requestOtpAction, resetPasswordAction, verifyOtpAction } from "@/lib/auth-actions";
 
 /**
  * Forgotten password, over SMS. Three panes in one card: number, code, new

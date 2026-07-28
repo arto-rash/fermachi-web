@@ -15,6 +15,7 @@ import {
   mdiTractorVariant,
 } from "@mdi/js";
 import { useLocale, useT } from "@/components/LocaleProvider";
+import { AuthTabs } from "@/components/AuthTabs";
 import { EyeToggle } from "@/components/EyeToggle";
 import { OtpInput, ResendTimer } from "@/components/OtpInput";
 import { PhoneField } from "@/components/PhoneField";
@@ -28,7 +29,7 @@ import {
   sellerProfileAction,
   uploadAndSetAvatarAction,
   verifyOtpAction,
-} from "./actions";
+} from "@/lib/auth-actions";
 import type { Category, Sector } from "@/lib/api-types";
 
 /** An @mdi glyph per top-level Goods category (they carry no icon of their own). */
@@ -71,11 +72,9 @@ async function reverseGeocode(pt: Pt, lang: string): Promise<string | null> {
 export function RegisterWizard({
   sectors,
   goodsCategories = [],
-  onSignIn,
 }: {
   sectors: Sector[];
   goodsCategories?: Category[];
-  onSignIn?: () => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -384,6 +383,14 @@ export function RegisterWizard({
 
   return (
     <div className="card p-6 sm:p-8">
+      {/* Only on the first step: switching to sign-in mid-wizard would drop the
+          number they already proved. */}
+      {stepKey === "credentials" && (
+        <div className="mb-5">
+          <AuthTabs active="register" />
+        </div>
+      )}
+
       {/* Progress + skip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-1.5">
@@ -622,13 +629,6 @@ export function RegisterWizard({
         </button>
       </div>
 
-      {stepKey === "credentials" && (
-        <p className="text-xs text-[var(--muted)] mt-4 text-center">
-          <button type="button" onClick={onSignIn} className="font-semibold text-[var(--primary)] hover:underline">
-            {t.login.signIn}
-          </button>
-        </p>
-      )}
     </div>
   );
 }

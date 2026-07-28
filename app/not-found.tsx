@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
 import { getT } from "@/lib/locale";
 
 export default async function NotFound() {
@@ -7,14 +8,9 @@ export default async function NotFound() {
   return (
     <div className="min-h-dvh flex items-center justify-center px-6 py-16 bg-[var(--background)]">
       <div className="text-center max-w-md">
-        <div className="inline-flex items-center gap-2 mb-6">
-          <span
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold"
-            style={{ background: "var(--primary)" }}
-          >
-            F
-          </span>
-          <span className="font-semibold text-lg">{t.brand.name}</span>
+        <div className="inline-flex items-center gap-2.5 mb-6">
+          <BrandMark size={36} />
+          <span className="font-bold text-lg tracking-tight">{t.brand.name}</span>
         </div>
         <div className="text-7xl font-bold tracking-tight text-[var(--primary)]">404</div>
         <h1 className="mt-4 text-2xl font-semibold">{t.notFound.title}</h1>

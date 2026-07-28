@@ -2,33 +2,17 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { loginAction, type AuthState } from "./actions";
-import { RegisterWizard } from "./RegisterWizard";
+import { loginAction, type AuthState } from "@/lib/auth-actions";
+import { AuthTabs } from "@/components/AuthTabs";
 import { EyeToggle } from "@/components/EyeToggle";
 import { useT } from "@/components/LocaleProvider";
 import { PhoneField } from "@/components/PhoneField";
-import type { Category, Sector } from "@/lib/api-types";
 
-export function LoginForm({
-  initialMode = "login",
-  sectors,
-  goodsCategories = [],
-}: {
-  initialMode?: "login" | "register";
-  sectors: Sector[];
-  goodsCategories?: Category[];
-}) {
+export function LoginForm() {
   const t = useT();
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [showPw, setShowPw] = useState(false);
   const [phone, setPhone] = useState("");
   const [state, run, pending] = useActionState<AuthState | null, FormData>(loginAction, null);
-
-  // Registration is a branching wizard (account → code → role → farming/seller →
-  // photo → location), so the steps depend on the chosen role.
-  if (mode === "register") {
-    return <RegisterWizard sectors={sectors} goodsCategories={goodsCategories} onSignIn={() => setMode("login")} />;
-  }
 
   return (
     <div className="card p-6 sm:p-8">
@@ -37,22 +21,8 @@ export function LoginForm({
         <p className="text-sm text-[var(--muted)] mt-1">{t.login.welcomeBlurb}</p>
       </div>
 
-      {/* Pill segmented switch, same voice as the mobile toggles. */}
-      <div className="flex gap-1 p-1 rounded-full mb-6 bg-[#eef1ea]">
-        <button
-          type="button"
-          onClick={() => setMode("login")}
-          className="flex-1 text-sm font-semibold rounded-full py-2.5 transition-colors bg-white text-[var(--primary)] shadow-sm"
-        >
-          {t.login.signIn}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("register")}
-          className="flex-1 text-sm font-semibold rounded-full py-2.5 transition-colors text-[var(--muted)]"
-        >
-          {t.login.register}
-        </button>
+      <div className="mb-6">
+        <AuthTabs active="login" />
       </div>
 
       {state && !state.ok && (

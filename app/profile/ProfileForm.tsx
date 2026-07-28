@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { initials } from "@/lib/format";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
-import { sellerProfileAction } from "../login/actions";
+import { sellerProfileAction } from "@/lib/auth-actions";
 import { CountryCombobox } from "@/components/CountryCombobox";
 import { localizedCountries, DEFAULT_COUNTRY } from "@/lib/countries";
 import type { User } from "@/lib/api-types";
