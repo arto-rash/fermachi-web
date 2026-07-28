@@ -526,13 +526,22 @@ export interface AdminStats {
   [key: string]: unknown;
 }
 
-/** GET /admin/stats/traffic – visits over time + live visitors. */
+/** GET /admin/stats/traffic – one navigable period of visits + live visitors. */
 export interface AdminTraffic {
   granularity: "hour" | "day" | "week" | "month" | "year";
   timezone: string;
-  live: number;
+  period: {
+    start: string; // Y-m-d
+    end: string; // Y-m-d, inclusive last day
+    prev_date: string; // anchor for the ‹ arrow
+    next_date: string; // anchor for the › arrow
+    has_next: boolean;
+  };
+  live: { total: number; by_platform: Record<string, number> };
   series: Array<{ bucket: string; visits: number; visitors: number; listing_views: number }>;
-  totals: { today: number; last_7d: number; last_30d: number };
+  totals: { visits: number; visitors: number; listing_views: number };
+  /** The equally-sized period before this one (for delta chips). */
+  prev: { visits: number; visitors: number; listing_views: number };
   by_platform: Record<string, number>;
 }
 

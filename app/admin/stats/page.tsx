@@ -2,8 +2,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { BarChart } from "@/components/Chart";
+import { DonutChart, type DonutSegment } from "@/components/DonutChart";
 import { Pagination } from "@/components/Pagination";
-import { Card, Stat } from "@/components/ui";
+import { Card, Chevron } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { adminTraffic, adminListingStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
@@ -18,6 +19,16 @@ type Sort = (typeof SORTS)[number];
 /** Rolling windows for the listing table (days; 0 = all time). */
 const WINDOWS = [0, 30, 7] as const;
 
+// Fixed color per platform (identity follows the entity, never the rank).
+// Palette validated for colorblind safety against the light card surface.
+const PLATFORM_ORDER = ["web", "lp", "mobile", "unknown"] as const;
+const PLATFORM_COLORS: Record<string, string> = {
+  web: "#1f6b3a",
+  lp: "#b7791f",
+  mobile: "#2f5fa0",
+  unknown: "#a13656",
+};
+
 function bucketLabel(bucket: string, g: Granularity, locale: string): string {
   const d = new Date(bucket);
   if (g === "hour") return bucket.slice(11, 16);
@@ -26,16 +37,47 @@ function bucketLabel(bucket: string, g: Granularity, locale: string): string {
   return d.toLocaleDateString(locale, { day: "numeric", month: "numeric" });
 }
 
+/** Human name of the charted period, e.g. "iyul 2026" or "5 may – 26 iyul". */
+function periodLabel(period: { start: string; end: string }, g: Granularity, locale: string): string {
+  const s = new Date(`${period.start}T00:00:00`);
+  const e = new Date(`${period.end}T00:00:00`);
+  const f = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(locale, o);
+  if (g === "hour") return f(s, { day: "numeric", month: "long", year: "numeric" });
+  if (g === "day") return f(s, { month: "long", year: "numeric" });
+  if (g === "week") return `${f(s, { day: "numeric", month: "short" })} – ${f(e, { day: "numeric", month: "short", year: "numeric" })}`;
+  if (g === "month") return String(s.getFullYear());
+  return `${s.getFullYear()}–${e.getFullYear()}`;
+}
+
+/** +12% / −8% growth chip vs the equally-sized previous period. */
+function Delta({ cur, prev, title }: { cur: number; prev: number; title: string }) {
+  if (prev === 0) return null; // no baseline to compare against
+  const pct = Math.round(((cur - prev) / prev) * 100);
+  const cls =
+    pct > 0
+      ? "bg-[#eaf2e6] text-[#1f6b3a]"
+      : pct < 0
+        ? "bg-[#fbe4e0] text-[#c0392b]"
+        : "bg-[#eef1ea] text-[var(--muted)]";
+  return (
+    <span title={title} className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${cls}`}>
+      {pct > 0 ? "+" : ""}
+      {pct}%
+    </span>
+  );
+}
+
 export default async function AdminStatsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ granularity?: string; sort?: string; days?: string; page?: string }>;
+  searchParams: Promise<{ granularity?: string; date?: string; sort?: string; days?: string; page?: string }>;
 }) {
   await requireRole("admin");
   const sp = await searchParams;
   const granularity: Granularity = (GRANULARITIES as readonly string[]).includes(sp.granularity ?? "")
     ? (sp.granularity as Granularity)
     : "day";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date : undefined;
   const sort: Sort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "views";
   const days = sp.days && WINDOWS.some((w) => w > 0 && String(w) === sp.days) ? Number(sp.days) : 0;
   const page = toPage(sp.page);
@@ -43,7 +85,7 @@ export default async function AdminStatsPage({
   const [t, locale, traffic, listings] = await Promise.all([
     getT(),
     getLocale(),
-    adminTraffic(granularity).catch(() => null),
+    adminTraffic(granularity, date).catch(() => null),
     adminListingStats({ sort, days: days || undefined, page, per_page: PAGE_SIZE }).catch(() => null),
   ]);
   const s = t.admin.stats;
@@ -63,6 +105,7 @@ export default async function AdminStatsPage({
     title: bucketLabel(b.bucket, granularity, locale),
     value: b.listing_views,
   }));
+
   const gLabel: Record<Granularity, string> = {
     hour: s.gHour,
     day: s.gDay,
@@ -76,10 +119,17 @@ export default async function AdminStatsPage({
     lp: s.pLp,
     unknown: s.pUnknown,
   };
+  const platformShort: Record<string, string> = {
+    web: s.pWebShort,
+    mobile: s.pMobileShort,
+    lp: s.pLpShort,
+    unknown: s.pUnknown,
+  };
   const wLabel = (w: number) => (w === 0 ? s.wAll : w === 30 ? s.w30 : s.w7);
   const query = (over: Record<string, string | number | undefined>) => {
     const params: Record<string, string | number | undefined> = {
       granularity: granularity === "day" ? undefined : granularity,
+      date,
       sort: sort === "views" ? undefined : sort,
       days: days || undefined,
       ...over,
@@ -90,7 +140,13 @@ export default async function AdminStatsPage({
     return qs ? `/admin/stats?${qs}` : "/admin/stats";
   };
 
-  const totalViews = series.reduce((acc, b) => acc + b.listing_views, 0);
+  // The pie of the period's visits, in fixed platform order.
+  const pieSegments: DonutSegment[] = PLATFORM_ORDER.map((p) => ({
+    label: platformLabel[p],
+    value: traffic?.by_platform?.[p] ?? 0,
+    color: PLATFORM_COLORS[p],
+  }));
+  const liveBy = traffic?.live.by_platform ?? {};
 
   return (
     <div>
@@ -98,7 +154,54 @@ export default async function AdminStatsPage({
       <AutoRefresh seconds={60} />
       <PageHeader title={s.title} />
 
-      {/* Traffic KPIs */}
+      {/* One control row scoping everything below: period first, then grain. */}
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1">
+          <Link
+            href={query({ date: traffic?.period.prev_date })}
+            aria-label={s.prev}
+            className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
+          >
+            <Chevron dir="left" size={16} />
+          </Link>
+          <span className="min-w-[150px] px-2 text-center text-sm font-bold">
+            {traffic ? periodLabel(traffic.period, granularity, locale) : "–"}
+          </span>
+          {traffic?.period.has_next ? (
+            <Link
+              href={query({ date: traffic.period.next_date })}
+              aria-label={s.next}
+              className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
+            >
+              <Chevron dir="right" size={16} />
+            </Link>
+          ) : (
+            <span className="w-9 h-9 rounded-lg border flex items-center justify-center opacity-30">
+              <Chevron dir="right" size={16} />
+            </span>
+          )}
+          {date && (
+            <Link href={query({ date: undefined })} className="ml-1 text-sm font-semibold text-[var(--primary)] hover:underline">
+              {s.backToNow}
+            </Link>
+          )}
+        </div>
+        <div className="flex gap-1.5 flex-wrap sm:ml-auto">
+          {GRANULARITIES.map((g) => (
+            <Link
+              key={g}
+              href={query({ granularity: g === "day" ? undefined : g, date: undefined })}
+              className={`rounded-lg px-3 py-1.5 text-sm ${
+                granularity === g ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+              }`}
+            >
+              {gLabel[g]}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* KPI row: live (split by client) + this period's totals with deltas. */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger mb-6">
         <Card className="p-5">
           <div className="text-sm text-[var(--muted)] flex items-center gap-2">
@@ -108,44 +211,49 @@ export default async function AdminStatsPage({
             </span>
             {s.live}
           </div>
-          <div className="stat-num text-3xl font-bold mt-1">{traffic?.live ?? 0}</div>
-        </Card>
-        <Stat label={`${s.visits} · ${s.today}`} value={traffic?.totals.today ?? 0} />
-        <Stat label={`${s.visits} · ${s.last7d}`} value={traffic?.totals.last_7d ?? 0} />
-        <Stat label={`${s.visits} · ${s.last30d}`} value={traffic?.totals.last_30d ?? 0} />
-      </div>
-
-      {/* Visits over time */}
-      <Card className="p-5 mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="text-sm font-bold">{s.visits}</div>
-          <div className="flex gap-1.5 flex-wrap">
-            {GRANULARITIES.map((g) => (
-              <Link
-                key={g}
-                href={query({ granularity: g === "day" ? undefined : g })}
-                className={`rounded-lg px-3 py-1.5 text-sm ${
-                  granularity === g ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
-                }`}
-              >
-                {gLabel[g]}
-              </Link>
+          <div className="stat-num text-3xl font-bold mt-1">{traffic?.live.total ?? 0}</div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--muted)]">
+            {(["mobile", "web", "lp"] as const).map((p) => (
+              <span key={p} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full" style={{ background: PLATFORM_COLORS[p] }} />
+                {platformShort[p]} <span className="font-semibold text-[var(--foreground)] tabular-nums">{liveBy[p] ?? 0}</span>
+              </span>
             ))}
           </div>
-        </div>
+        </Card>
+        {(
+          [
+            ["visits", s.visits],
+            ["visitors", s.visitors],
+            ["listing_views", s.listingViews],
+          ] as const
+        ).map(([k, label]) => (
+          <Card key={k} className="p-5">
+            <div className="text-sm text-[var(--muted)]">{label}</div>
+            <div className="mt-1 flex items-center gap-2.5">
+              <span className="stat-num text-3xl font-bold">{traffic?.totals[k] ?? 0}</span>
+              <Delta cur={traffic?.totals[k] ?? 0} prev={traffic?.prev[k] ?? 0} title={s.vsPrev} />
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Visits over the period */}
+      <Card className="p-5 mb-4">
+        <div className="text-sm font-bold mb-4">{s.visits}</div>
         {series.length === 0 || series.every((b) => b.visits === 0) ? (
           <div className="py-10 text-center text-[var(--muted)]">{s.empty}</div>
         ) : (
-          <BarChart data={bars} height={180} />
+          <BarChart data={bars} height={200} />
         )}
       </Card>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-6">
-        {/* Listing views over the same window (same buckets as the visits chart) */}
+      <div className="grid lg:grid-cols-2 gap-4 mb-6 items-start">
+        {/* Listing views over the same buckets */}
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <div className="text-sm font-bold">{s.listingViews}</div>
-            <div className="stat-num text-xl font-bold">{totalViews}</div>
+            <div className="stat-num text-xl font-bold">{traffic?.totals.listing_views ?? 0}</div>
           </div>
           <div className="mt-3">
             {viewBars.every((b) => b.value === 0) ? (
@@ -156,25 +264,12 @@ export default async function AdminStatsPage({
           </div>
         </Card>
 
-        {/* Where the visits come from */}
-        <Card className="p-5">
-          <div className="text-sm font-bold mb-3">{s.byPlatform}</div>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(traffic?.by_platform ?? {}).map(([p, n]) => (
-              <span key={p} className="rounded-full bg-[#eef1ea] px-3.5 py-1.5 text-sm">
-                <span className="font-semibold">{platformLabel[p] ?? p}</span>{" "}
-                <span className="text-[var(--muted)]">{n}</span>
-              </span>
-            ))}
-            {Object.keys(traffic?.by_platform ?? {}).length === 0 && (
-              <span className="text-sm text-[var(--muted)]">{s.empty}</span>
-            )}
-          </div>
-        </Card>
+        {/* Where the period's visits came from */}
+        <DonutChart title={s.byPlatform} segments={pieSegments} emptyLabel={s.empty} />
       </div>
 
       {/* Per-listing funnel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
         <div className="text-sm font-bold">{s.products}</div>
         <div className="flex gap-1.5">
           {WINDOWS.map((w) => (
@@ -190,6 +285,7 @@ export default async function AdminStatsPage({
           ))}
         </div>
       </div>
+      <p className="text-xs text-[var(--muted)] mb-3">{s.conversionHint}</p>
 
       <Card>
         {rows.length === 0 ? (
@@ -259,6 +355,7 @@ export default async function AdminStatsPage({
           basePath="/admin/stats"
           params={{
             granularity: granularity === "day" ? undefined : granularity,
+            date,
             sort: sort === "views" ? undefined : sort,
             days: days || undefined,
           }}

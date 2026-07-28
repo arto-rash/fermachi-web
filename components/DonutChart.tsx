@@ -26,6 +26,8 @@ export function DonutChart({
   const lengths = data.map((d) => (d.value / total) * circ);
   // Cumulative start offset for each arc (no render-time mutation).
   const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((s, l) => s + l, 0));
+  // A small surface gap between segments so adjacent fills never touch.
+  const gap = data.length > 1 ? 3 : 0;
 
   return (
     <Card className="p-5 card-hover">
@@ -46,8 +48,8 @@ export function DonutChart({
                   fill="none"
                   stroke={d.color}
                   strokeWidth={thickness}
-                  strokeDasharray={`${lengths[i]} ${circ - lengths[i]}`}
-                  strokeDashoffset={-offsets[i]}
+                  strokeDasharray={`${Math.max(lengths[i] - gap, 1.5)} ${circ}`}
+                  strokeDashoffset={-(offsets[i] + gap / 2)}
                 />
               ))}
             </svg>

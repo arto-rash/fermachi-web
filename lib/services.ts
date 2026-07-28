@@ -577,8 +577,8 @@ export async function adminStats() {
   return "data" in (r as object) ? (r as Envelope<AdminStats>).data : (r as AdminStats);
 }
 
-export function adminTraffic(granularity?: AdminTraffic["granularity"]) {
-  return apiFetch<AdminTraffic>("/admin/stats/traffic", { query: { granularity } });
+export function adminTraffic(granularity?: AdminTraffic["granularity"], date?: string) {
+  return apiFetch<AdminTraffic>("/admin/stats/traffic", { query: { granularity, date } });
 }
 
 export function adminListingStats(query?: {
