@@ -42,6 +42,9 @@ const MONTHS_SHORT: Record<Locale, string[]> = {
   ru: ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"],
 };
 
+/** The same table, for callers formatting a plain `Date` (not an ISO record). */
+export const MONTHS_SHORT_TABLE = MONTHS_SHORT;
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 // Azerbaijan is UTC+4 year-round (no DST since 2016). Render record timestamps in

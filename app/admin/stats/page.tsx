@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { BarChart } from "@/components/Chart";
+import { DateRangePicker } from "@/components/DateRangePicker";
 import { DonutChart, type DonutSegment } from "@/components/DonutChart";
 import { Pagination } from "@/components/Pagination";
 import { Card, Chevron } from "@/components/ui";
@@ -9,6 +10,9 @@ import { getLocale, getT } from "@/lib/locale";
 import { adminTraffic, adminListingStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
+// Intl's `az` month data is incomplete; use the repo's tables everywhere.
+import { fmtMonthYear, MONTHS_SHORT_TABLE } from "@/lib/format";
+import type { Locale } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -29,22 +33,29 @@ const PLATFORM_COLORS: Record<string, string> = {
   unknown: "#a13656",
 };
 
-function bucketLabel(bucket: string, g: Granularity, locale: string): string {
+function bucketLabel(bucket: string, g: Granularity, locale: Locale): string {
   const d = new Date(bucket);
   if (g === "hour") return bucket.slice(11, 16);
-  if (g === "month") return d.toLocaleDateString(locale, { month: "short" });
+  if (g === "month") return MONTHS_SHORT_TABLE[locale][d.getMonth()];
   if (g === "year") return String(d.getFullYear());
-  return d.toLocaleDateString(locale, { day: "numeric", month: "numeric" });
+  return `${d.getDate()}.${d.getMonth() + 1}`;
 }
 
 /** Human name of the charted period, e.g. "iyul 2026" or "5 may – 26 iyul". */
-function periodLabel(period: { start: string; end: string }, g: Granularity, locale: string): string {
+function periodLabel(
+  period: { start: string; end: string; custom?: boolean },
+  g: Granularity,
+  locale: Locale,
+): string {
   const s = new Date(`${period.start}T00:00:00`);
   const e = new Date(`${period.end}T00:00:00`);
-  const f = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(locale, o);
-  if (g === "hour") return f(s, { day: "numeric", month: "long", year: "numeric" });
-  if (g === "day") return f(s, { month: "long", year: "numeric" });
-  if (g === "week") return `${f(s, { day: "numeric", month: "short" })} – ${f(e, { day: "numeric", month: "short", year: "numeric" })}`;
+  const short = (d: Date, withYear = false) =>
+    `${d.getDate()} ${MONTHS_SHORT_TABLE[locale][d.getMonth()]}${withYear ? ` ${d.getFullYear()}` : ""}`;
+  const range = `${short(s)} – ${short(e, true)}`;
+  if (period.custom) return period.start === period.end ? short(s, true) : range;
+  if (g === "hour") return short(s, true);
+  if (g === "day") return fmtMonthYear(s, locale);
+  if (g === "week") return range;
   if (g === "month") return String(s.getFullYear());
   return `${s.getFullYear()}–${e.getFullYear()}`;
 }
@@ -70,14 +81,26 @@ function Delta({ cur, prev, title }: { cur: number; prev: number; title: string 
 export default async function AdminStatsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ granularity?: string; date?: string; sort?: string; days?: string; page?: string }>;
+  searchParams: Promise<{
+    granularity?: string;
+    date?: string;
+    from?: string;
+    to?: string;
+    sort?: string;
+    days?: string;
+    page?: string;
+  }>;
 }) {
   await requireRole("admin");
   const sp = await searchParams;
+  const isYmd = (v?: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? "");
+  const from = isYmd(sp.from) ? sp.from : undefined;
+  const to = isYmd(sp.to) ? sp.to : undefined;
+  const custom = !!(from && to);
   const granularity: Granularity = (GRANULARITIES as readonly string[]).includes(sp.granularity ?? "")
     ? (sp.granularity as Granularity)
     : "day";
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date : undefined;
+  const date = isYmd(sp.date) ? sp.date : undefined;
   const sort: Sort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "views";
   const days = sp.days && WINDOWS.some((w) => w > 0 && String(w) === sp.days) ? Number(sp.days) : 0;
   const page = toPage(sp.page);
@@ -85,7 +108,9 @@ export default async function AdminStatsPage({
   const [t, locale, traffic, listings] = await Promise.all([
     getT(),
     getLocale(),
-    adminTraffic(granularity, date).catch(() => null),
+    // A custom range drives its own bucketing; the granularity pills only
+    // apply to the preset (navigable) periods.
+    (custom ? adminTraffic(undefined, undefined, from, to) : adminTraffic(granularity, date)).catch(() => null),
     adminListingStats({ sort, days: days || undefined, page, per_page: PAGE_SIZE }).catch(() => null),
   ]);
   const s = t.admin.stats;
@@ -95,14 +120,16 @@ export default async function AdminStatsPage({
   // bucket + value in the hover tooltip.
   const series = traffic?.series ?? [];
   const step = Math.max(1, Math.ceil(series.length / 8));
+  // A custom range picks its own bucket size server-side.
+  const grain = traffic?.granularity ?? granularity;
   const bars = series.map((b, i) => ({
-    label: i % step === 0 ? bucketLabel(b.bucket, granularity, locale) : "",
-    title: bucketLabel(b.bucket, granularity, locale),
+    label: i % step === 0 ? bucketLabel(b.bucket, grain, locale) : "",
+    title: bucketLabel(b.bucket, grain, locale),
     value: b.visits,
   }));
   const viewBars = series.map((b, i) => ({
-    label: i % step === 0 ? bucketLabel(b.bucket, granularity, locale) : "",
-    title: bucketLabel(b.bucket, granularity, locale),
+    label: i % step === 0 ? bucketLabel(b.bucket, grain, locale) : "",
+    title: bucketLabel(b.bucket, grain, locale),
     value: b.listing_views,
   }));
 
@@ -130,6 +157,8 @@ export default async function AdminStatsPage({
     const params: Record<string, string | number | undefined> = {
       granularity: granularity === "day" ? undefined : granularity,
       date,
+      from,
+      to,
       sort: sort === "views" ? undefined : sort,
       days: days || undefined,
       ...over,
@@ -157,47 +186,62 @@ export default async function AdminStatsPage({
       {/* One control row scoping everything below: period first, then grain. */}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
-          <Link
-            href={query({ date: traffic?.period.prev_date })}
-            aria-label={s.prev}
-            className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
-          >
-            <Chevron dir="left" size={16} />
-          </Link>
-          <span className="min-w-[150px] px-2 text-center text-sm font-bold">
-            {traffic ? periodLabel(traffic.period, granularity, locale) : "–"}
-          </span>
-          {traffic?.period.has_next ? (
+          {/* In custom-range mode the arrows would have nothing to step. */}
+          {!custom && (
             <Link
-              href={query({ date: traffic.period.next_date })}
-              aria-label={s.next}
+              href={query({ date: traffic?.period.prev_date })}
+              aria-label={s.prev}
               className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
             >
-              <Chevron dir="right" size={16} />
+              <Chevron dir="left" size={16} />
             </Link>
-          ) : (
-            <span className="w-9 h-9 rounded-lg border flex items-center justify-center opacity-30">
-              <Chevron dir="right" size={16} />
-            </span>
           )}
-          {date && (
-            <Link href={query({ date: undefined })} className="ml-1 text-sm font-semibold text-[var(--primary)] hover:underline">
+          <span className="min-w-[150px] px-2 text-center text-sm font-bold">
+            {traffic ? periodLabel(traffic.period, traffic.granularity, locale) : "–"}
+          </span>
+          {!custom &&
+            (traffic?.period.has_next ? (
+              <Link
+                href={query({ date: traffic.period.next_date })}
+                aria-label={s.next}
+                className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
+              >
+                <Chevron dir="right" size={16} />
+              </Link>
+            ) : (
+              <span className="w-9 h-9 rounded-lg border flex items-center justify-center opacity-30">
+                <Chevron dir="right" size={16} />
+              </span>
+            ))}
+          {(date || custom) && (
+            <Link
+              href={query({ date: undefined, from: undefined, to: undefined })}
+              className="ml-1 text-sm font-semibold text-[var(--primary)] hover:underline"
+            >
               {s.backToNow}
             </Link>
           )}
         </div>
-        <div className="flex gap-1.5 flex-wrap sm:ml-auto">
+        <div className="flex gap-1.5 flex-wrap items-center sm:ml-auto">
           {GRANULARITIES.map((g) => (
             <Link
               key={g}
-              href={query({ granularity: g === "day" ? undefined : g, date: undefined })}
+              href={query({
+                granularity: g === "day" ? undefined : g,
+                date: undefined,
+                from: undefined,
+                to: undefined,
+              })}
               className={`rounded-lg px-3 py-1.5 text-sm ${
-                granularity === g ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+                granularity === g && !custom
+                  ? "bg-[var(--primary)] text-white"
+                  : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
               }`}
             >
               {gLabel[g]}
             </Link>
           ))}
+          <DateRangePicker from={from} to={to} />
         </div>
       </div>
 
@@ -356,6 +400,8 @@ export default async function AdminStatsPage({
           params={{
             granularity: granularity === "day" ? undefined : granularity,
             date,
+            from,
+            to,
             sort: sort === "views" ? undefined : sort,
             days: days || undefined,
           }}

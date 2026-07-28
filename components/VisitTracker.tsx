@@ -2,13 +2,18 @@
 
 import { useEffect } from "react";
 
-// Anonymous traffic beacon for the admin stats: one "visit" per browser
-// session, then a heartbeat every 2 minutes while the tab is visible (that's
-// what the live-visitor count reads). The id is a random token in a plain
-// cookie so server-side API calls (listing views) tag the same visitor; it
-// carries no identity and is never joined to the account beyond user_id.
+// Anonymous traffic beacon for the admin stats.
+//
+// A "visit" is only reported once the tab has been *visible* for DWELL_MS.
+// This is the anti-crawler gate that matters: bots (including the ones that
+// spoof a real Chrome user agent, which no UA blocklist can catch) fetch a
+// page, execute its JS and leave within a second, so they never reach the
+// threshold. Afterwards a heartbeat every 2 minutes keeps the live count
+// current. The id is a random token in a plain cookie so server-side API
+// calls (listing views) tag the same visitor; it carries no identity.
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.fermachi.com";
 const HEARTBEAT_MS = 2 * 60 * 1000;
+const DWELL_MS = 5000;
 
 function visitorId(): string {
   const m = document.cookie.match(/(?:^|;\s*)fv_id=([^;]+)/);
@@ -35,20 +40,43 @@ function ping(newSession: boolean) {
 
 export function VisitTracker() {
   useEffect(() => {
-    if (!sessionStorage.getItem("fv_session")) {
-      // Hold the "new session" until the first non-admin page, so a session
-      // that starts on the dashboard still counts once it reaches the app.
-      if (!onAdmin()) {
+    let visibleMs = 0;
+    let since = document.visibilityState === "visible" ? Date.now() : 0;
+    let counted = sessionStorage.getItem("fv_session") === "1";
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+
+    // Already-counted session (a client navigation or a reload): just resume
+    // the heartbeat, the dwell gate was passed earlier.
+    const startHeartbeat = () => {
+      heartbeat ??= setInterval(() => {
+        if (!document.hidden) ping(false);
+      }, HEARTBEAT_MS);
+    };
+    if (counted) {
+      ping(false);
+      startHeartbeat();
+    }
+
+    const tick = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        if (!since) since = Date.now();
+        visibleMs += Date.now() - since;
+        since = Date.now();
+      } else {
+        since = 0;
+      }
+      if (!counted && visibleMs >= DWELL_MS && !onAdmin()) {
+        counted = true;
         sessionStorage.setItem("fv_session", "1");
         ping(true);
+        startHeartbeat();
       }
-    } else {
-      ping(false);
-    }
-    const timer = setInterval(() => {
-      if (!document.hidden) ping(false);
-    }, HEARTBEAT_MS);
-    return () => clearInterval(timer);
+    }, 1000);
+
+    return () => {
+      clearInterval(tick);
+      if (heartbeat) clearInterval(heartbeat);
+    };
   }, []);
   return null;
 }

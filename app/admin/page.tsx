@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Card, CardHeader, Stat, StatusBadge, Chevron, Icon, Avatar, type IconName } from "@/components/ui";
 import { DonutChart, type DonutSegment } from "@/components/DonutChart";
-import { BarChart } from "@/components/Chart";
+
+// Fixed slice colors for the sector pie (colorblind-safe, validated as a set).
+const SECTOR_COLORS = ["#1f6b3a", "#b7791f", "#2f5fa0", "#a13656", "#0e9488", "#7b4fae"];
 import {
   adminListBookings,
   adminListPayments,
@@ -65,11 +67,18 @@ export default async function AdminOverview() {
     { label: tStatus(t, "completed"), value: b?.completed ?? 0, color: "#9aa394" },
     { label: tStatus(t, "cancelled"), value: b?.cancelled ?? 0, color: "#c0392b" },
   ];
-  // Sectors as a bar chart — a 13-slice donut was the worst of the old four.
-  const sectorBars = (stats?.sectors ?? [])
-    .filter((s) => s.farms > 0)
-    .slice(0, 8)
-    .map((s) => ({ label: tSector(t, s.slug, s.name), value: s.farms }));
+  // Sectors as a pie: the top 5 keep their own slice and the tail folds into
+  // "Digər" — a 13-slice donut is unreadable and no palette survives it.
+  const sectorsUsed = (stats?.sectors ?? []).filter((s) => s.farms > 0);
+  const sectorSegments: DonutSegment[] = sectorsUsed.slice(0, 5).map((s, i) => ({
+    label: tSector(t, s.slug, s.name),
+    value: s.farms,
+    color: SECTOR_COLORS[i],
+  }));
+  const sectorTail = sectorsUsed.slice(5).reduce((sum, s) => sum + s.farms, 0);
+  if (sectorTail > 0) {
+    sectorSegments.push({ label: o.charts.otherSectors, value: sectorTail, color: SECTOR_COLORS[5] });
+  }
 
   // The three triage queues an admin lands here to clear.
   // Soft-tinted chips, same language as the farmer home + the Manage grid below
@@ -152,14 +161,7 @@ export default async function AdminOverview() {
       {/* Two charts, not four donuts. */}
       <div className="grid lg:grid-cols-2 gap-4">
         <DonutChart title={o.charts.bookingsByStatus} segments={statusSegments} emptyLabel={o.charts.empty} />
-        <Card className="p-5">
-          <div className="font-semibold text-base mb-4">{o.charts.sectors}</div>
-          {sectorBars.length ? (
-            <BarChart data={sectorBars} />
-          ) : (
-            <div className="text-sm text-[var(--muted)] py-10 text-center">{o.charts.empty}</div>
-          )}
-        </Card>
+        <DonutChart title={o.charts.sectors} segments={sectorSegments} emptyLabel={o.charts.empty} />
       </div>
 
       {/* Recent bookings — styled rows, not a bare table. */}
