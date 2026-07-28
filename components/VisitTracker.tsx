@@ -18,7 +18,13 @@ function visitorId(): string {
   return id;
 }
 
+/** The admin's own dashboard session is not traffic; don't let it count itself. */
+function onAdmin(): boolean {
+  return window.location.pathname.startsWith("/admin");
+}
+
 function ping(newSession: boolean) {
+  if (onAdmin()) return;
   fetch(`${API_BASE}/api/metrics/visit`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -30,8 +36,12 @@ function ping(newSession: boolean) {
 export function VisitTracker() {
   useEffect(() => {
     if (!sessionStorage.getItem("fv_session")) {
-      sessionStorage.setItem("fv_session", "1");
-      ping(true);
+      // Hold the "new session" until the first non-admin page, so a session
+      // that starts on the dashboard still counts once it reaches the app.
+      if (!onAdmin()) {
+        sessionStorage.setItem("fv_session", "1");
+        ping(true);
+      }
     } else {
       ping(false);
     }

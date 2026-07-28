@@ -44,32 +44,51 @@ export function Sparkline({
 }
 
 interface BarProps {
-  data: { label: string; value: number }[];
+  /** `label` is the (possibly thinned) axis text; `title` is the full name
+   *  shown in the hover tooltip when the axis label is left empty. */
+  data: { label: string; value: number; title?: string }[];
   height?: number;
   color?: string;
+  /** Print the value above every bar. Defaults to on for ≤16 bars. */
+  showValues?: boolean;
 }
 
-export function BarChart({ data, height = 180, color = "#1f6b3a" }: BarProps) {
+export function BarChart({ data, height = 180, color = "#1f6b3a", showValues }: BarProps) {
   const max = Math.max(...data.map((d) => d.value), 1);
+  const values = showValues ?? data.length <= 16;
   return (
-    <div className="flex items-end gap-1.5 sm:gap-2" style={{ height }}>
+    <div className="relative flex items-end gap-1.5 sm:gap-2" style={{ height }}>
+      {/* Shared baseline above the label row (label h-4 + mt-1 = 20px). */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 h-px bg-[var(--border)]" />
       {data.map((d, i) => (
-        <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center">
+        <div key={i} className="group relative flex-1 min-w-0 h-full flex flex-col items-center">
           {/* The bar scales inside its own full-height track; a percentage
               against the auto-height column would collapse to minHeight. */}
-          <div className="w-full flex-1 flex items-end">
+          <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-end">
+            {values && d.value > 0 && (
+              <span className="mb-0.5 text-[10px] leading-none text-[var(--muted)]">{d.value}</span>
+            )}
             <div
               className="w-full rounded-t-md"
               style={{
-                height: `${(d.value / max) * 100}%`,
+                height: `${(d.value / max) * (values ? 88 : 100)}%`,
                 background: color,
                 opacity: 0.85,
-                minHeight: 4,
+                minHeight: d.value > 0 ? 4 : 2,
+                flexShrink: 0,
               }}
-              title={`${d.label}: ${d.value}`}
             />
           </div>
-          <span className="mt-1 text-[10px] text-[var(--muted)] truncate max-w-full">{d.label}</span>
+          {/* Every column reserves the same label row, so all bars share one
+              baseline whether or not this tick is labelled. */}
+          <span className="mt-1 h-4 leading-4 text-[10px] text-[var(--muted)] truncate max-w-full">
+            {d.label || " "}
+          </span>
+          {/* Exact value on hover (the axis only labels every few buckets). */}
+          <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 hidden group-hover:block whitespace-nowrap rounded-md bg-[#22301f] px-2 py-1 text-[11px] font-semibold text-white shadow-md">
+            {(d.title || d.label) ? `${d.title || d.label}: ` : ""}
+            {d.value}
+          </span>
         </div>
       ))}
     </div>

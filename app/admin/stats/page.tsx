@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { BarChart, Sparkline } from "@/components/Chart";
+import { BarChart } from "@/components/Chart";
 import { Pagination } from "@/components/Pagination";
 import { Card, Stat } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
@@ -49,12 +49,19 @@ export default async function AdminStatsPage({
   const s = t.admin.stats;
   const rows = listings ? pickArray(listings) : [];
 
-  // Keep bar labels readable: at most ~8, the rest render empty.
+  // Keep axis labels readable (at most ~8); every bar still names its exact
+  // bucket + value in the hover tooltip.
   const series = traffic?.series ?? [];
   const step = Math.max(1, Math.ceil(series.length / 8));
   const bars = series.map((b, i) => ({
     label: i % step === 0 ? bucketLabel(b.bucket, granularity, locale) : "",
+    title: bucketLabel(b.bucket, granularity, locale),
     value: b.visits,
+  }));
+  const viewBars = series.map((b, i) => ({
+    label: i % step === 0 ? bucketLabel(b.bucket, granularity, locale) : "",
+    title: bucketLabel(b.bucket, granularity, locale),
+    value: b.listing_views,
   }));
   const gLabel: Record<Granularity, string> = {
     hour: s.gHour,
@@ -134,14 +141,18 @@ export default async function AdminStatsPage({
       </Card>
 
       <div className="grid lg:grid-cols-2 gap-4 mb-6">
-        {/* Listing views over the same window */}
+        {/* Listing views over the same window (same buckets as the visits chart) */}
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <div className="text-sm font-bold">{s.listingViews}</div>
             <div className="stat-num text-xl font-bold">{totalViews}</div>
           </div>
           <div className="mt-3">
-            <Sparkline data={series.map((b) => b.listing_views)} height={56} />
+            {viewBars.every((b) => b.value === 0) ? (
+              <div className="py-6 text-center text-sm text-[var(--muted)]">{s.empty}</div>
+            ) : (
+              <BarChart data={viewBars} height={110} color="#4f7d5c" showValues={false} />
+            )}
           </div>
         </Card>
 
