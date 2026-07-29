@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { AiBanner } from "@/components/AiBanner";
 import { GuestBar } from "@/components/GuestBar";
 import { listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
@@ -61,6 +62,7 @@ export default async function MarketplacePage({
       />
       {isGuest && <GuestBar next="/marketplace" />}
       <MarketplaceBrowser
+        aiBanner={isGuest ? <AiBanner href={loginHref("/ai", "ai")} blurb={t.guest.aiBlurb} /> : undefined}
         categories={categories}
         listings={pickArray(listingsRes)}
         initialMeta={listingsRes.meta}

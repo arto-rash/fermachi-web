@@ -435,6 +435,7 @@ const az = {
     barTitle: "Sərbəst baxın",
     barBlurb: "Sifariş vermək üçün daxil olun və ya qeydiyyatdan keçin.",
     orderNeedsAccount: "Sifariş üçün hesab lazımdır.",
+    aiBlurb: "Əkin, dərman, qiymət. Sualınızı verin.",
     reason: {
       order: "Sifariş vermək üçün əvvəlcə daxil olun.",
       request: "Sorğu yerləşdirmək üçün əvvəlcə daxil olun.",
@@ -1772,6 +1773,7 @@ const en: typeof az = {
     barTitle: "Browse freely",
     barBlurb: "Sign in or register to place an order.",
     orderNeedsAccount: "Ordering needs an account.",
+    aiBlurb: "Planting, spraying, prices. Just ask.",
     reason: {
       order: "Sign in first to place this order.",
       request: "Sign in first to post a request.",
@@ -3108,6 +3110,7 @@ const ru: typeof az = {
     barTitle: "Смотрите свободно",
     barBlurb: "Войдите или зарегистрируйтесь, чтобы сделать заказ.",
     orderNeedsAccount: "Для заказа нужен аккаунт.",
+    aiBlurb: "Посев, обработка, цены. Просто спросите.",
     reason: {
       order: "Войдите, чтобы оформить заказ.",
       request: "Войдите, чтобы разместить запрос.",

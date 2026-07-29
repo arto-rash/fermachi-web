@@ -14,6 +14,7 @@ import { WhatsAppFab } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
 import { getContact, listNotifications } from "@/lib/services";
+import { loginHref } from "@/lib/guest";
 import type { User } from "@/lib/api-types";
 
 // A "section" is a UI area, not a user role. Every member uses the single,
@@ -128,6 +129,9 @@ function Icon({ d }: { d: string }) {
 // the product. Everything else needs an account, so it isn't advertised here.
 const GUEST_NAV: NavItem[] = [
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
+  // The assistant is the product's differentiator, so guests see it too — the
+  // link just goes through sign-in.
+  { key: "ai", href: loginHref("/ai", "ai"), icon: AI_ICON },
 ];
 
 export async function AppShell({
@@ -281,6 +285,17 @@ export async function AppShell({
               // The whole point of guest mode: these two are always one tap
               // away, on every screen, at the top.
               <>
+                {/* Same pill a member gets — identical weight and place, so the
+                    assistant reads as part of the product, not an upsell. */}
+                <Link
+                  href={loginHref("/ai", "ai")}
+                  aria-label={t.ai.open}
+                  title={t.ai.open}
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
+                >
+                  <Icon d={AI_ICON} />
+                  <span className="hidden md:inline">{t.ai.navLabel}</span>
+                </Link>
                 <LocaleToggle />
                 <Link href="/login" className="btn btn-outline btn-sm whitespace-nowrap">
                   {t.login.signIn}

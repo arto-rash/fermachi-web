@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ListingCard } from "@/components/ListingCard";
 import { CategoryField } from "@/components/CategoryField";
@@ -49,6 +49,7 @@ export function MarketplaceBrowser({
   homeLng,
   canOrder = true,
   isGuest = false,
+  aiBanner,
   initialType = null,
 }: {
   categories: Category[];
@@ -60,6 +61,8 @@ export function MarketplaceBrowser({
   canOrder?: boolean;
   /** Signed-out visitor: cards stay tappable, ordering routes to sign-in. */
   isGuest?: boolean;
+  /** Rendered under the results — server-composed, so it can be a server component. */
+  aiBanner?: ReactNode;
   /** Preset type filter – home's service cards deep-link with ?type=rental. */
   initialType?: ListingType | null;
 }) {
@@ -248,6 +251,11 @@ export function MarketplaceBrowser({
           </button>
         </div>
       )}
+
+      {/* After the catalogue: for anyone who didn't find what they came for,
+          the assistant is the next thing to try. The bottom padding keeps the
+          floating WhatsApp button off the banner's chevron. */}
+      {aiBanner && <div className="pt-2 pb-16">{aiBanner}</div>}
     </div>
   );
 }
