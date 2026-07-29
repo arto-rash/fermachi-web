@@ -158,6 +158,12 @@ export function MarketplaceBrowser({
           {t.discover.adminBrowseOnly}
         </div>
       )}
+
+      {/* The assistant sits above the catalogue, where the app puts it on
+          home: it's the fastest answer for someone who doesn't know what to
+          search for yet. */}
+      {aiBanner}
+
       <input
         className="input"
         placeholder={t.discover.searchPlaceholder}
@@ -165,7 +171,10 @@ export function MarketplaceBrowser({
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <div className="flex flex-wrap gap-2">
+      {/* One rail that scrolls: four chips wrapping onto a second line at
+          phone width looked broken. Negative margins let it bleed to the
+          screen edges like the app's rails. */}
+      <div className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto no-scrollbar flex-nowrap">
         {types.map((ty) => (
           <Chip
             key={ty.label}
@@ -252,10 +261,6 @@ export function MarketplaceBrowser({
         </div>
       )}
 
-      {/* After the catalogue: for anyone who didn't find what they came for,
-          the assistant is the next thing to try. The bottom padding keeps the
-          floating WhatsApp button off the banner's chevron. */}
-      {aiBanner && <div className="pt-2 pb-16">{aiBanner}</div>}
     </div>
   );
 }

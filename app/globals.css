@@ -198,6 +198,11 @@ textarea.input { min-height: auto; }
 ::-webkit-scrollbar-thumb { background: #d4d8cf; border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* Horizontal filter rails (marketplace type chips) scroll instead of wrapping,
+   the way the mobile app's rails do; the bar itself would be noise. */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* ---- Motion ---------------------------------------------------------- */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes drawer-in {

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createAiConversation, listAiConversations, pickArray } from "@/lib/services";
+import { getCurrentUser } from "@/lib/session";
 import { AiChat } from "./AiChat";
+import { GuestAiPreview } from "./GuestAiPreview";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +11,11 @@ export default async function AiPage({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
+  // A signed-out visitor gets a worked example instead of a locked chat, so
+  // they can judge the assistant before creating an account.
+  const user = await getCurrentUser();
+  if (!user) return <GuestAiPreview />;
+
   // FermachiAI entry points land with ?new=1: skip the list and open a fresh
   // chat immediately. Failures fall through to the normal list.
   const { new: startNew } = await searchParams;

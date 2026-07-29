@@ -436,6 +436,20 @@ const az = {
     barBlurb: "Sifariş vermək üçün daxil olun və ya qeydiyyatdan keçin.",
     orderNeedsAccount: "Sifariş üçün hesab lazımdır.",
     aiBlurb: "Əkin, dərman, qiymət. Sualınızı verin.",
+    aiDemo: {
+      question: "Məhsul yığımı mövsümündə alma ağaclarıma hansı gübrəni verməliyəm?",
+      answerIntro:
+        "Yığım vaxtı azot verilmir, çünki yeni yaşıl zoğ ağacı qışa hazırlaşmağa qoymur. Bu dövrdə kalium və fosfora keçin:",
+      answerPoints: [
+        "Kalium sulfat: hər ağac üçün 150–200 q, kök ətrafına dairəvi şəkildə.",
+        "Sadə superfosfat: hər ağac üçün 200–300 q, yığımdan sonra torpağa qarışdırın.",
+        "Yarpaqdan kalsium (kalsium nitrat, 0,5%): meyvənin saxlanma müddətini artırır.",
+        "Azotlu gübrələri yaza saxlayın, payızda yalnız çürümüş peyin olar.",
+      ],
+      answerOutro: "Bağınızın yaşını və torpaq analizinizi yazsanız, dəqiq normanı hesablayaram.",
+      lockedTitle: "Davam etmək üçün daxil olun",
+      lockedBlurb: "Öz sualınızı vermək və cavabları saxlamaq üçün hesab lazımdır.",
+    },
     reason: {
       order: "Sifariş vermək üçün əvvəlcə daxil olun.",
       request: "Sorğu yerləşdirmək üçün əvvəlcə daxil olun.",
@@ -1774,6 +1788,20 @@ const en: typeof az = {
     barBlurb: "Sign in or register to place an order.",
     orderNeedsAccount: "Ordering needs an account.",
     aiBlurb: "Planting, spraying, prices. Just ask.",
+    aiDemo: {
+      question: "During harvest season, what fertilizer should I give my apple trees?",
+      answerIntro:
+        "Skip nitrogen at harvest: fresh growth keeps the tree from hardening off for winter. Switch to potassium and phosphorus:",
+      answerPoints: [
+        "Potassium sulfate: 150–200 g per tree, in a ring around the root zone.",
+        "Single superphosphate: 200–300 g per tree, worked in after picking.",
+        "Foliar calcium (calcium nitrate, 0.5%): improves how long the fruit stores.",
+        "Leave nitrogen for spring; in autumn use only well-rotted manure.",
+      ],
+      answerOutro: "Tell me the age of your orchard and your soil test and I'll work out exact rates.",
+      lockedTitle: "Sign in to continue",
+      lockedBlurb: "An account lets you ask your own questions and keep the answers.",
+    },
     reason: {
       order: "Sign in first to place this order.",
       request: "Sign in first to post a request.",
@@ -3111,6 +3139,20 @@ const ru: typeof az = {
     barBlurb: "Войдите или зарегистрируйтесь, чтобы сделать заказ.",
     orderNeedsAccount: "Для заказа нужен аккаунт.",
     aiBlurb: "Посев, обработка, цены. Просто спросите.",
+    aiDemo: {
+      question: "Чем подкормить яблони в период сбора урожая?",
+      answerIntro:
+        "Азот во время уборки не вносят: молодой прирост мешает дереву подготовиться к зиме. Переходите на калий и фосфор:",
+      answerPoints: [
+        "Сульфат калия: 150–200 г на дерево, кольцом по приствольному кругу.",
+        "Простой суперфосфат: 200–300 г на дерево, заделать после сбора.",
+        "Кальций по листу (кальциевая селитра, 0,5%): плоды дольше хранятся.",
+        "Азот оставьте на весну, осенью только перепревший навоз.",
+      ],
+      answerOutro: "Напишите возраст сада и анализ почвы, и я рассчитаю точные нормы.",
+      lockedTitle: "Войдите, чтобы продолжить",
+      lockedBlurb: "С аккаунтом можно задавать свои вопросы и сохранять ответы.",
+    },
     reason: {
       order: "Войдите, чтобы оформить заказ.",
       request: "Войдите, чтобы разместить запрос.",

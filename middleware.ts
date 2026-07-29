@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Everything that needs an account. Browsing (/marketplace, /terms, /privacy,
-// the auth screens) is deliberately absent: guests are welcome there.
+// Everything that needs an account. Browsing (/marketplace, /ai, /terms,
+// /privacy, the auth screens) is deliberately absent: guests are welcome
+// there — /ai shows them a preview of the assistant instead of a wall.
 const PROTECTED_PREFIXES = [
   "/farmer",
   "/admin",
   "/messages",
   "/profile",
-  "/ai",
   "/support",
   "/notifications",
 ];
@@ -36,7 +36,6 @@ export const config = {
     "/admin/:path*",
     "/messages/:path*",
     "/profile/:path*",
-    "/ai/:path*",
     "/support/:path*",
     "/notifications/:path*",
   ],

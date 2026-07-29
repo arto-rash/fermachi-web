@@ -1,5 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api";
+import { getCurrentUser } from "@/lib/session";
+import { loginHref } from "@/lib/guest";
 import {
   getAiConversation,
   listAiConversations,
@@ -16,6 +18,10 @@ export default async function AiThreadPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  // A conversation belongs to an account; /ai is where guests are welcome.
+  // (This route left the middleware's protected set with the rest of /ai.)
+  if (!(await getCurrentUser())) redirect(loginHref(`/ai/${id}`, "ai"));
+
   const conversationId = Number(id);
   if (!Number.isFinite(conversationId)) notFound();
 

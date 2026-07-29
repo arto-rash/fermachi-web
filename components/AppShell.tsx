@@ -9,6 +9,7 @@ import { ProfileMenu } from "./ProfileMenu";
 import { LocaleToggle } from "./LocaleToggle";
 import { NotificationsBell } from "./NotificationsBell";
 import { MobileSidebar } from "./MobileSidebar";
+import { MobileTabBar } from "./MobileTabBar";
 import { RealtimeBridge } from "./RealtimeBridge";
 import { WhatsAppFab } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
@@ -266,18 +267,18 @@ export async function AppShell({
       <div className="flex-1 flex flex-col min-w-0 h-full">
         <header className="h-14 shrink-0 border-b border-[var(--border)] bg-white sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <MobileSidebar>{sidebarBody}</MobileSidebar>
+            {/* Guests navigate from the bottom bar (like the app), so the phone
+                header carries a full-size brand instead of a drawer handle. */}
             {isGuest ? (
-              // Brand instead of a role chip: a visitor needs to know where
-              // they are before they know who they are.
-              // The wordmark yields to the sign-in CTAs on a phone; the mark
-              // alone still says where you are.
-              <Link href="/marketplace" className="flex items-center gap-2 lg:hidden">
-                <BrandMark size={26} />
-                <span className="font-bold tracking-tight hidden sm:inline">{t.brand.name}</span>
+              <Link href="/marketplace" className="flex items-center gap-2.5 lg:hidden">
+                <BrandMark size={32} />
+                <span className="font-bold text-lg tracking-tight">{t.brand.name}</span>
               </Link>
             ) : (
-              <span className="badge badge-green shrink-0">{t.role[section]}</span>
+              <>
+                <MobileSidebar>{sidebarBody}</MobileSidebar>
+                <span className="badge badge-green shrink-0">{t.role[section]}</span>
+              </>
             )}
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -285,25 +286,29 @@ export async function AppShell({
               // The whole point of guest mode: these two are always one tap
               // away, on every screen, at the top.
               <>
-                {/* Same pill a member gets — identical weight and place, so the
-                    assistant reads as part of the product, not an upsell. */}
+                {/* On phones the assistant and "register" live in the bottom
+                    bar (as in the app), so the header stays uncluttered: brand,
+                    language, sign in. Desktop keeps the full set. */}
                 <Link
                   href={loginHref("/ai", "ai")}
                   aria-label={t.ai.open}
                   title={t.ai.open}
-                  className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
+                  className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
                 >
                   <Icon d={AI_ICON} />
-                  <span className="hidden md:inline">{t.ai.navLabel}</span>
+                  <span>{t.ai.navLabel}</span>
                 </Link>
                 <LocaleToggle />
                 <Link href="/login" className="btn btn-outline btn-sm whitespace-nowrap">
                   {t.login.signIn}
                 </Link>
-                <Link href="/register" className="btn btn-primary btn-sm">
-                  <span className="hidden sm:inline">{t.login.register}</span>
-                  <span className="sm:hidden">{t.guest.joinShort}</span>
-                </Link>
+                {/* .btn sets display:inline-flex, which would beat Tailwind's
+                    `hidden` — hide via a wrapper instead. */}
+                <span className="hidden lg:block">
+                  <Link href="/register" className="btn btn-primary btn-sm">
+                    {t.login.register}
+                  </Link>
+                </span>
               </>
             ) : (
               <>
@@ -331,9 +336,14 @@ export async function AppShell({
         </header>
 
         <main className="flex-1 min-h-0 overflow-y-auto">
-          <div className="px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto animate-rise">{children}</div>
+          {/* pb on phones clears the fixed tab bar (58px + safe area). */}
+          <div className="px-4 sm:px-6 py-6 pb-24 lg:pb-6 max-w-[1400px] w-full mx-auto animate-rise">
+            {children}
+          </div>
         </main>
       </div>
+      {/* Phone navigation, mirroring the app's tab bar. */}
+      <MobileTabBar isGuest={isGuest} registerHref="/register" />
       {whatsappNumber && <WhatsAppFab phone={whatsappNumber} label="WhatsApp" />}
     </div>
     </NavActiveProvider>
