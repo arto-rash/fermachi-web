@@ -164,17 +164,20 @@ export function MarketplaceBrowser({
           search for yet. */}
       {aiBanner}
 
-      <input
-        className="input"
-        placeholder={t.discover.searchPlaceholder}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      {/* On a laptop the search and the filters sit on one line: a single input
+          stretched across 1200px reads as an empty page, not a search. */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <input
+          className="input lg:max-w-md"
+          placeholder={t.discover.searchPlaceholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
 
-      {/* One rail that scrolls: four chips wrapping onto a second line at
+        {/* One rail that scrolls: four chips wrapping onto a second line at
           phone width looked broken. Negative margins let it bleed to the
           screen edges like the app's rails. */}
-      <div className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto no-scrollbar flex-nowrap">
+      <div className="-mx-4 sm:mx-0 px-4 sm:px-0 lg:flex-1 flex gap-2 overflow-x-auto no-scrollbar flex-nowrap">
         {types.map((ty) => (
           <Chip
             key={ty.label}
@@ -198,6 +201,7 @@ export function MarketplaceBrowser({
             onClick={() => setNearMe((v) => !v)}
           />
         )}
+        </div>
       </div>
 
       {/* One compact category selector that opens a drill-down sheet – the same
@@ -227,7 +231,7 @@ export function MarketplaceBrowser({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
             {items.map((l) => (
               <ListingCard
                 key={l.id}

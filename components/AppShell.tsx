@@ -56,6 +56,10 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", match: ["/farmer/book"] },
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/farmer/listings", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
+    // Farms and equipment had no desktop entry point at all: on phones they
+    // live in the "+" sheet, but the sidebar is the only nav a laptop has.
+    { key: "myFarms", href: "/farmer/farms", icon: "M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13" },
+    { key: "myEquipment", href: "/farmer/equipment", icon: "M14.5 6.5a4.3 4.3 0 0 0-5.7 5.7L3.5 17.5l3 3 5.3-5.3a4.3 4.3 0 0 0 5.7-5.7L14 13l-3-3 3.5-3.5z" },
     { key: "messages", href: "/messages", icon: MESSAGES_ICON },
     { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
     { key: "profile", href: "/profile", icon: PROFILE_ICON },

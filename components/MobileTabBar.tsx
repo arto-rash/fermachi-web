@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { useT } from "@/components/LocaleProvider";
+import { ServicesSheet } from "@/components/ServicesSheet";
 
 /**
  * The phone-sized navigation, built to match the Expo app's tab bar 1:1:
@@ -65,6 +67,9 @@ export function MobileTabBar({
 }) {
   const t = useT();
   const pathname = usePathname() || "/";
+  // The "+" opens the services sheet, exactly as it does in the app — it is
+  // also the only route to farms/equipment from the phone layout.
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const tabs: Tab[] = isGuest
     ? [
@@ -109,6 +114,7 @@ export function MobileTabBar({
   };
 
   return (
+    <>
     <nav
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-stretch border-t border-[var(--border)] bg-white"
       style={{ height: 58, paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -121,21 +127,27 @@ export function MobileTabBar({
         <>
           {item(tabs[0])}
           {item(tabs[1])}
-          <Link
-            href="/farmer/book"
-            aria-label={t.nav.placeOrder}
+          <button
+            type="button"
+            onClick={() => setSheetOpen((v) => !v)}
+            aria-label={t.home.services}
+            aria-expanded={sheetOpen}
             className="flex flex-1 min-w-0 flex-col items-center justify-center"
           >
-            <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[var(--primary)] text-white shadow-lg">
+            <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[var(--primary)] text-white shadow-lg transition-transform duration-200"
+              style={{ transform: sheetOpen ? "rotate(45deg)" : undefined }}
+            >
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </span>
-          </Link>
+          </button>
           {item(tabs[2])}
           {item(tabs[3])}
         </>
       )}
     </nav>
+    <ServicesSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
+    </>
   );
 }
