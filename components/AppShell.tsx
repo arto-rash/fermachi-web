@@ -343,7 +343,7 @@ export async function AppShell({
         </main>
       </div>
       {/* Phone navigation, mirroring the app's tab bar. */}
-      <MobileTabBar isGuest={isGuest} registerHref="/register" />
+      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} registerHref="/register" />
       {whatsappNumber && <WhatsAppFab phone={whatsappNumber} label="WhatsApp" />}
     </div>
     </NavActiveProvider>

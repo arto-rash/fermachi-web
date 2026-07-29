@@ -31,6 +31,9 @@ const PERSON =
 const SPARKLE =
   "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z";
 const LOGIN = "M15 3h3.5a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5H15M10 16l4-4-4-4M14 12H4";
+const PERSON_ADD =
+  "M10 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6zM3 20a7 7 0 0 1 12.2-4.7M17.5 15v5M20 17.5h-5";
+const CHART = "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3";
 
 function Ico({ d, active }: { d: string; active: boolean }) {
   return (
@@ -50,7 +53,16 @@ function Ico({ d, active }: { d: string; active: boolean }) {
   );
 }
 
-export function MobileTabBar({ isGuest, registerHref }: { isGuest: boolean; registerHref: string }) {
+export function MobileTabBar({
+  isGuest,
+  isAdmin = false,
+  registerHref,
+}: {
+  isGuest: boolean;
+  /** Admins never place orders, so they get their own tabs and no "+". */
+  isAdmin?: boolean;
+  registerHref: string;
+}) {
   const t = useT();
   const pathname = usePathname() || "/";
 
@@ -58,9 +70,17 @@ export function MobileTabBar({ isGuest, registerHref }: { isGuest: boolean; regi
     ? [
         { href: "/marketplace", label: t.nav.discover, icon: STOREFRONT, match: ["/marketplace"] },
         { href: "/ai", label: t.ai.navLabel, icon: SPARKLE, match: ["/ai"] },
-        { href: "/login", label: t.login.signIn, icon: LOGIN, match: ["/login", "/register"] },
+        { href: registerHref, label: t.login.register, icon: PERSON_ADD, match: ["/register"] },
+        { href: "/login", label: t.login.signIn, icon: LOGIN, match: ["/login"] },
       ]
-    : [
+    : isAdmin
+      ? [
+          { href: "/admin", label: t.nav.overview, icon: HOME, exact: true },
+          { href: "/admin/stats", label: t.nav.stats, icon: CHART, match: ["/admin/stats"] },
+          { href: "/marketplace", label: t.nav.discover, icon: STOREFRONT, match: ["/marketplace"] },
+          { href: "/profile", label: t.nav.profile, icon: PERSON, match: ["/profile"] },
+        ]
+      : [
         { href: "/farmer", label: t.nav.dashboard, icon: HOME, exact: true },
         { href: "/marketplace", label: t.nav.discover, icon: STOREFRONT, match: ["/marketplace"] },
         // Slot 3 is the raised "+" (rendered separately below).
@@ -93,27 +113,10 @@ export function MobileTabBar({ isGuest, registerHref }: { isGuest: boolean; regi
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-stretch border-t border-[var(--border)] bg-white"
       style={{ height: 58, paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {isGuest ? (
-        <>
-          {item(tabs[0])}
-          {item(tabs[1])}
-          {/* The one action a visitor is here to take, in the app's raised
-              centre slot. */}
-          <Link
-            href={registerHref}
-            className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 py-1.5 text-[var(--primary)]"
-          >
-            <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[var(--primary)] text-white shadow-lg">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
-            <span className="text-[11px] font-semibold leading-none truncate max-w-full px-0.5">
-              {t.login.register}
-            </span>
-          </Link>
-          {item(tabs[2])}
-        </>
+      {/* The raised "+" means "create" and belongs to members only: a visitor
+          has nothing to create yet, and an admin never places orders. */}
+      {isGuest || isAdmin ? (
+        tabs.map(item)
       ) : (
         <>
           {item(tabs[0])}
