@@ -636,7 +636,7 @@ const az = {
       hintDoWork: "İşi görün, sonra tamamlandı kimi işarələyin.",
     },
     bookingDetail: {
-      back: "← Sifarişlərim",
+      back: "Sifarişlərim",
       createdAt: "yaradılıb",
       liveTracking: "Canlı izləmə",
       operatorPos: "Operatorun son mövqeyi",
@@ -825,7 +825,7 @@ const az = {
       removing: "Silinir…",
     },
     tractor: {
-      back: "← Elanlarım",
+      back: "Elanlarım",
       status: "Status",
       hourlyRate: "Qiymət",
       perHectare: "Qiymət vahidi",
@@ -919,7 +919,7 @@ const az = {
       empty: "Hələ təyin edilmiş iş yoxdur.",
     },
     job: {
-      back: "← İş növbəsi",
+      back: "İş növbəsi",
       fieldMap: "Sahə xəritəsi",
       live: "Canlı – son siqnal bayaq",
       plotWillUpdate: "Başladığınız zaman güncəllənəcək",
@@ -1987,7 +1987,7 @@ const en: typeof az = {
       hintDoWork: "Do the work, then mark it done.",
     },
     bookingDetail: {
-      back: "← My bookings",
+      back: "My bookings",
       createdAt: "created",
       liveTracking: "Live tracking",
       operatorPos: "Operator's last known position",
@@ -2176,7 +2176,7 @@ const en: typeof az = {
       removing: "Removing…",
     },
     tractor: {
-      back: "← My listings",
+      back: "My listings",
       status: "Status",
       hourlyRate: "Price",
       perHectare: "Price unit",
@@ -2270,7 +2270,7 @@ const en: typeof az = {
       empty: "No jobs assigned yet.",
     },
     job: {
-      back: "← Job queue",
+      back: "Job queue",
       fieldMap: "Field map",
       live: "Live – last ping just now",
       plotWillUpdate: "Plot will update once you start",
@@ -3338,7 +3338,7 @@ const ru: typeof az = {
       hintDoWork: "Выполните работу, затем отметьте как выполнено.",
     },
     bookingDetail: {
-      back: "← Мои заказы",
+      back: "Мои заказы",
       createdAt: "создано",
       liveTracking: "Отслеживание в реальном времени",
       operatorPos: "Последнее известное положение оператора",
@@ -3527,7 +3527,7 @@ const ru: typeof az = {
       removing: "Удаление…",
     },
     tractor: {
-      back: "← Мои объявления",
+      back: "Мои объявления",
       status: "Статус",
       hourlyRate: "Цена",
       perHectare: "Единица цены",
@@ -3621,7 +3621,7 @@ const ru: typeof az = {
       empty: "Пока нет назначенных работ.",
     },
     job: {
-      back: "← Очередь работ",
+      back: "Очередь работ",
       fieldMap: "Карта поля",
       live: "В реальном времени – последний сигнал только что",
       plotWillUpdate: "Участок обновится, когда вы начнёте",

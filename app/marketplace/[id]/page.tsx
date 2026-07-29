@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
-import { Avatar, Badge, Card, CardHeader, StatusBadge } from "@/components/ui";
+import { Avatar, Badge, Card, CardHeader, Chevron, StatusBadge } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { GuestBar } from "@/components/GuestBar";
 import { getListing } from "@/lib/services";
@@ -45,8 +45,8 @@ export default async function ListingDetailPage({
   return (
     <div>
       <div className="text-sm text-[var(--muted)] mb-2">
-        <Link href="/marketplace" className="hover:text-[var(--foreground)]">
-          ← {t.listingView.back}
+        <Link href="/marketplace" className="inline-flex items-center gap-1 hover:text-[var(--foreground)]">
+          <Chevron dir="left" size={13} /> {t.listingView.back}
         </Link>
       </div>
       <PageHeader

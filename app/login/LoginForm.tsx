@@ -62,9 +62,11 @@ export function LoginForm({ next, reason }: { next?: string | null; reason?: Gue
         </button>
       </form>
 
-      <Link href="/forgot-password" className="mt-3 block text-center text-sm font-semibold text-[var(--primary)] hover:underline">
-        {t.login.forgotPassword}
-      </Link>
+      <div className="mt-1 flex justify-center">
+        <Link href="/forgot-password" className="text-link text-sm">
+          {t.login.forgotPassword}
+        </Link>
+      </div>
 
       {/* By continuing you agree to the legal terms (register has an explicit checkbox). */}
       <p className="text-xs text-[var(--muted)] mt-6">

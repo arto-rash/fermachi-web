@@ -1,5 +1,7 @@
 "use client";
 
+import { Chevron } from "@/components/ui";
+
 import { EditorContent, type Editor, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useRouter } from "next/navigation";
@@ -236,8 +238,8 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
                 </div>
                 {!open && (
                   <div className="flex items-center gap-1 shrink-0">
-                    <IconBtn label="↑" title={t.admin.legal.moveUp} disabled={i === 0 || pending} onClick={() => movePoint(i, -1)} />
-                    <IconBtn label="↓" title={t.admin.legal.moveDown} disabled={i === doc.sections.length - 1 || pending} onClick={() => movePoint(i, 1)} />
+                    <IconBtn label={<Chevron dir="up" size={14} />} title={t.admin.legal.moveUp} disabled={i === 0 || pending} onClick={() => movePoint(i, -1)} />
+                    <IconBtn label={<Chevron dir="down" size={14} />} title={t.admin.legal.moveDown} disabled={i === doc.sections.length - 1 || pending} onClick={() => movePoint(i, 1)} />
                     <button type="button" onClick={() => openSection(i)} className="btn btn-outline btn-sm">
                       {t.admin.legal.edit}
                     </button>
@@ -297,7 +299,7 @@ function EditorPanel({
   );
 }
 
-function IconBtn({ label, title, onClick, disabled }: { label: string; title: string; onClick: () => void; disabled?: boolean }) {
+function IconBtn({ label, title, onClick, disabled }: { label: React.ReactNode; title: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"

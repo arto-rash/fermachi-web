@@ -198,6 +198,20 @@ textarea.input { min-height: auto; }
 ::-webkit-scrollbar-thumb { background: #d4d8cf; border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* Inline text links (forgot password, "create an account") are read as words
+   but tapped as buttons: one line of 14px text is a ~20px target and people
+   miss it repeatedly on a phone. 44px is the platform minimum. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.text-link:hover { text-decoration: underline; }
+
 /* Horizontal filter rails (marketplace type chips) scroll instead of wrapping,
    the way the mobile app's rails do; the bar itself would be noise. */
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

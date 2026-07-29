@@ -80,7 +80,7 @@ export function Chevron({
   size = 16,
   className = "",
 }: {
-  dir?: "left" | "right";
+  dir?: "left" | "right" | "up" | "down";
   size?: number;
   className?: string;
 }) {
@@ -97,7 +97,16 @@ export function Chevron({
       aria-hidden
       className={`inline-block shrink-0 ${className}`}
     >
-      <path d={dir === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+      <path
+        d={
+          {
+            left: "m15 18-6-6 6-6",
+            right: "m9 18 6-6-6-6",
+            up: "m6 15 6-6 6 6",
+            down: "m6 9 6 6 6-6",
+          }[dir]
+        }
+      />
     </svg>
   );
 }

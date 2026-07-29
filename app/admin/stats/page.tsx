@@ -454,7 +454,7 @@ export default async function AdminStatsPage({
                     <th key={k} className="px-4 py-3 font-semibold text-right">
                       <Link href={query({ sort: k === "views" ? undefined : k, page: undefined })} className={sort === k ? "text-[var(--primary)]" : "hover:underline"}>
                         {label}
-                        {sort === k ? " ↓" : ""}
+                        {sort === k && <Chevron dir="down" size={12} className="ml-0.5" />}
                       </Link>
                     </th>
                   ))}
@@ -462,7 +462,7 @@ export default async function AdminStatsPage({
                   <th className="px-4 py-3 font-semibold text-right">
                     <Link href={query({ sort: "conversion", page: undefined })} className={sort === "conversion" ? "text-[var(--primary)]" : "hover:underline"}>
                       {s.tConversion}
-                      {sort === "conversion" ? " ↓" : ""}
+                      {sort === "conversion" && <Chevron dir="down" size={12} className="ml-0.5" />}
                     </Link>
                   </th>
                 </tr>
