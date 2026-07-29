@@ -11,7 +11,7 @@ import { NotificationsBell } from "./NotificationsBell";
 import { MobileSidebar } from "./MobileSidebar";
 import { MobileTabBar } from "./MobileTabBar";
 import { RealtimeBridge } from "./RealtimeBridge";
-import { WhatsAppFab } from "./WhatsAppFab";
+import { WhatsAppFab, WhatsAppHeaderLink } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
 import { getContact, listNotifications } from "@/lib/services";
@@ -325,6 +325,7 @@ export async function AppShell({
                   <Icon d={AI_ICON} />
                   <span className="hidden sm:inline">{t.ai.navLabel}</span>
                 </Link>
+                {whatsappNumber && <WhatsAppHeaderLink phone={whatsappNumber} label="WhatsApp" />}
                 <NotificationsBell initialItems={items} initialUnread={unread} />
                 <LocaleToggle />
                 <ProfileMenu
