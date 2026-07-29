@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Field, Badge, Avatar } from "@/components/ui";
 import { LogoutButton } from "@/components/LogoutButton";
+import { LocaleToggle } from "@/components/LocaleToggle";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate } from "@/lib/format";
@@ -23,6 +24,14 @@ export default async function ProfilePage() {
         subtitle={t.profile.subtitle}
         actions={<LogoutButton label={t.common.signOut} />}
       />
+
+      {/* The language switch lives here on phones (the header only carries it
+          on desktop), so Profile is the one place account settings live —
+          same as the app. */}
+      <div className="lg:hidden mb-4 card p-4 flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold">{t.profile.language}</span>
+        <LocaleToggle />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Account summary */}

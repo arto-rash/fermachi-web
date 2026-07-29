@@ -280,8 +280,20 @@ export async function AppShell({
               </Link>
             ) : (
               <>
-                <MobileSidebar>{sidebarBody}</MobileSidebar>
-                <span className="badge badge-green shrink-0">{t.role[section]}</span>
+                <span className="hidden lg:block">
+                  <MobileSidebar>{sidebarBody}</MobileSidebar>
+                </span>
+                {/* .badge sets display:inline-flex, which beats Tailwind's
+                    `hidden` — hide it with a wrapper. */}
+                <span className="hidden lg:block">
+                  <span className="badge badge-green shrink-0">{t.role[section]}</span>
+                </span>
+                {/* Phones navigate from the bottom bar, so the top bar carries
+                    the brand instead of a drawer handle and a role chip. */}
+                <Link href="/farmer" className="flex items-center gap-2.5 lg:hidden">
+                  <BrandMark size={30} />
+                  <span className="font-bold text-lg tracking-tight">{t.brand.name}</span>
+                </Link>
               </>
             )}
           </div>
@@ -316,25 +328,33 @@ export async function AppShell({
               </>
             ) : (
               <>
+                {/* The phone header mirrors the app's: contact + inbox only.
+                    The assistant, language and account are a tab, a banner and
+                    the Profile screen respectively, so repeating them here just
+                    crowded a 390px bar. Desktop keeps the full set. */}
                 <Link
                   href="/ai?new=1"
                   aria-label={t.ai.open}
                   title={t.ai.open}
-                  className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
+                  className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-sm font-medium text-[var(--primary)] bg-[#eaf2e6] hover:bg-[#dfeed9] transition-colors"
                 >
                   <Icon d={AI_ICON} />
-                  <span className="hidden sm:inline">{t.ai.navLabel}</span>
+                  <span>{t.ai.navLabel}</span>
                 </Link>
                 {whatsappNumber && <WhatsAppHeaderLink phone={whatsappNumber} label="WhatsApp" />}
                 <NotificationsBell initialItems={items} initialUnread={unread} />
-                <LocaleToggle />
-                <ProfileMenu
-                  name={user.name}
-                  region={user.region}
-                  country={user.country}
-                  color={SECTION_COLOR[section]}
-                  avatarUrl={user.avatar_url}
-                />
+                <span className="hidden lg:block">
+                  <LocaleToggle />
+                </span>
+                <span className="hidden lg:block">
+                  <ProfileMenu
+                    name={user.name}
+                    region={user.region}
+                    country={user.country}
+                    color={SECTION_COLOR[section]}
+                    avatarUrl={user.avatar_url}
+                  />
+                </span>
               </>
             )}
           </div>

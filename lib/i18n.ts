@@ -1255,6 +1255,7 @@ const az = {
     example4: "Təsərrüfatım üçün suvarma cədvəli hazırla",
   },
   profile: {
+    language: "Dil",
     title: "Profil",
     subtitle: "Hesabınız və əlaqə məlumatlarınız.",
     edit: "Profili redaktə et",
@@ -2606,6 +2607,7 @@ const en: typeof az = {
     example4: "Draft an irrigation schedule for my farm",
   },
   profile: {
+    language: "Language",
     title: "Profile",
     subtitle: "Your account and contact details.",
     edit: "Edit profile",
@@ -3957,6 +3959,7 @@ const ru: typeof az = {
     example4: "Составь график полива для моего поля",
   },
   profile: {
+    language: "Язык",
     title: "Профиль",
     subtitle: "Ваша учётная запись и контактные данные.",
     edit: "Редактировать профиль",

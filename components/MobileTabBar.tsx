@@ -36,6 +36,8 @@ const LOGIN = "M15 3h3.5a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5H15M10 16
 const PERSON_ADD =
   "M10 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6zM3 20a7 7 0 0 1 12.2-4.7M17.5 15v5M20 17.5h-5";
 const CHART = "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3";
+// Price tag, matching the app's "Elanlarım" tab.
+const TAG = "M3.6 3.6h7.2l9.6 9.6-7.2 7.2-9.6-9.6V3.6zM7.7 7.7h.01";
 
 function Ico({ d, active }: { d: string; active: boolean }) {
   return (
@@ -86,8 +88,10 @@ export function MobileTabBar({
           { href: "/profile", label: t.nav.profile, icon: PERSON, match: ["/profile"] },
         ]
       : [
+        // The app's bar, slot for slot: Home (the marketplace), my listings,
+        // the "+" sheet, my orders, profile.
         { href: "/farmer", label: t.nav.dashboard, icon: HOME, exact: true },
-        { href: "/marketplace", label: t.nav.discover, icon: STOREFRONT, match: ["/marketplace"] },
+        { href: "/farmer/listings", label: t.nav.myListings, icon: TAG, match: ["/farmer/listings"] },
         // Slot 3 is the raised "+" (rendered separately below).
         { href: "/farmer/bookings", label: t.nav.myOrders, icon: RECEIPT, match: ["/farmer/bookings"] },
         { href: "/profile", label: t.nav.profile, icon: PERSON, match: ["/profile"] },
