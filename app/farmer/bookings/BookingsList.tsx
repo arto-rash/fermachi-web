@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, StatusBadge, Avatar, Chevron } from "@/components/ui";
+import { Card, StatusBadge, Avatar, Chevron, Empty } from "@/components/ui";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { type Dict, tService } from "@/lib/i18n";
@@ -187,11 +187,23 @@ export function BookingsList({ bookings, meId }: { bookings: Booking[]; meId: nu
           );
         })}
         {items.length === 0 && (
-          <Card className="p-8 text-center text-sm text-[var(--muted)]">
-            {t.farmer.bookings.emptyHint}{" "}
-            <Link href="/farmer/book" className="inline-flex items-center gap-1 text-[var(--primary)] font-medium">
-              {t.farmer.bookings.bookOne} <Chevron dir="right" size={13} />
-            </Link>
+          /* Two different empties. Never ordered anything: offer the CTA. The
+             status filter (which starts on "active") hid everything: say that,
+             or someone whose orders are all done is told they never ordered. */
+          <Card className="p-4">
+            {bookings.length === 0 ? (
+              <Empty
+                icon="cart"
+                hint={t.farmer.bookings.emptyHint}
+                action={
+                  <Link href="/farmer/book" className="btn btn-primary">
+                    {t.farmer.bookings.bookOne}
+                  </Link>
+                }
+              />
+            ) : (
+              <Empty icon="funnel" title={t.farmer.bookings.filterEmpty} />
+            )}
           </Card>
         )}
       </div>

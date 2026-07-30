@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
+import { Fab } from "@/components/Fab";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
 import { tListingType, tService } from "@/lib/i18n";
-import type { Category, Listing, PriceUnit } from "@/lib/api-types";
+import type { Category, Listing, ListingType, PriceUnit } from "@/lib/api-types";
 
 const PRICE_UNITS: PriceUnit[] = [
   "per_hour",
@@ -29,8 +30,10 @@ export function AddListingDialog({
   categories: Category[];
   /** When provided, the dialog edits this listing instead of creating a new one. */
   editing?: Listing;
-  /** How the opener renders: a primary button (default) or a small outline button. */
-  trigger?: "button" | "outline";
+  /** How the opener renders: a primary button (default), an outline button, or
+   * the phone list screen's bottom-right FAB (there is no /listings/new route,
+   * so this dialog is the only way to create one). */
+  trigger?: "button" | "outline" | "fab";
 }) {
   const t = useT();
   const isEdit = !!editing;
@@ -39,9 +42,9 @@ export function AddListingDialog({
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const initialCategoryId =
-    editing?.category_id ?? categories[0]?.id ?? 0;
-  const [categoryId, setCategoryId] = useState<number>(initialCategoryId);
+  // 0 means "not chosen yet". Seeding this with categories[0] pre-selected the
+  // first category, so a listing could be filed under something never picked.
+  const [categoryId, setCategoryId] = useState<number>(editing?.category_id ?? 0);
   // Same four steps as the app's "new listing" wizard: what, details, price,
   // confirm. Steps are hidden rather than unmounted so every input stays in the
   // form and still submits (the server action reads FormData).
@@ -113,11 +116,27 @@ export function AddListingDialog({
     return map;
   }, [categories]);
   const category = byId.get(categoryId) ?? null;
-  const type = category?.type ?? editing?.type ?? "rental";
+  // Null until a category is chosen. It used to default to "rental", which
+  // silently re-filed an edited listing whose category_id was null.
+  const type: ListingType | null = category?.type ?? editing?.type ?? null;
   const isGoods = type === "goods";
 
   const [photoUrl, setPhotoUrl] = useState<string>(editing?.photo_url ?? "");
   const [videoUrl, setVideoUrl] = useState<string>(editing?.video_url ?? "");
+  // The dialog's state is seeded once at page mount and the opener never
+  // unmounts, so without this a reopened dialog still held the last session's
+  // step and pick. The uncontrolled inputs live in the portal, which does
+  // unmount, so their defaultValues re-apply on their own.
+  useEffect(() => {
+    if (!open) return;
+    setStep(1);
+    setError(null);
+    setSummary([]);
+    setCategoryId(editing?.category_id ?? 0);
+    setPhotoUrl(editing?.photo_url ?? "");
+    setVideoUrl(editing?.video_url ?? "");
+    setUnitMode(editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "");
+  }, [open, editing]);
   const editHp =
     typeof editing?.attributes?.horsepower === "number"
       ? (editing.attributes.horsepower as number)
@@ -142,12 +161,16 @@ export function AddListingDialog({
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className={trigger === "outline" ? "btn btn-outline" : "btn btn-primary"}
-      >
-        {isEdit ? t.owner.fleet.edit : t.owner.fleet.add}
-      </button>
+      {trigger === "fab" ? (
+        <Fab onClick={() => setOpen(true)} label={t.home.postListing} />
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className={trigger === "outline" ? "btn btn-outline" : "btn btn-primary"}
+        >
+          {isEdit ? t.owner.fleet.edit : t.owner.fleet.add}
+        </button>
+      )}
       {/* Portal: the opener often lives inside the green PageHeader band, and
           rendering the modal inside .hero-panel made it inherit light-on-dark
           text and button colors. document.body keeps its styling clean. */}
@@ -160,7 +183,7 @@ export function AddListingDialog({
                 <h3 className="text-lg font-extrabold tracking-tight">
                   {isEdit ? t.owner.fleet.editTitle : t.owner.fleet.dialogTitle}
                 </h3>
-                <p className="text-xs text-white/75 mt-0.5">{tListingType(t, type)}</p>
+                <p className="text-xs text-white/75 mt-0.5">{type ? tListingType(t, type) : t.owner.fleet.stepWhat}</p>
               </div>
               <button
                 onClick={() => setOpen(false)}
@@ -192,7 +215,7 @@ export function AddListingDialog({
                 </div>
 
               {/* Hidden type, derived from the selected category. */}
-              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="type" value={type ?? ""} />
               {/* photo_url / video_url are set by the media fields below. */}
               <input type="hidden" name="photo_url" value={photoUrl} />
               <input type="hidden" name="video_url" value={videoUrl} />
@@ -204,7 +227,7 @@ export function AddListingDialog({
                 <Labeled label={t.owner.fleet.categoryLabel}>
                   <CategoryPicker
                     categories={categories}
-                    selectedId={categoryId}
+                    selectedId={categoryId || null}
                     onPick={(c) => setCategoryId(c.id)}
                   />
                 </Labeled>

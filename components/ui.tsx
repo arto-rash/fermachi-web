@@ -44,6 +44,8 @@ const ICON_PATHS = {
   gear: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13a7.7 7.7 0 0 0 0-2l1.8-1.4-1.8-3.1-2.1.9a7.6 7.6 0 0 0-1.7-1l-.3-2.3H9.7l-.3 2.3a7.6 7.6 0 0 0-1.7 1l-2.1-.9L3.8 9.6 5.6 11a7.7 7.7 0 0 0 0 2l-1.8 1.4 1.8 3.1 2.1-.9c.5.4 1.1.7 1.7 1l.3 2.3h4.6l.3-2.3c.6-.3 1.2-.6 1.7-1l2.1.9 1.8-3.1L19.4 13z",
   alert: "M12 3.5 21 19H3l9-15.5zM12 10v4M12 17h.01",
   chart: "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3",
+  plus: "M12 5v14M5 12h14",
+  funnel: "M4 5h16l-6 7v6.5l-4-2.2V12L4 5z",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
@@ -51,10 +53,12 @@ export type IconName = keyof typeof ICON_PATHS;
 export function Icon({
   name,
   size = 22,
+  strokeWidth = 1.9,
   className = "",
 }: {
   name: IconName;
   size?: number;
+  strokeWidth?: number;
   className?: string;
 }) {
   return (
@@ -64,7 +68,7 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -239,18 +243,35 @@ export function Field({
   );
 }
 
+/**
+ * Mirrors the app's EmptyState: optional icon tile and an action, so a screen
+ * with nothing on it can offer the one thing to do next instead of a dead end.
+ */
 export function Empty({
   title,
   hint,
+  icon,
+  action,
 }: {
-  title: string;
+  /** Optional: on pages whose header already says the list is empty, the card
+   *  shouldn't repeat it, so it carries the hint and the action alone. */
+  title?: string;
   hint?: string;
+  icon?: IconName;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="text-center py-12">
-      <div className="text-3xl mb-2 opacity-60">·</div>
-      <div className="font-medium">{title}</div>
+      {icon ? (
+        <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
+          <Icon name={icon} size={26} />
+        </span>
+      ) : (
+        <div className="text-3xl mb-2 opacity-60">·</div>
+      )}
+      {title && <div className="font-medium">{title}</div>}
       {hint && <div className="text-sm text-[var(--muted)] mt-1">{hint}</div>}
+      {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }

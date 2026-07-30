@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
-import { Card, Badge, StatusBadge } from "@/components/ui";
+import { Card, Badge, Empty, StatusBadge } from "@/components/ui";
 import { listCategories, listProviderListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
@@ -25,17 +25,28 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
   const listings = pickArray(listingsRes);
 
   return (
-    <div>
+    /* Room for the FAB so it never sits on top of the last card. */
+    <div className="pb-16 lg:pb-0">
       <PageHeader
         title={t.owner.fleet.title}
-        subtitle={`${listingsRes.meta.total}`}
-        actions={<AddListingDialog categories={categories} />}
+        subtitle={t.owner.fleet.subtitleN(listingsRes.meta.total)}
+        /* On phones the FAB is the opener, so the header keeps one on desktop
+           only. `.btn` is inline-flex, which beats Tailwind's `hidden`, hence
+           the wrapper. */
+        actions={
+          <span className="hidden lg:inline-flex">
+            <AddListingDialog categories={categories} />
+          </span>
+        }
       />
 
       {listings.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-sm text-[var(--muted)] mb-4">{t.owner.fleet.noFleetHint}</p>
-          <AddListingDialog categories={categories} />
+        <Card className="p-4">
+          <Empty
+            icon="tag"
+            hint={t.owner.fleet.noFleetHint}
+            action={<AddListingDialog categories={categories} />}
+          />
         </Card>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -110,6 +121,8 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
         basePath="/farmer/listings"
         labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
       />
+
+      <AddListingDialog categories={categories} trigger="fab" />
     </div>
   );
 }

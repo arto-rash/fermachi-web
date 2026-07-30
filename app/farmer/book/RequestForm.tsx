@@ -41,9 +41,11 @@ export function RequestForm({
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
-  const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 0);
+  // 0 = not chosen. Both used to start on the first row, so a request could go
+  // out for a category and a field nobody picked.
+  const [categoryId, setCategoryId] = useState<number>(0);
   const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");
-  const [farmId, setFarmId] = useState<number>(farms[0]?.id ?? 0);
+  const [farmId, setFarmId] = useState<number>(farms.length === 1 ? farms[0].id : 0);
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [when, setWhen] = useState(DEFAULT_WHEN());
   const [quantity, setQuantity] = useState<number>(1);
@@ -159,6 +161,7 @@ export function RequestForm({
                   value={farmId}
                   onChange={(e) => setFarmId(Number(e.target.value))}
                 >
+                  {farmId === 0 && <option value={0}>{t.common.choose}</option>}
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
@@ -270,7 +273,8 @@ export function RequestForm({
             )}
             <button
               onClick={onSubmit}
-              disabled={pending}
+              disabled={pending || !category}
+              title={category ? undefined : t.request.pickCategoryErr}
               className="btn btn-primary w-full mt-3 disabled:opacity-50"
             >
               {pending ? t.request.submitting : t.request.submit}

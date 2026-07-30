@@ -49,15 +49,15 @@ export function BookForm({
   const [typeFilter, setTypeFilter] = useState<ListingType | "all">("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [listingId, setListingId] = useState<number | null>(
-    initialListingId ?? listings[0]?.id ?? null,
-  );
-  const [farmId, setFarmId] = useState<number>(farms[0]?.id ?? 0);
+  const [listingId, setListingId] = useState<number | null>(initialListingId ?? null);
+  // One farm is not a choice, so keep it filled (and its hectares with it).
+  // With two or more, 0 means "not chosen" and the submit says so.
+  const [farmId, setFarmId] = useState<number>(farms.length === 1 ? farms[0].id : 0);
   // Location: pick one of your farms, or drop a pin on the map.
   const [locMode, setLocMode] = useState<"farm" | "pin">(farms.length ? "farm" : "pin");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [when, setWhen] = useState(DEFAULT_WHEN());
-  const [hectares, setHectares] = useState<number>(farms[0]?.size_hectares ?? 1);
+  const [hectares, setHectares] = useState<number>((farms.length === 1 ? farms[0].size_hectares : null) ?? 1);
   const [hours, setHours] = useState<number>(4);
   const [quantity, setQuantity] = useState<number>(1);
   const [notes, setNotes] = useState("");
@@ -143,6 +143,13 @@ export function BookForm({
     setError(null);
     if (!listing) {
       setError(t.farmer.book.pickListingFirst);
+      return;
+    }
+    // Goods are collected/delivered by arrangement, so they need no
+    // coordinates. Field work does: without them the server stores a job with
+    // no location at all.
+    if (listing.type !== "goods" && loc.lat == null) {
+      setError(t.request.pickLocationErr);
       return;
     }
     startTransition(async () => {
@@ -436,7 +443,7 @@ export function BookForm({
                     if (f) setHectares(f.size_hectares ?? 1);
                   }}
                 >
-                  {farms.length === 0 && <option value={0}>–</option>}
+                  {farmId === 0 && <option value={0}>{farms.length === 0 ? "–" : t.common.choose}</option>}
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
@@ -546,12 +553,13 @@ export function BookForm({
               {t.farmer.book.estimatedTotal}
             </div>
             <div className="text-lg font-semibold truncate">
-              {fmtMoney(estTotal, listing?.currency, locale)}
+              {listing ? fmtMoney(estTotal, listing.currency, locale) : "–"}
             </div>
           </div>
           <button
             onClick={onSubmit}
-            disabled={pending}
+            disabled={pending || !listing}
+            title={listing ? undefined : t.farmer.book.pickListingFirst}
             className="btn btn-primary shrink-0 disabled:opacity-50"
           >
             {pending

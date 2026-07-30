@@ -79,6 +79,7 @@ const az = {
   common: {
     save: "Yadda saxla",
     cancel: "İmtina",
+    choose: "Seçin",
     confirm: "Təsdiqlə",
     time: "Vaxt",
     next: "İrəli",
@@ -373,6 +374,7 @@ const az = {
   // Mirrors the mobile app's home/discover wording so both clients read the same.
   home: {
     placeAnOrder: "Sifariş ver",
+    postListing: "Elan yerləşdir",
     services: "Xidmətlər",
     rentMachinery: "Texnika icarəsi",
     fieldServices: "Sahə xidmətləri",
@@ -605,8 +607,7 @@ const az = {
     },
     bookings: {
       title: "Sifarişlərim",
-      subtitleN: (n: number) =>
-        `${n} sifariş${n === 1 ? "" : ""}`,
+      subtitleN: (n: number) => (n === 0 ? "Hələ sifariş yoxdur" : `${n} sifariş`),
       tableRef: "İstinad",
       tableServiceField: "Xidmət / Sahə",
       tableTractor: "Traktor",
@@ -616,6 +617,7 @@ const az = {
       operatorPending: "Operator gözləyir",
       awaitingOwner: "Sahibi gözləyir",
       emptyHint: "Hələ heç bir traktor sifariş etməmisiniz.",
+      filterEmpty: "Bu filtrə uyğun sifariş yoxdur.",
       bookOne: "Sifariş et",
       fAll: "Hamısı",
       fBuying: "Alıram",
@@ -763,6 +765,7 @@ const az = {
     },
     fleet: {
       title: "Elanlarım",
+      subtitleN: (n: number) => (n === 0 ? "Hələ elan yoxdur" : `${n} elan`),
       add: "+ Elan əlavə et",
       noFleetHint: "Sifarişləri qəbul etməyə başlamaq üçün ilk elanınızı əlavə edin.",
       hourly: "Qiymət",
@@ -1437,6 +1440,7 @@ const en: typeof az = {
   common: {
     save: "Save",
     cancel: "Cancel",
+    choose: "Choose",
     confirm: "Confirm",
     time: "Time",
     next: "Next",
@@ -1730,6 +1734,7 @@ const en: typeof az = {
   },
   home: {
     placeAnOrder: "Place an order",
+    postListing: "Create a listing",
     services: "Services",
     rentMachinery: "Rent machinery",
     fieldServices: "Field services",
@@ -1962,7 +1967,8 @@ const en: typeof az = {
     },
     bookings: {
       title: "My bookings",
-      subtitleN: (n: number) => `${n} booking${n === 1 ? "" : "s"}`,
+      subtitleN: (n: number) =>
+        n === 0 ? "No orders yet" : `${n} booking${n === 1 ? "" : "s"}`,
       tableRef: "Reference",
       tableServiceField: "Service / Field",
       tableTractor: "Tractor",
@@ -1972,6 +1978,7 @@ const en: typeof az = {
       operatorPending: "Operator pending",
       awaitingOwner: "Awaiting owner",
       emptyHint: "You haven't booked any tractors yet.",
+      filterEmpty: "No orders match this filter.",
       bookOne: "Book one",
       fAll: "All",
       fBuying: "Buying",
@@ -2119,6 +2126,8 @@ const en: typeof az = {
     },
     fleet: {
       title: "My listings",
+      subtitleN: (n: number) =>
+        n === 0 ? "No listings yet" : `${n} listing${n === 1 ? "" : "s"}`,
       add: "+ Add listing",
       noFleetHint: "Add your first listing to start accepting bookings.",
       hourly: "Price",
@@ -2793,6 +2802,7 @@ const ru: typeof az = {
   common: {
     save: "Сохранить",
     cancel: "Отмена",
+    choose: "Выберите",
     confirm: "Подтвердить",
     time: "Время",
     next: "Далее",
@@ -3086,6 +3096,7 @@ const ru: typeof az = {
   },
   home: {
     placeAnOrder: "Оформить заказ",
+    postListing: "Разместить объявление",
     services: "Услуги",
     rentMachinery: "Аренда техники",
     fieldServices: "Полевые услуги",
@@ -3318,7 +3329,7 @@ const ru: typeof az = {
     },
     bookings: {
       title: "Мои заказы",
-      subtitleN: (n: number) => `${n} заказ${n === 1 ? "" : ""}`,
+      subtitleN: (n: number) => (n === 0 ? "Заказов пока нет" : `${n} заказ`),
       tableRef: "Ссылка",
       tableServiceField: "Услуга / Поле",
       tableTractor: "Трактор",
@@ -3328,6 +3339,7 @@ const ru: typeof az = {
       operatorPending: "Ожидается оператор",
       awaitingOwner: "Ожидание владельца",
       emptyHint: "Вы ещё не заказывали тракторы.",
+      filterEmpty: "Нет заказов по этому фильтру.",
       bookOne: "Заказать",
       fAll: "Все",
       fBuying: "Покупаю",
@@ -3475,6 +3487,7 @@ const ru: typeof az = {
     },
     fleet: {
       title: "Мои объявления",
+      subtitleN: (n: number) => (n === 0 ? "Объявлений пока нет" : `${n} объявлений`),
       add: "+ Добавить объявление",
       noFleetHint: "Добавьте первое объявление, чтобы начать принимать заказы.",
       hourly: "Цена",

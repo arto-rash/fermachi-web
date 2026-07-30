@@ -44,7 +44,7 @@ export function ServicesSheet({ open, onClose }: { open: boolean; onClose: () =>
         onClick={onClose}
         className="absolute inset-0 bg-black/35 animate-fade"
       />
-      <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-[var(--background)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-drawer">
+      <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-[var(--background)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-sheet">
         <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[var(--border)]" />
         <div className="text-lg font-extrabold mb-1">{t.home.services}</div>
         <ul>

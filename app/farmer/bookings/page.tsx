@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { Fab } from "@/components/Fab";
 import { Pagination } from "@/components/Pagination";
 import { listBookings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
@@ -21,12 +22,14 @@ export default async function FarmerBookings({ searchParams }: { searchParams: P
   );
 
   return (
-    <div>
+    /* Room for the FAB so it never sits on top of the last card. */
+    <div className="pb-16 lg:pb-0">
       <PageHeader
         title={t.farmer.bookings.title}
         subtitle={t.farmer.bookings.subtitleN(res.meta.total)}
+        /* On phones the FAB creates the order, so these stay on desktop. */
         actions={
-          <div className="flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2">
             <Link href="/farmer/requests" className="btn btn-outline">
               {t.nav.openRequests}
             </Link>
@@ -43,6 +46,8 @@ export default async function FarmerBookings({ searchParams }: { searchParams: P
         basePath="/farmer/bookings"
         labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
       />
+
+      <Fab href="/farmer/book" label={t.home.placeAnOrder} />
     </div>
   );
 }

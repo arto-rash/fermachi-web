@@ -49,13 +49,7 @@ export function EquipmentDialog({
   const [pending, start] = useTransition();
 
   const [typeValue, setTypeValue] = useState<string>(
-    equipment
-      ? equipment.category_id
-        ? String(equipment.category_id)
-        : "other"
-      : types[0]
-        ? String(types[0].id)
-        : "other",
+    equipment ? (equipment.category_id ? String(equipment.category_id) : "other") : "",
   );
   const [typeOther, setTypeOther] = useState(equipment?.type_other ?? "");
   const [fnIds, setFnIds] = useState<number[]>(equipment?.function_ids ?? []);
@@ -148,6 +142,7 @@ export function EquipmentDialog({
                   onChange={(e) => pickType(e.target.value)}
                   className="input mt-1.5"
                 >
+                  {typeValue === "" && <option value="">{t.common.choose}</option>}
                   {types.map((c) => (
                     <option key={c.id} value={String(c.id)}>
                       {c.name}
@@ -182,7 +177,7 @@ export function EquipmentDialog({
               />
 
               {/* Functions – only those the selected type can perform. */}
-              {visibleFunctions.length > 0 && (
+              {typeValue !== "" && visibleFunctions.length > 0 && (
                 <div>
                   <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                     {t.farmer.equipment.functionsLabel}
@@ -239,7 +234,12 @@ export function EquipmentDialog({
                 <button type="button" onClick={() => setOpen(false)} className="btn btn-outline">
                   {t.common.cancel}
                 </button>
-                <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={pending || typeValue === ""}
+                  title={typeValue === "" ? t.common.choose : undefined}
+                  className="btn btn-primary disabled:opacity-50"
+                >
                   {pending ? t.farmer.equipment.saving : t.farmer.equipment.save}
                 </button>
               </div>

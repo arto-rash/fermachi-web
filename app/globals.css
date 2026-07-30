@@ -228,8 +228,41 @@ textarea.input { min-height: auto; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-fade { animation: fade-in 180ms ease both; }
+/* drawer-in belongs to the left sidebar (MobileSidebar); bottom sheets need
+   their own vertical travel, hence sheet-up below. */
 .animate-drawer { animation: drawer-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+/* Translate only: the backdrop's .animate-fade carries the opacity, and the
+   decelerate curve settles without overshoot. */
+.animate-sheet { animation: sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-pop { animation: pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* The create button on phone list screens. 58px is MobileTabBar's pinned
+   height, so the FAB clears the bar and the home-indicator inset. z-30 matches
+   the bar; the services sheet (z-40) and modals (z-50) still cover it. */
+.fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(58px + 1rem + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(47, 106, 58, 0.55);
+}
+/* Phones only. This lives here rather than as `lg:hidden` on the element
+   because .fab sets display, which would override Tailwind's `hidden`. */
+@media (min-width: 64rem) {
+  .fab { display: none; }
+}
 
 /* Gentle lift on tappable cards/rows. */
 .card-hover { transition: box-shadow 200ms ease, transform 200ms ease; }
