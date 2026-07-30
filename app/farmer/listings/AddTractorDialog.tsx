@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition  } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
-import { tListingType } from "@/lib/i18n";
+import { tListingType, tService } from "@/lib/i18n";
 import type { Category, Listing, PriceUnit } from "@/lib/api-types";
 
 const PRICE_UNITS: PriceUnit[] = [
@@ -42,6 +42,60 @@ export function AddListingDialog({
   const initialCategoryId =
     editing?.category_id ?? categories[0]?.id ?? 0;
   const [categoryId, setCategoryId] = useState<number>(initialCategoryId);
+  // Same four steps as the app's "new listing" wizard: what, details, price,
+  // confirm. Steps are hidden rather than unmounted so every input stays in the
+  // form and still submits (the server action reads FormData).
+  const [step, setStep] = useState(1);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [summary, setSummary] = useState<{ label: string; value: string }[]>([]);
+  // "Next" and "Submit" occupy the same corner, so a fast double tap on the
+  // last "Next" would land on Submit the moment it renders and post the form
+  // before the confirm step was ever read. The submit arms itself a beat after
+  // the confirm step paints.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (step !== 4) {
+      setArmed(false);
+      return;
+    }
+    const id = setTimeout(() => setArmed(true), 350);
+    return () => clearTimeout(id);
+  }, [step]);
+
+  const stepTitles = [
+    t.owner.fleet.stepWhat,
+    t.owner.fleet.stepDetails,
+    t.owner.fleet.stepPrice,
+    t.owner.fleet.stepConfirm,
+  ];
+
+  // A step can only be left once it holds what the next one needs. Reading the
+  // title off the live form keeps the inputs uncontrolled (as they were).
+  const titleFilled = () =>
+    !!(new FormData(formRef.current ?? undefined).get("title") as string | null)?.trim();
+  const canAdvance = step === 1 ? categoryId > 0 : true;
+
+  function goNext() {
+    if (step === 2 && !titleFilled()) {
+      setError(t.owner.fleet.titleLabel);
+      return;
+    }
+    setError(null);
+    if (step === 3) {
+      // Snapshot the form for the confirm step: what they approve is exactly
+      // what will be submitted.
+      const fd = new FormData(formRef.current ?? undefined);
+      const val = (k: string) => (fd.get(k) as string | null)?.trim() || "–";
+      const rows = [
+        { label: t.owner.fleet.categoryLabel.replace(" *", ""), value: category ? tService(t, category.slug, category.name) : "–" },
+        { label: t.owner.fleet.titleLabel.replace(" *", ""), value: val("title") },
+        { label: t.owner.fleet.priceLabel.replace(" *", ""), value: val("price") },
+      ];
+      if (isGoods) rows.push({ label: t.owner.fleet.quantityLabel.replace(" *", ""), value: val("quantity_available") });
+      setSummary(rows);
+    }
+    setStep(step + 1);
+  }
   // Unit dropdown: a preset value, "other" (custom text), or "" (none).
   const [unitMode, setUnitMode] = useState<string>(
     editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "",
@@ -70,6 +124,10 @@ export function AddListingDialog({
       : undefined;
 
   function onSubmit(formData: FormData) {
+    // The wizard's "next" and the submit button share the same spot, so a tap
+    // landing mid-render could otherwise post the form from an earlier step.
+    // The confirm step is the only place a submit is legitimate.
+    if (step !== 4 || !armed || pending) return;
     start(async () => {
       const r = isEdit
         ? await editTractorAction(editing!.id, formData)
@@ -113,7 +171,26 @@ export function AddListingDialog({
               </button>
             </div>
 
-            <form action={onSubmit} className="overflow-auto px-6 py-5 space-y-5">
+            {/* The form is the flex column: fields scroll, the footer does not.
+                It used to be a translucent `sticky` bar inside the scroller,
+                so content showed through it and left dead space below. */}
+            <form ref={formRef} action={onSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 overflow-auto px-6 py-5 space-y-5">
+                {/* Progress + the step's name, mirroring the app's StepDots. */}
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4].map((n) => (
+                      <span
+                        key={n}
+                        className={`h-2 rounded-full transition-all ${
+                          n === step ? "w-6 bg-[var(--primary)]" : n < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-sm font-bold">{stepTitles[step - 1]}</span>
+                </div>
+
               {/* Hidden type, derived from the selected category. */}
               <input type="hidden" name="type" value={type} />
               {/* photo_url / video_url are set by the media fields below. */}
@@ -123,14 +200,17 @@ export function AddListingDialog({
               {/* Drill-down taxonomy picker (mirrors mobile); the picked id
                   travels in a hidden field since the picker isn't a select. */}
               <input type="hidden" name="category_id" value={categoryId} />
-              <Labeled label={t.owner.fleet.categoryLabel}>
-                <CategoryPicker
-                  categories={categories}
-                  selectedId={categoryId}
-                  onPick={(c) => setCategoryId(c.id)}
-                />
-              </Labeled>
+              <div className={step === 1 ? "space-y-5" : "hidden"}>
+                <Labeled label={t.owner.fleet.categoryLabel}>
+                  <CategoryPicker
+                    categories={categories}
+                    selectedId={categoryId}
+                    onPick={(c) => setCategoryId(c.id)}
+                  />
+                </Labeled>
+              </div>
 
+              <div className={step === 2 ? "space-y-5" : "hidden"}>
               <Input
                 name="title"
                 label={t.owner.fleet.titleLabel}
@@ -153,7 +233,18 @@ export function AddListingDialog({
                 onUpload={uploadVideoAction}
               />
 
-              <div className="border-t border-[var(--border)] pt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Labeled label={t.owner.fleet.descLabel}>
+                <textarea
+                  name="description"
+                  className="input min-h-[72px]"
+                  placeholder={t.common.optional}
+                  defaultValue={editing?.description ?? undefined}
+                />
+              </Labeled>
+              </div>
+
+              <div className={step === 3 ? "space-y-5" : "hidden"}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Input
                   name="price"
                   label={t.owner.fleet.priceLabel}
@@ -276,14 +367,20 @@ export function AddListingDialog({
                 </div>
               )}
 
-              <Labeled label={t.owner.fleet.descLabel}>
-                <textarea
-                  name="description"
-                  className="input min-h-[72px]"
-                  placeholder={t.common.optional}
-                  defaultValue={editing?.description ?? undefined}
-                />
-              </Labeled>
+              </div>
+
+              {/* Confirm: a recap read straight off the form, so what they
+                  approve is exactly what gets submitted. */}
+              <div className={step === 4 ? "space-y-3" : "hidden"}>
+                <dl className="rounded-2xl border border-[var(--border)] divide-y">
+                  {summary.map((row) => (
+                    <div key={row.label} className="flex items-start justify-between gap-4 px-4 py-2.5">
+                      <dt className="text-sm text-[var(--muted)]">{row.label}</dt>
+                      <dd className="text-sm font-semibold text-right break-words max-w-[60%]">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
 
               {error && (
                 <div className="p-3 rounded-xl bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">
@@ -291,11 +388,22 @@ export function AddListingDialog({
                 </div>
               )}
 
-              <div className="sticky bottom-0 -mx-6 -mb-5 px-6 py-4 bg-white/95 backdrop-blur border-t border-[var(--border)] flex justify-end gap-2">
-                <button type="button" onClick={() => setOpen(false)} className="btn btn-outline">
-                  {t.common.cancel}
+              </div>
+
+              <div className="shrink-0 px-6 py-4 bg-white border-t border-[var(--border)] flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => (step === 1 ? setOpen(false) : setStep(step - 1))}
+                  className="btn btn-outline"
+                >
+                  {step === 1 ? t.common.cancel : t.common.back}
                 </button>
-                <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-50">
+                {step < 4 ? (
+                  <button type="button" onClick={goNext} disabled={!canAdvance} className="btn btn-primary disabled:opacity-50">
+                    {t.common.next}
+                  </button>
+                ) : (
+                <button type="submit" disabled={pending || !armed} className="btn btn-primary disabled:opacity-50">
                   {pending
                     ? isEdit
                       ? t.owner.fleet.saving
@@ -304,6 +412,7 @@ export function AddListingDialog({
                     ? t.owner.fleet.save
                     : t.owner.fleet.add}
                 </button>
+                )}
               </div>
             </form>
           </div>
