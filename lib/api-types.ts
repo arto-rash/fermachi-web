@@ -179,6 +179,12 @@ export interface Listing {
   video_url?: string | null;
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;
+  /**
+   * Set only when the seller withdrew the listing. Every other endpoint hides
+   * trashed rows, so this is null there; the admin review route resolves them
+   * on purpose, because its notification can outlive the listing.
+   */
+  deleted_at?: string | null;
   /** Paid promotion: true while the promotion window is active (floats to top). */
   is_premium?: boolean;
   /** ISO timestamp the premium promotion runs until, or null when not promoted. */

@@ -313,6 +313,11 @@ const az = {
     settings: "Parametrlər",
     switchSection: "Bölmələr",
   },
+  errorBoundary: {
+    title: "Səhifə yüklənmədi",
+    body: "Gözlənilməz xəta baş verdi. Yenidən cəhd edin.",
+    retry: "Yenidən cəhd et",
+  },
   moderation: {
     title: "Təsdiqlər",
     pendingN: (n: number) => `${n} elan gözləyir`,
@@ -327,6 +332,8 @@ const az = {
     statusRejected: "Rədd edildi",
     rejectionReason: "Rəd səbəbi",
     pendingNote: "Bu elan yoxlanılır və təsdiqlənənə qədər ictimai deyil.",
+    withdrawn: "Bu elan satıcı tərəfindən geri götürülüb — təsdiq etmək mümkün deyil.",
+    withdrawnAt: "Geri götürülüb",
     photos: "Şəkillər",
     photosHint: "Silmək üçün şəklə klikləyin",
     removed: "Silinəcək",
@@ -1674,6 +1681,11 @@ const en: typeof az = {
     settings: "Settings",
     switchSection: "Switch section",
   },
+  errorBoundary: {
+    title: "This page couldn't load",
+    body: "Something went wrong. Try again.",
+    retry: "Try again",
+  },
   moderation: {
     title: "Approvals",
     pendingN: (n: number) => `${n} awaiting review`,
@@ -1688,6 +1700,8 @@ const en: typeof az = {
     statusRejected: "Rejected",
     rejectionReason: "Rejection reason",
     pendingNote: "This listing is under review and not public until approved.",
+    withdrawn: "The seller withdrew this listing — it can no longer be approved.",
+    withdrawnAt: "Withdrawn",
     photos: "Photos",
     photosHint: "Click a photo to remove it",
     removed: "Will be removed",
@@ -3036,6 +3050,11 @@ const ru: typeof az = {
     settings: "Настройки",
     switchSection: "Разделы",
   },
+  errorBoundary: {
+    title: "Страница не загрузилась",
+    body: "Произошла непредвиденная ошибка. Попробуйте снова.",
+    retry: "Попробовать снова",
+  },
   moderation: {
     title: "Подтверждения",
     pendingN: (n: number) => `${n} на проверке`,
@@ -3050,6 +3069,8 @@ const ru: typeof az = {
     statusRejected: "Отклонено",
     rejectionReason: "Причина отклонения",
     pendingNote: "Объявление на проверке и не видно публично до одобрения.",
+    withdrawn: "Продавец отозвал это объявление — его больше нельзя одобрить.",
+    withdrawnAt: "Отозвано",
     photos: "Фото",
     photosHint: "Нажмите на фото, чтобы удалить",
     removed: "Будет удалено",

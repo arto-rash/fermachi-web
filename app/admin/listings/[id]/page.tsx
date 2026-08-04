@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
+import { ApiError } from "@/lib/api";
 import { fmtMoney } from "@/lib/format";
 import { getLocale, getT } from "@/lib/locale";
 import { adminGetListing } from "@/lib/services";
@@ -10,7 +12,34 @@ export const dynamic = "force-dynamic";
 export default async function AdminListingReviewPage({ params }: { params: Promise<{ id: string }> }) {
   await requireRole("admin");
   const { id } = await params;
-  const [t, locale, listing] = await Promise.all([getT(), getLocale(), adminGetListing(Number(id))]);
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+
+  // An id that never existed is a 404, not a crash. Anything else still throws
+  // and is caught by the route's error boundary.
+  let listing;
+  try {
+    listing = await adminGetListing(Number(id));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  }
+
+  // The seller withdrew it after we sent the "awaiting approval" notification.
+  // Show what was submitted, but nothing to act on — approving a deleted
+  // listing would resurrect it into the marketplace.
+  if (listing.deleted_at) {
+    return (
+      <div>
+        <PageHeader title={listing.title} subtitle={listing.provider?.name ?? undefined} />
+        <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4 text-sm text-[#8a5a14]">
+          <p className="font-medium">{t.moderation.withdrawn}</p>
+          <p className="mt-1 text-xs">
+            {t.moderation.withdrawnAt}: {new Date(listing.deleted_at).toLocaleString(locale)}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
