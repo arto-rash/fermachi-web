@@ -66,7 +66,13 @@ export function BookForm({
   const router = useRouter();
 
   const visible = useMemo(
-    () => listings.filter((l) => typeFilter === "all" || l.type === typeFilter),
+    () =>
+      listings.filter(
+        (l) =>
+          // Imported partner listings are referral-only; the server rejects a
+          // booking against them, so they never belong in the picker.
+          !l.is_external && (typeFilter === "all" || l.type === typeFilter),
+      ),
     [listings, typeFilter],
   );
   // Search by title + paginate the results.

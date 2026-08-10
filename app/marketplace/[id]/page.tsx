@@ -150,15 +150,41 @@ export default async function ListingDetailPage({
               )}
             </div>
 
-            <div className="flex items-center gap-2 pt-3 border-t border-[var(--border)]">
-              <Avatar name={listing.provider.name} color="#1f6b3a" size={32} />
-              <div className="text-sm min-w-0">
-                <div className="text-xs text-[var(--muted)]">{t.listingView.provider}</div>
-                <div className="font-medium truncate">{listing.provider.name}</div>
+            {/* Imported listings have no Fermachi member behind them; the
+                partner shop stands in as the seller. */}
+            {(listing.provider || listing.external_store_name) && (
+              <div className="flex items-center gap-2 pt-3 border-t border-[var(--border)]">
+                <Avatar
+                  name={listing.provider?.name ?? listing.external_store_name ?? ""}
+                  color="#1f6b3a"
+                  size={32}
+                />
+                <div className="text-sm min-w-0">
+                  <div className="text-xs text-[var(--muted)]">{t.listingView.provider}</div>
+                  <div className="font-medium truncate">
+                    {listing.provider?.name ?? listing.external_store_name}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
-            {canOrder ? (
+            {listing.is_external && listing.external_url ? (
+              // Referral only: we never take the order for a partner's product.
+              // The hand-off is the CTA, not a surprise after tapping "order".
+              <div>
+                <a
+                  href={listing.external_url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="btn btn-primary w-full justify-center"
+                >
+                  {t.external.viewOn}
+                </a>
+                <p className="text-xs text-[var(--muted)] mt-2 text-center">
+                  {t.external.soldExternally}
+                </p>
+              </div>
+            ) : canOrder ? (
               <Link
                 href={`/farmer/book?listing_id=${listing.id}`}
                 className="btn btn-primary w-full justify-center"

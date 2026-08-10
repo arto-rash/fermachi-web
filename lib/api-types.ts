@@ -22,6 +22,9 @@ export type ListingStatus =
   | "inactive"
   | "out_of_stock";
 
+/** Our own members' listings, or an imported partner catalogue (referral only). */
+export type ListingSource = "fermachi" | "tapagro";
+
 export type PriceUnit =
   | "per_hour"
   | "per_day"
@@ -189,7 +192,20 @@ export interface Listing {
   is_premium?: boolean;
   /** ISO timestamp the premium promotion runs until, or null when not promoted. */
   premium_until?: string | null;
-  provider: User;
+  /** Where the listing came from. Our own members post "fermachi" listings. */
+  source?: ListingSource;
+  /**
+   * Imported from a partner catalogue. These render as normal cards but cannot
+   * be ordered: the detail page links out to `external_url` instead, and the
+   * server rejects any booking against them.
+   */
+  is_external?: boolean;
+  /** The partner's product page, set only when `is_external`. */
+  external_url?: string | null;
+  /** The partner shop's name, shown where a provider name normally goes. */
+  external_store_name?: string | null;
+  /** Null on imported listings: no Fermachi member stands behind them. */
+  provider: User | null;
 }
 
 /** Admin-managed promo banner shown in the dashboard carousel. */

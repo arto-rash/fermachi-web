@@ -419,6 +419,11 @@ const az = {
     success: "Elan indi premiumdur",
     failed: "Əməliyyat alınmadı",
   },
+  external: {
+    badge: "Tapagro",
+    viewOn: "Tapagro-da bax",
+    soldExternally: "Bu məhsul Tapagro-da satılır.",
+  },
   listingView: {
     back: "Kəşfə qayıt",
     order: "Sifariş et",
@@ -1785,6 +1790,11 @@ const en: typeof az = {
     confirm: "Pay 5 ₼ for 30 days? Your listing shows at the top of discovery.",
     success: "Your listing is now premium",
     failed: "Couldn't complete that",
+  },
+  external: {
+    badge: "Tapagro",
+    viewOn: "View on Tapagro",
+    soldExternally: "This product is sold on Tapagro.",
   },
   listingView: {
     back: "Back to discover",
@@ -3154,6 +3164,11 @@ const ru: typeof az = {
     confirm: "Оплатить 5 ₼ за 30 дней? Объявление будет вверху поиска.",
     success: "Объявление теперь премиум",
     failed: "Не удалось выполнить",
+  },
+  external: {
+    badge: "Tapagro",
+    viewOn: "Смотреть на Tapagro",
+    soldExternally: "Этот товар продаётся на Tapagro.",
   },
   listingView: {
     back: "Назад к поиску",

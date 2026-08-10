@@ -111,6 +111,13 @@ export function ListingCard({
             </span>
           </div>
         )}
+        {listing.is_external && !listing.is_premium && (
+          <div className="absolute top-2.5 left-2.5">
+            <span className="badge badge-gray bg-white/90 shadow-sm">
+              {t.external.badge}
+            </span>
+          </div>
+        )}
         {listing.distance_km != null && (
           <div className="absolute bottom-2.5 left-2.5">
             <span className="badge badge-gray bg-white/90">
@@ -136,9 +143,13 @@ export function ListingCard({
           )}
         </div>
 
+        {/* Imported listings have no Fermachi member behind them, so the
+            partner shop's name stands in for the provider. */}
         <div className="text-xs text-[var(--muted)]">
           {hp ? `${hp as number} HP · ` : ""}
-          {t.farmer.book.ownedBy} {listing.provider.name}
+          {listing.provider
+            ? `${t.farmer.book.ownedBy} ${listing.provider.name}`
+            : (listing.external_store_name ?? "")}
         </div>
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
