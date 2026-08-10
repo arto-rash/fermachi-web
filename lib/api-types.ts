@@ -489,6 +489,8 @@ export interface AdminUserDetail {
     spent: number;
     earned: number;
   };
+  /** The member's actual farms, so an admin can see which fields and where. */
+  farms: Farm[];
   // A nested resource collection serializes as a plain array (the `data`
   // wrapper is only added for a top-level resource response).
   recent_bookings: Booking[];

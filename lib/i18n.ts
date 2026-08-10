@@ -1154,6 +1154,10 @@ const az = {
       dSpent: "Xərclənib",
       dEarned: "Qazanılıb",
       dFarms: "təsərrüfat",
+      dFarmsTitle: "Təsərrüfatlar",
+      dFarmsCount: (n: number) => `${n} təsərrüfat`,
+      dNoFarms: "Təsərrüfat yoxdur.",
+      dOnMap: "Xəritədə",
       dListings: "elan",
 
       reactivate: "Bərpa et",
@@ -2536,6 +2540,10 @@ const en: typeof az = {
       dSpent: "Spent",
       dEarned: "Earned",
       dFarms: "farms",
+      dFarmsTitle: "Farms",
+      dFarmsCount: (n: number) => `${n} farms`,
+      dNoFarms: "No farms yet.",
+      dOnMap: "On map",
       dListings: "listings",
 
       reactivate: "Reactivate",
@@ -3916,6 +3924,10 @@ const ru: typeof az = {
       dSpent: "Потрачено",
       dEarned: "Заработано",
       dFarms: "хозяйств",
+      dFarmsTitle: "Хозяйства",
+      dFarmsCount: (n: number) => `${n} хозяйств`,
+      dNoFarms: "Хозяйств пока нет.",
+      dOnMap: "На карте",
       dListings: "объявлений",
 
       reactivate: "Восстановить",

@@ -25,17 +25,15 @@ function tintFor(seed: number): { bg: string; fg: string } {
 
 /**
  * Stand-in for a listing with no photo — a fifth of the imported catalogue.
- * A rolling field with a sun and a type glyph, drawn in the category's tint,
- * so an unphotographed card still looks like part of the product rather than a
- * grey hole in the grid.
+ * A tractor working a ploughed field under a low sun, drawn in the category's
+ * tint, so an unphotographed card still reads as farmland rather than as a grey
+ * hole in the grid.
  */
 function PhotoPlaceholder({
   tint,
-  type,
   label,
 }: {
   tint: { bg: string; fg: string };
-  type: Listing["type"];
   label: string;
 }) {
   return (
@@ -69,56 +67,29 @@ function PhotoPlaceholder({
             strokeLinecap="round"
           />
         ))}
+        {/* A tractor working the near hill. Drawn in the same tint at full
+            strength so it reads as the subject, with the field behind it. */}
+        <g fill={tint.fg} opacity="0.62">
+          <path d="M44 66h13l2-7h7l1 7h6a2 2 0 0 1 2 2v5H44z" />
+          <rect x="47" y="55" width="3" height="9" rx="1.5" />
+          <circle cx="52" cy="76" r="7" />
+          <circle cx="72" cy="78" r="4.6" />
+        </g>
+        <g fill={tint.bg}>
+          <circle cx="52" cy="76" r="3.1" />
+          <circle cx="72" cy="78" r="2" />
+        </g>
+        {/* Exhaust puffs. */}
+        <g fill={tint.fg}>
+          <circle cx="48" cy="50" r="2.4" opacity="0.3" />
+          <circle cx="45" cy="45" r="1.8" opacity="0.2" />
+          <circle cx="47" cy="40" r="1.2" opacity="0.12" />
+        </g>
       </svg>
-      <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ color: tint.fg }}
-      >
-        <TypeGlyph type={type} />
-      </div>
     </div>
   );
 }
 
-/** A simple mark per listing type: machinery, a hand offering service, a sack. */
-function TypeGlyph({ type }: { type: Listing["type"] }) {
-  const common = {
-    width: 34,
-    height: 34,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.6,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    opacity: 0.65,
-  };
-  if (type === "rental") {
-    return (
-      <svg {...common}>
-        <circle cx="7" cy="17" r="3.4" />
-        <circle cx="18" cy="18" r="2.4" />
-        <path d="M4 13h6l1-5h4l1 5h4" />
-      </svg>
-    );
-  }
-  if (type === "service") {
-    return (
-      <svg {...common}>
-        <path d="M12 3v7" />
-        <path d="M8.5 6.5 12 3l3.5 3.5" />
-        <path d="M4 14c3 3 5 4 8 4s5-1 8-4" />
-        <path d="M5 19h14" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path d="M8 4h8l-1 3H9L8 4Z" />
-      <path d="M9 7c-2 2-3.5 5-3.5 8A5 5 0 0 0 12 20a5 5 0 0 0 6.5-5c0-3-1.5-6-3.5-8" />
-    </svg>
-  );
-}
 
 /**
  * A grid-friendly marketplace card: photo (or tinted placeholder), title,
@@ -194,7 +165,7 @@ export function ListingCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <PhotoPlaceholder tint={tint} type={listing.type} label={t.card.noPhoto} />
+          <PhotoPlaceholder tint={tint} label={t.card.noPhoto} />
         )}
         <div className="absolute top-2.5 right-2.5">
           <StatusBadge status={listing.status} />

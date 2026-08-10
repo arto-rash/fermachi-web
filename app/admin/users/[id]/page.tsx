@@ -30,6 +30,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const u = detail.data;
   const s = detail.stats;
   const recent = detail.recent_bookings;
+  const farms = detail.farms ?? [];
   const au = t.admin.users;
 
   const contact: { label: string; value: string }[] = [
@@ -112,6 +113,63 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               </span>
             </div>
           </div>
+        </Card>
+
+        {/* The member's farms. The stat above only ever said how many; an admin
+            handling a dispute needs to see which fields, where, and how big. */}
+        <Card>
+          <CardHeader title={au.dFarmsTitle} subtitle={au.dFarmsCount(farms.length)} />
+          {farms.length === 0 ? (
+            <div className="p-8 text-center text-[var(--muted)] text-sm">{au.dNoFarms}</div>
+          ) : (
+            <ul className="divide-y">
+              {farms.map((f) => (
+                <li key={f.id} className="px-5 py-3 flex items-start gap-3">
+                  <span className="mt-0.5 text-[var(--muted)] shrink-0">
+                    <Icon name="map" size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-sm truncate">{f.name}</div>
+                    <div className="text-xs text-[var(--muted)] truncate">
+                      {[
+                        f.size_hectares != null
+                          ? `${f.size_hectares} ${t.common.hectares}`
+                          : null,
+                        [f.region, f.address].filter(Boolean).join(", ") || null,
+                        f.primary_crop,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "–"}
+                    </div>
+                    {f.sectors && f.sectors.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {f.sectors.map((sec) => (
+                          <span
+                            key={sec.slug}
+                            className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
+                          >
+                            <SectorIcon name={sec.icon} size={12} />
+                            {tSector(t, sec.slug, sec.name)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {/* Only meaningful once the farm has been placed on the map. */}
+                  {f.latitude && f.longitude ? (
+                    <a
+                      href={`https://www.google.com/maps?q=${f.latitude},${f.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-outline btn-sm shrink-0"
+                    >
+                      {au.dOnMap}
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         {/* Recent activity */}
