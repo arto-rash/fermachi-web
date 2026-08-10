@@ -419,6 +419,14 @@ const az = {
     success: "Elan indi premiumdur",
     failed: "Əməliyyat alınmadı",
   },
+  unitShort: {
+    per_hour: "saat",
+    per_day: "gün",
+    per_hectare: "ha",
+    per_trip: "reys",
+    per_item: "ədəd",
+    per_kg: "kq",
+  },
   external: {
     badge: "Tapagro",
     viewOn: "Tapagro-da bax",
@@ -1790,6 +1798,14 @@ const en: typeof az = {
     confirm: "Pay 5 ₼ for 30 days? Your listing shows at the top of discovery.",
     success: "Your listing is now premium",
     failed: "Couldn't complete that",
+  },
+  unitShort: {
+    per_hour: "hour",
+    per_day: "day",
+    per_hectare: "ha",
+    per_trip: "trip",
+    per_item: "item",
+    per_kg: "kg",
   },
   external: {
     badge: "Tapagro",
@@ -3165,6 +3181,14 @@ const ru: typeof az = {
     success: "Объявление теперь премиум",
     failed: "Не удалось выполнить",
   },
+  unitShort: {
+    per_hour: "час",
+    per_day: "день",
+    per_hectare: "га",
+    per_trip: "рейс",
+    per_item: "шт",
+    per_kg: "кг",
+  },
   external: {
     badge: "Tapagro",
     viewOn: "Смотреть на Tapagro",
@@ -4188,15 +4212,17 @@ export function tPaymentMethod(t: Dict, m: string | null | undefined): string {
   return (t.paymentMethod as Record<string, string>)[m] ?? m.replace(/_/g, " ");
 }
 
+/**
+ * The bare noun, for use after a slash: "40 ₼ / saat".
+ *
+ * Deliberately not `common.perHour` ("saatlıq", "hektar başına") — those read
+ * as a whole phrase, and after the slash they come out as "/ hektar başına".
+ */
 export function tBillingUnit(t: Dict, unit: string | null | undefined): string {
   if (!unit) return "–";
-  if (unit === "per_hour") return t.common.perHour;
-  if (unit === "per_hectare") return t.common.perHectare;
-  if (unit === "per_trip") return t.common.perTrip;
-  if (unit === "per_day") return t.common.perDay;
-  if (unit === "per_item") return t.common.perItem;
-  if (unit === "per_kg") return t.common.perKg;
-  return unit.replace(/_/g, " ");
+  const short = (t.unitShort as Record<string, string>)[unit];
+  if (short) return short;
+  return unit.replace(/^per_/, "").replace(/_/g, " ");
 }
 
 export function tListingType(t: Dict, type: string | null | undefined): string {

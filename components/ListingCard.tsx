@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "./LocaleProvider";
 import { Badge, StatusBadge } from "./ui";
-import { azUpper, fmtMoney } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
 import type { Listing } from "@/lib/api-types";
 
@@ -21,6 +21,103 @@ const TINTS: { bg: string; fg: string }[] = [
 
 function tintFor(seed: number): { bg: string; fg: string } {
   return TINTS[Math.abs(seed) % TINTS.length];
+}
+
+/**
+ * Stand-in for a listing with no photo — a fifth of the imported catalogue.
+ * A rolling field with a sun and a type glyph, drawn in the category's tint,
+ * so an unphotographed card still looks like part of the product rather than a
+ * grey hole in the grid.
+ */
+function PhotoPlaceholder({
+  tint,
+  type,
+  label,
+}: {
+  tint: { bg: string; fg: string };
+  type: Listing["type"];
+  label: string;
+}) {
+  return (
+    <div
+      className="h-full w-full relative overflow-hidden"
+      style={{ background: tint.bg }}
+      aria-label={label}
+      role="img"
+    >
+      <svg
+        viewBox="0 0 160 96"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <circle cx="128" cy="26" r="13" fill={tint.fg} opacity="0.18" />
+        {/* Two hills, back one lighter, so the tint reads as depth. */}
+        <path d="M0 70 Q40 48 80 62 T160 56 V96 H0 Z" fill={tint.fg} opacity="0.13" />
+        <path d="M0 80 Q46 62 92 76 T160 72 V96 H0 Z" fill={tint.fg} opacity="0.22" />
+        {/* Furrow ticks, fading out to the right. */}
+        {[16, 40, 64, 88, 112, 136].map((x, i) => (
+          <line
+            key={x}
+            x1={x}
+            y1={86 - i}
+            x2={x + 9}
+            y2={82 - i}
+            stroke={tint.fg}
+            strokeOpacity={0.3 - i * 0.03}
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        ))}
+      </svg>
+      <div
+        className="absolute inset-0 flex items-center justify-center"
+        style={{ color: tint.fg }}
+      >
+        <TypeGlyph type={type} />
+      </div>
+    </div>
+  );
+}
+
+/** A simple mark per listing type: machinery, a hand offering service, a sack. */
+function TypeGlyph({ type }: { type: Listing["type"] }) {
+  const common = {
+    width: 34,
+    height: 34,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    opacity: 0.65,
+  };
+  if (type === "rental") {
+    return (
+      <svg {...common}>
+        <circle cx="7" cy="17" r="3.4" />
+        <circle cx="18" cy="18" r="2.4" />
+        <path d="M4 13h6l1-5h4l1 5h4" />
+      </svg>
+    );
+  }
+  if (type === "service") {
+    return (
+      <svg {...common}>
+        <path d="M12 3v7" />
+        <path d="M8.5 6.5 12 3l3.5 3.5" />
+        <path d="M4 14c3 3 5 4 8 4s5-1 8-4" />
+        <path d="M5 19h14" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M8 4h8l-1 3H9L8 4Z" />
+      <path d="M9 7c-2 2-3.5 5-3.5 8A5 5 0 0 0 12 20a5 5 0 0 0 6.5-5c0-3-1.5-6-3.5-8" />
+    </svg>
+  );
 }
 
 /**
@@ -49,15 +146,22 @@ export function ListingCard({
 
   const categoryName = listing.category?.name ?? null;
   const tint = tintFor(listing.category_id ?? listing.id);
-  const initial =
-    azUpper((categoryName ?? listing.title ?? "?").trim().charAt(0)) || "?";
   const hp = listing.attributes?.horsepower;
+
+  // What follows the price. Imported listings carry the real thing the price
+  // buys ("0.25 litr"); ours use the billing unit ("saat").
+  const priceSuffix = listing.is_external
+    ? listing.unit
+    : listing.price_unit
+      ? tBillingUnit(t, listing.price_unit)
+      : null;
 
   const cls = `card card-hover text-left flex flex-col overflow-hidden w-full ${
     selected ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : ""
   }`;
 
-  const selectCta = onSelect ? (
+  // Imported listings can't be ordered here, so they never offer to be picked.
+  const selectCta = onSelect && !listing.is_external ? (
     href ? (
       <button
         type="button"
@@ -90,13 +194,7 @@ export function ListingCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div
-            className="h-full w-full flex items-center justify-center"
-            style={{ background: tint.bg, color: tint.fg }}
-            aria-label={t.card.noPhoto}
-          >
-            <span className="text-4xl font-bold opacity-80">{initial}</span>
-          </div>
+          <PhotoPlaceholder tint={tint} type={listing.type} label={t.card.noPhoto} />
         )}
         <div className="absolute top-2.5 right-2.5">
           <StatusBadge status={listing.status} />
@@ -127,16 +225,22 @@ export function ListingCard({
         )}
       </div>
 
-      {/* Body */}
+      {/* Body. Every row below has a fixed height so that titles, badges,
+          sellers and prices line up across a grid row even when one product
+          has a two-line name and its neighbour has one. */}
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <div className="font-semibold leading-tight">{listing.title}</div>
+          {/* min-w-0 lets the title wrap instead of pushing the rating out of
+              the card and over its own text. */}
+          <div className="font-semibold leading-tight line-clamp-2 min-w-0 flex-1 h-[2.5rem]">
+            {listing.title}
+          </div>
           <div className="text-xs text-[var(--muted)] whitespace-nowrap shrink-0">
             ★ {listing.rating_avg.toFixed(1)}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap gap-1.5 overflow-hidden h-6 items-center">
           <Badge tone="blue">{tListingType(t, listing.type)}</Badge>
           {categoryName && (
             <Badge>{tService(t, listing.category?.slug, categoryName)}</Badge>
@@ -144,22 +248,20 @@ export function ListingCard({
         </div>
 
         {/* Imported listings have no Fermachi member behind them, so the
-            partner shop's name stands in for the provider. */}
-        <div className="text-xs text-[var(--muted)]">
+            partner shop's name stands in for the provider. One line, truncated:
+            some shop names are a full legal entity and would otherwise take
+            four lines and shove the price out of alignment. */}
+        <div className="text-xs text-[var(--muted)] truncate h-4">
           {hp ? `${hp as number} HP · ` : ""}
-          {listing.provider
-            ? `${t.farmer.book.ownedBy} ${listing.provider.name}`
-            : (listing.external_store_name ?? "")}
+          {listing.provider?.name ?? listing.external_store_name ?? ""}
         </div>
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <div>
+          <div className="min-w-0">
             {listing.price != null ? (
-              <div className="font-semibold">
+              <div className="font-semibold truncate">
                 {fmtMoney(listing.price, listing.currency, locale)}
-                {listing.price_unit
-                  ? ` / ${tBillingUnit(t, listing.price_unit)}`
-                  : ""}
+                {priceSuffix ? ` / ${priceSuffix}` : ""}
               </div>
             ) : (
               <div className="text-sm text-[var(--muted)]">–</div>

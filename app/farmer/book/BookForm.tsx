@@ -195,7 +195,10 @@ export function BookForm({
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-        {preselected && listing && (
+        {/* Once something is chosen the picker collapses to just that product.
+            Leaving the whole grid on screen made it hard to tell what you had
+            actually selected. */}
+        {listing && (
           <Card className="p-4 flex items-center gap-4">
             <div className="w-16 h-16 rounded-lg overflow-hidden bg-[#eef1ea] shrink-0">
               {listing.photo_url && (
@@ -214,13 +217,25 @@ export function BookForm({
                   : ""}
               </div>
             </div>
-            <Link href="/marketplace" className="btn btn-outline btn-sm shrink-0">
-              {t.listingView.change}
-            </Link>
+            {preselected ? (
+              // Arrived from a marketplace card: there is no picker to go back
+              // to, so "change" means browsing again.
+              <Link href="/marketplace" className="btn btn-outline btn-sm shrink-0">
+                {t.listingView.change}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setListingId(null)}
+                className="btn btn-outline btn-sm shrink-0"
+              >
+                {t.listingView.change}
+              </button>
+            )}
           </Card>
         )}
 
-        {!preselected && (
+        {!preselected && !listing && (
         <Card>
           <CardHeader
             title={t.farmer.book.step1}
