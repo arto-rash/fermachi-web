@@ -212,38 +212,17 @@ function hashString(s: string): number {
 }
 
 /**
- * A farmer in outline: brimmed hat, ears, face, dungarees with a bib.
+ * A farmer in a brimmed hat: hat, face and shoulders.
  *
- * Drawn on a 64-unit grid rather than 24 so the brim and bib keep their shape
- * when the avatar is 28px wide.
+ * This is Material Design Icons' `account-cowboy-hat-outline` (Apache-2.0),
+ * inlined as a single path so web renders exactly what the mobile app draws
+ * from the same set. Hand-drawing it turned to mush at avatar sizes; a glyph
+ * designed for 24px does not.
  */
 export function FarmerGlyph({ size = 20 }: { size?: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3.4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {/* Hat: crown, then the brim as a flattened lens. */}
-      <path d="M21.5 22.5c1-7.5 2.6-11 7-11h7c4.4 0 6 3.5 7 11" />
-      <path d="M11.5 22.8c10.5 6 30.5 6 41 0-10.5-4.2-30.5-4.2-41 0Z" />
-      {/* Ears, then the face below the brim. */}
-      <circle cx="20.8" cy="31" r="3.1" />
-      <circle cx="43.2" cy="31" r="3.1" />
-      <path d="M23.5 25.4V31c0 5.7 3.8 9.6 8.5 9.6s8.5-3.9 8.5-9.6v-5.6" />
-      {/* Shoulders sweeping out to the dungarees. */}
-      <path d="M13.5 56.5v-4.8c0-4.4 2.8-6.7 6.7-7.8l7.1-2" />
-      <path d="M50.5 56.5v-4.8c0-4.4-2.8-6.7-6.7-7.8l-7.1-2" />
-      <path d="M13.5 56.5h37" />
-      {/* Bib and its straps. */}
-      <path d="M24.5 47.5h15v9" />
-      <path d="M27.3 41.8v5.7M36.7 41.8v5.7" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M19 4C18.4 4 18 4.4 18 5V6H16.5L15.1 3C15 2.8 14.9 2.6 14.7 2.5C14.2 2 13.4 1.9 12.7 2.2L12 2.4L11.3 2.1C10.6 1.8 9.8 1.9 9.3 2.4C9.1 2.6 9 2.8 8.9 3L7.5 6H6V5C6 4.4 5.6 4 5 4S4 4.4 4 5V6C4 7.1 4.9 8 6 8H18C19.1 8 20 7.1 20 6V5C20 4.5 19.6 4 19 4M4 22V19C4 16.33 9.33 15 12 15S20 16.33 20 19V22H4M18.1 20.1V19C18.1 18.36 14.97 16.9 12 16.9S5.9 18.36 5.9 19V20.1H18.1M16 9V10C16 12.21 14.21 14 12 14S8 12.21 8 10V9H10V10C10 11.11 10.9 12 12 12S14 11.11 14 10V9H16Z" />
     </svg>
   );
 }
