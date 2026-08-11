@@ -211,26 +211,39 @@ function hashString(s: string): number {
   return h;
 }
 
-/** A minimal farmer outline: brimmed hat, head, shoulders. */
+/**
+ * A farmer in outline: brimmed hat, ears, face, dungarees with a bib.
+ *
+ * Drawn on a 64-unit grid rather than 24 so the brim and bib keep their shape
+ * when the avatar is 28px wide.
+ */
 export function FarmerGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 64 64"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={3.4}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {/* Hat: crown then brim. */}
-      <path d="M8.4 7.2a3.6 3.6 0 0 1 7.2 0" />
-      <path d="M4.8 7.4h14.4" />
-      {/* Head and shoulders. */}
-      <circle cx="12" cy="11.4" r="3.1" />
-      <path d="M5.6 20.4c0-3.2 2.9-5.2 6.4-5.2s6.4 2 6.4 5.2" />
+      {/* Hat: crown, then the brim as a flattened lens. */}
+      <path d="M21.5 22.5c1-7.5 2.6-11 7-11h7c4.4 0 6 3.5 7 11" />
+      <path d="M11.5 22.8c10.5 6 30.5 6 41 0-10.5-4.2-30.5-4.2-41 0Z" />
+      {/* Ears, then the face below the brim. */}
+      <circle cx="20.8" cy="31" r="3.1" />
+      <circle cx="43.2" cy="31" r="3.1" />
+      <path d="M23.5 25.4V31c0 5.7 3.8 9.6 8.5 9.6s8.5-3.9 8.5-9.6v-5.6" />
+      {/* Shoulders sweeping out to the dungarees. */}
+      <path d="M13.5 56.5v-4.8c0-4.4 2.8-6.7 6.7-7.8l7.1-2" />
+      <path d="M50.5 56.5v-4.8c0-4.4-2.8-6.7-6.7-7.8l-7.1-2" />
+      <path d="M13.5 56.5h37" />
+      {/* Bib and its straps. */}
+      <path d="M24.5 47.5h15v9" />
+      <path d="M27.3 41.8v5.7M36.7 41.8v5.7" />
     </svg>
   );
 }
