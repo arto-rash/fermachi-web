@@ -523,7 +523,10 @@ export interface AdminStats {
     /** Live accounts only: excludes suspended and deleted. */
     total?: number;
     members?: number;
+    /** Active admins across the whole table, not just the page on screen. */
+    admins?: number;
     providers?: number;
+    /** Suspended but not deleted. */
     suspended?: number;
     /** Suspended or deleted, i.e. what the "Inactive" tab holds. */
     inactive?: number;

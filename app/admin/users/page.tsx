@@ -34,15 +34,20 @@ export default async function AdminUsers({
   const users = pickArray(res);
   // Totals come from the cached /admin/stats aggregate so the cards stay correct
   // on every page; fall back to this-page counts if stats is unavailable.
+  // Every figure comes from the whole table via /admin/stats, never from the
+  // rows on screen: deriving the admin count from the current page showed 0
+  // admins as soon as you opened the Inactive tab.
   const counts = {
-    member: stats?.users?.members ?? users.filter((u) => u.roles?.includes("member")).length,
-    admin: users.filter((u) => u.roles?.includes("admin")).length,
-    suspended: stats?.users?.suspended ?? users.filter((u) => u.is_active === false).length,
+    member: stats?.users?.members ?? 0,
+    admin: stats?.users?.admins ?? 0,
+    suspended: stats?.users?.suspended ?? 0,
   };
 
+  // Both tabs carry their count, so the pair always adds up on screen.
+  const activeCount = (stats?.users?.members ?? 0) + (stats?.users?.admins ?? 0);
   const TABS = [
-    { key: "active", label: t.admin.users.tabActive },
-    { key: "inactive", label: t.admin.users.tabInactive },
+    { key: "active", label: t.admin.users.tabActive, count: activeCount },
+    { key: "inactive", label: t.admin.users.tabInactive, count: stats?.users?.inactive },
   ] as const;
 
   return (
@@ -73,9 +78,7 @@ export default async function AdminUsers({
               }`}
             >
               {tab.label}
-              {tab.key === "inactive" && stats?.users?.inactive
-                ? ` (${stats.users.inactive})`
-                : ""}
+              {tab.count != null ? ` (${tab.count})` : ""}
             </Link>
           ))}
         </div>
@@ -100,7 +103,16 @@ export default async function AdminUsers({
                       <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" />
                       <div>
                         <div className="font-medium group-hover:text-[var(--primary)]">{u.name}</div>
-                        <div className="text-xs text-[var(--muted)]">{u.phone ?? u.email ?? "–"}</div>
+                        {/* Deleting an account scrubs the name, email and phone
+                            before soft-deleting the row, so there is no contact
+                            detail left to print. The id and the date it went are
+                            what remain, and they are what an admin needs to tie
+                            a payment back to a row. */}
+                        <div className="text-xs text-[var(--muted)]">
+                          {u.deleted_at
+                            ? `#${u.id} · ${t.admin.users.deletedOn(fmtDate(u.deleted_at, locale))}`
+                            : (u.phone ?? u.email ?? "–")}
+                        </div>
                       </div>
                     </Link>
                   </td>
