@@ -208,6 +208,25 @@ export interface Listing {
   provider: User | null;
 }
 
+/**
+ * How to reach the seller behind an imported listing. Served only by
+ * /listings/{id}/contact, never as part of a Listing, so the numbers stay out
+ * of page payloads that crawlers read.
+ */
+export interface ListingContact {
+  seller: string | null;
+  phones: {
+    /** Formatted for reading: "+994 50 828 28 28". */
+    display: string;
+    /** Dialable form for a tel: link, or null when the digits aren't a real number. */
+    tel: string | null;
+  }[];
+  email: string | null;
+  website: string | null;
+  address: string | null;
+  delivery_cities: string[];
+}
+
 /** Admin-managed promo banner shown in the dashboard carousel. */
 export interface Banner {
   id: number;

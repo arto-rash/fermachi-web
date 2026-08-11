@@ -33,6 +33,7 @@ import type {
   SupportMessage,
   SupportThread,
   User,
+  ListingContact,
 } from "./api-types";
 
 // ---- Catalog (public) ----
@@ -74,6 +75,18 @@ export async function searchListings(params: ListingSearch = {}) {
 }
 export async function getListing(id: number) {
   const r = await apiFetchPublic<Envelope<Listing>>(`/listings/${id}`);
+  return r.data;
+}
+
+/**
+ * Seller contact details for an imported listing.
+ *
+ * Its own request on purpose: fetching this during the page render would put
+ * the numbers into the server-rendered HTML, which is exactly what the separate
+ * endpoint exists to avoid. Call it only when someone asks to see them.
+ */
+export async function getListingContact(id: number) {
+  const r = await apiFetchPublic<Envelope<ListingContact>>(`/listings/${id}/contact`);
   return r.data;
 }
 

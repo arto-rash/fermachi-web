@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
+import { ContactReveal } from "./ContactReveal";
 import { Avatar, Badge, Card, CardHeader, Chevron, StatusBadge } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { GuestBar } from "@/components/GuestBar";
@@ -191,22 +192,11 @@ export default async function ListingDetailPage({
               </div>
             )}
 
-            {listing.is_external && listing.external_url ? (
-              // Referral only: we never take the order for a partner's product.
-              // The hand-off is the CTA, not a surprise after tapping "order".
-              <div>
-                <a
-                  href={listing.external_url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="btn btn-primary w-full justify-center"
-                >
-                  {t.external.viewOn}
-                </a>
-                <p className="text-xs text-[var(--muted)] mt-2 text-center">
-                  {t.external.soldExternally}
-                </p>
-              </div>
+            {listing.is_external ? (
+              // Imported listings can't be ordered here, so the action is to
+              // reach the seller. Their details are fetched on the click, not
+              // rendered with the page, so they stay out of crawler reach.
+              <ContactReveal listingId={listing.id} />
             ) : canOrder ? (
               <Link
                 href={`/farmer/book?listing_id=${listing.id}`}
