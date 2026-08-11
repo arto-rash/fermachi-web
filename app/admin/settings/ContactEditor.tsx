@@ -37,7 +37,14 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
     setStatus("idle");
   }
   function addLink() {
-    setSocials((prev) => [...prev, { platform: "instagram", url: "" }]);
+    setSocials((prev) => {
+      // First platform not already taken. Hard-coding "instagram" here is how
+      // the list ended up with two of them.
+      const free = PLATFORMS.find((p) => !prev.some((s) => s.platform === p));
+      if (!free) return prev;
+
+      return [...prev, { platform: free, url: "" }];
+    });
     setStatus("idle");
   }
   function removeLink(i: number) {
@@ -83,7 +90,12 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
       <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-medium">{t.admin.settings.socialsLabel}</span>
-          <button type="button" onClick={addLink} className="btn btn-outline btn-sm">
+          <button
+            type="button"
+            onClick={addLink}
+            disabled={socials.length >= PLATFORMS.length}
+            className="btn btn-outline btn-sm disabled:opacity-40"
+          >
             + {t.admin.settings.addLink}
           </button>
         </div>
@@ -93,21 +105,31 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
         ) : (
           <div className="space-y-2">
             {socials.map((s, i) => (
-              <div key={i} className="flex items-center gap-2">
+              // Explicit grid tracks, not flex: `.select` carries width:100% in
+              // globals.css, which beat the w-36 utility and let the dropdown
+              // eat the row, leaving the URL field a sliver.
+              <div
+                key={i}
+                className="grid grid-cols-[9rem_minmax(0,1fr)_2.25rem] items-center gap-2"
+              >
                 <select
-                  className="select w-36 shrink-0"
+                  className="select"
                   value={s.platform}
                   onChange={(e) => updateSocial(i, { platform: e.target.value })}
                   aria-label={t.admin.settings.platform}
                 >
-                  {PLATFORMS.map((p) => (
+                  {/* Hide platforms already used on another row, so the list
+                      can't end up with two Instagrams. */}
+                  {PLATFORMS.filter(
+                    (p) => p === s.platform || !socials.some((o, j) => j !== i && o.platform === p),
+                  ).map((p) => (
                     <option key={p} value={p}>
                       {platformName(p)}
                     </option>
                   ))}
                 </select>
                 <input
-                  className="input min-w-0 flex-1"
+                  className="input"
                   value={s.url}
                   placeholder={t.admin.settings.url}
                   onChange={(e) => updateSocial(i, { url: e.target.value })}
@@ -117,9 +139,20 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
                   onClick={() => removeLink(i)}
                   title={t.admin.settings.remove}
                   aria-label={t.admin.settings.remove}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[#f0f3ec]"
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[#f0f3ec] hover:text-[var(--danger)]"
                 >
-                  ✕
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    aria-hidden
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
                 </button>
               </div>
             ))}
