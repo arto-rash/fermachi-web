@@ -1,5 +1,4 @@
 import React from "react";
-import { initials } from "@/lib/format";
 import { CountUp } from "./CountUp";
 
 export function Card({
@@ -160,7 +159,7 @@ export function Avatar({
   name: string;
   color?: string;
   size?: number;
-  /** Profile photo URL; falls back to initials when absent. */
+  /** Profile photo URL; falls back to a drawn figure when absent. */
   src?: string | null;
 }) {
   if (src) {
@@ -175,19 +174,62 @@ export function Avatar({
       />
     );
   }
+  // Initials fall apart on company names: '"Toxumçuluq və tingçilik" MMC'
+  // starts with a quote mark and its second word is a conjunction, so the
+  // avatar read '"V'. A drawn figure says "person we have no photo of" without
+  // pretending to abbreviate anything.
+  const tint = AVATAR_TINTS[Math.abs(hashString(name)) % AVATAR_TINTS.length];
+
   return (
     <div
-      className="rounded-full flex items-center justify-center font-semibold text-white shrink-0"
-      style={{
-        width: size,
-        height: size,
-        background: color,
-        fontSize: size * 0.4,
-      }}
+      className="rounded-full flex items-center justify-center shrink-0 overflow-hidden"
+      style={{ width: size, height: size, background: tint.bg, color: tint.fg }}
+      role="img"
       aria-label={name}
     >
-      {initials(name)}
+      <FarmerGlyph size={Math.round(size * 0.62)} />
     </div>
+  );
+}
+
+/** Muted tones, same family as the listing placeholder tints. */
+const AVATAR_TINTS: { bg: string; fg: string }[] = [
+  { bg: "#e3f3e7", fg: "#1f6b3a" },
+  { bg: "#dfeaf8", fg: "#215a91" },
+  { bg: "#fbedd2", fg: "#96631a" },
+  { bg: "#efe6f7", fg: "#63438c" },
+  { bg: "#fbe1de", fg: "#96301f" },
+  { bg: "#dcf1ef", fg: "#186a63" },
+];
+
+/** Stable so the same name always gets the same tint. */
+function hashString(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h << 5) - h + s.charCodeAt(i);
+  return h;
+}
+
+/** A minimal farmer outline: brimmed hat, head, shoulders. */
+export function FarmerGlyph({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {/* Hat: crown then brim. */}
+      <path d="M8.4 7.2a3.6 3.6 0 0 1 7.2 0" />
+      <path d="M4.8 7.4h14.4" />
+      {/* Head and shoulders. */}
+      <circle cx="12" cy="11.4" r="3.1" />
+      <path d="M5.6 20.4c0-3.2 2.9-5.2 6.4-5.2s6.4 2 6.4 5.2" />
+    </svg>
   );
 }
 
@@ -203,7 +245,10 @@ export function Stat({
   hint?: string;
 }) {
   return (
-    <Card className="p-5 card-hover">
+    // h-full + flex so a row of stats is the same height whether or not each
+    // one has a hint under it. Without this the two cards carrying a hint stood
+    // taller than their neighbours and the row looked broken.
+    <Card className="p-5 card-hover h-full flex flex-col">
       <div className="text-xs uppercase tracking-wide text-[var(--muted)] font-medium">
         {label}
       </div>
@@ -221,7 +266,9 @@ export function Stat({
           </span>
         )}
       </div>
-      {hint && <div className="text-xs text-[var(--muted)] mt-1">{hint}</div>}
+      {/* Reserve the hint line even when empty, so the numbers sit on one
+          baseline across the row. */}
+      <div className="text-xs text-[var(--muted)] mt-1 min-h-4">{hint ?? ""}</div>
     </Card>
   );
 }

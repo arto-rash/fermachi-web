@@ -520,10 +520,13 @@ export interface AuthResponse {
 
 export interface AdminStats {
   users?: {
+    /** Live accounts only: excludes suspended and deleted. */
     total?: number;
     members?: number;
     providers?: number;
     suspended?: number;
+    /** Suspended or deleted, i.e. what the "Inactive" tab holds. */
+    inactive?: number;
   };
   listings?: {
     total?: number;

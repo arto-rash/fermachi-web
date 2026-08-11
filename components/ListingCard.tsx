@@ -167,10 +167,15 @@ export function ListingCard({
         ) : (
           <PhotoPlaceholder tint={tint} label={t.card.noPhoto} />
         )}
-        <div className="absolute top-2.5 right-2.5">
-          <StatusBadge status={listing.status} />
-        </div>
-        {listing.is_premium && (
+        {/* Only badges that distinguish this card from its neighbours. The
+            status badge used to sit here and read "Mövcud" on every single
+            card, because discovery only ever returns available listings. */}
+        {listing.status !== "available" && (
+          <div className="absolute top-2.5 right-2.5">
+            <StatusBadge status={listing.status} />
+          </div>
+        )}
+        {listing.is_premium ? (
           <div className="absolute top-2.5 left-2.5">
             <span
               className="badge inline-flex items-center gap-1 text-white shadow-sm"
@@ -179,17 +184,16 @@ export function ListingCard({
               ★ {t.premium.badge}
             </span>
           </div>
-        )}
-        {listing.is_external && !listing.is_premium && (
+        ) : listing.is_external ? (
           <div className="absolute top-2.5 left-2.5">
-            <span className="badge badge-gray bg-white/90 shadow-sm">
+            <span className="badge bg-white/90 text-[var(--muted)] shadow-sm backdrop-blur-sm">
               {t.external.badge}
             </span>
           </div>
-        )}
+        ) : null}
         {listing.distance_km != null && (
           <div className="absolute bottom-2.5 left-2.5">
-            <span className="badge badge-gray bg-white/90">
+            <span className="badge badge-gray bg-white/90 backdrop-blur-sm">
               {t.card.distanceAway(listing.distance_km.toFixed(1))}
             </span>
           </div>
@@ -199,29 +203,23 @@ export function ListingCard({
       {/* Body. Every row below has a fixed height so that titles, badges,
           sellers and prices line up across a grid row even when one product
           has a two-line name and its neighbour has one. */}
-      <div className="p-4 flex flex-col gap-2 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          {/* min-w-0 lets the title wrap instead of pushing the rating out of
-              the card and over its own text. */}
-          <div className="font-semibold leading-tight line-clamp-2 min-w-0 flex-1 h-[2.5rem]">
-            {listing.title}
-          </div>
-          <div className="text-xs text-[var(--muted)] whitespace-nowrap shrink-0">
-            ★ {listing.rating_avg.toFixed(1)}
-          </div>
+      <div className="p-3.5 flex flex-col gap-1.5 flex-1">
+        {/* Category first, small and quiet: it orients you before you read the
+            name. One chip, one line. The type badge that used to sit beside it
+            said "Mallar" on every goods card while the real category wrapped to
+            two lines and knocked the row out of alignment. */}
+        <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--primary)] truncate h-4">
+          {categoryName
+            ? tService(t, listing.category?.slug, categoryName)
+            : tListingType(t, listing.type)}
         </div>
 
-        <div className="flex flex-nowrap gap-1.5 overflow-hidden h-6 items-center">
-          <Badge tone="blue">{tListingType(t, listing.type)}</Badge>
-          {categoryName && (
-            <Badge>{tService(t, listing.category?.slug, categoryName)}</Badge>
-          )}
+        <div className="font-semibold leading-snug line-clamp-2 h-[2.6rem] text-[15px]">
+          {listing.title}
         </div>
 
-        {/* Imported listings have no Fermachi member behind them, so the
-            partner shop's name stands in for the provider. One line, truncated:
-            some shop names are a full legal entity and would otherwise take
-            four lines and shove the price out of alignment. */}
+        {/* Who is behind it. One line: some shop names are a full legal entity
+            and would otherwise take four lines. */}
         <div className="text-xs text-[var(--muted)] truncate h-4">
           {hp ? `${hp as number} HP · ` : ""}
           {listing.provider?.name ?? listing.external_store_name ?? ""}
@@ -230,16 +228,22 @@ export function ListingCard({
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div className="min-w-0">
             {listing.price != null ? (
-              <div className="font-semibold truncate">
-                {fmtMoney(listing.price, listing.currency, locale)}
-                {priceSuffix ? ` / ${priceSuffix}` : ""}
+              <div className="truncate">
+                <span className="text-[17px] font-bold text-[var(--primary)]">
+                  {fmtMoney(listing.price, listing.currency, locale)}
+                </span>
+                {priceSuffix ? (
+                  <span className="text-xs text-[var(--muted)]"> / {priceSuffix}</span>
+                ) : null}
               </div>
             ) : (
-              <div className="text-sm text-[var(--muted)]">–</div>
+              <div className="text-sm text-[var(--muted)]">{t.listingView.priceOnRequest}</div>
             )}
-            {listing.type === "goods" && listing.quantity_available != null && (
+            {/* Ratings only once someone has actually left one. "★ 0.0" on
+                every card is noise that reads as a bad score. */}
+            {listing.rating_count > 0 && (
               <div className="text-xs text-[var(--muted)]">
-                {listing.quantity_available} {listing.unit ?? ""}
+                ★ {listing.rating_avg.toFixed(1)} ({listing.rating_count})
               </div>
             )}
           </div>

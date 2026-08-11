@@ -419,6 +419,21 @@ const az = {
     success: "Elan indi premiumdur",
     failed: "Əməliyyat alınmadı",
   },
+  attribute: {
+    brand: "Marka",
+    pack_size: "Ölçü",
+    production_country: "İstehsalçı ölkə",
+    production_year: "İstehsal ili",
+    horsepower: "At gücü",
+    make: "Marka",
+    model: "Model",
+    year: "İl",
+    engine_type: "Mühərrik",
+    mileage: "Yürüş",
+    "new": "Yeni",
+    variety: "Sort",
+    grade: "Dərəcə",
+  },
   unitShort: {
     per_hour: "saat",
     per_day: "gün",
@@ -434,6 +449,7 @@ const az = {
   },
   listingView: {
     back: "Kəşfə qayıt",
+    priceOnRequest: "Qiymət razılaşma ilə",
     order: "Sifariş et",
     about: "Haqqında",
     specs: "Xüsusiyyətlər",
@@ -1155,6 +1171,8 @@ const az = {
       dEarned: "Qazanılıb",
       dFarms: "təsərrüfat",
       dFarmsTitle: "Təsərrüfatlar",
+      tabActive: "Aktiv",
+      tabInactive: "Deaktiv",
       dFarmsCount: (n: number) => `${n} təsərrüfat`,
       dNoFarms: "Təsərrüfat yoxdur.",
       dOnMap: "Xəritədə",
@@ -1803,6 +1821,21 @@ const en: typeof az = {
     success: "Your listing is now premium",
     failed: "Couldn't complete that",
   },
+  attribute: {
+    brand: "Brand",
+    pack_size: "Pack size",
+    production_country: "Country of origin",
+    production_year: "Year made",
+    horsepower: "Horsepower",
+    make: "Make",
+    model: "Model",
+    year: "Year",
+    engine_type: "Engine",
+    mileage: "Mileage",
+    "new": "New",
+    variety: "Variety",
+    grade: "Grade",
+  },
   unitShort: {
     per_hour: "hour",
     per_day: "day",
@@ -1818,6 +1851,7 @@ const en: typeof az = {
   },
   listingView: {
     back: "Back to discover",
+    priceOnRequest: "Price on request",
     order: "Order",
     about: "About",
     specs: "Specifications",
@@ -2541,6 +2575,8 @@ const en: typeof az = {
       dEarned: "Earned",
       dFarms: "farms",
       dFarmsTitle: "Farms",
+      tabActive: "Active",
+      tabInactive: "Inactive",
       dFarmsCount: (n: number) => `${n} farms`,
       dNoFarms: "No farms yet.",
       dOnMap: "On map",
@@ -3189,6 +3225,21 @@ const ru: typeof az = {
     success: "Объявление теперь премиум",
     failed: "Не удалось выполнить",
   },
+  attribute: {
+    brand: "Бренд",
+    pack_size: "Фасовка",
+    production_country: "Страна происхождения",
+    production_year: "Год выпуска",
+    horsepower: "Мощность",
+    make: "Марка",
+    model: "Модель",
+    year: "Год",
+    engine_type: "Двигатель",
+    mileage: "Пробег",
+    "new": "Новый",
+    variety: "Сорт",
+    grade: "Класс",
+  },
   unitShort: {
     per_hour: "час",
     per_day: "день",
@@ -3204,6 +3255,7 @@ const ru: typeof az = {
   },
   listingView: {
     back: "Назад к поиску",
+    priceOnRequest: "Цена по договорённости",
     order: "Заказать",
     about: "Описание",
     specs: "Характеристики",
@@ -3925,6 +3977,8 @@ const ru: typeof az = {
       dEarned: "Заработано",
       dFarms: "хозяйств",
       dFarmsTitle: "Хозяйства",
+      tabActive: "Активные",
+      tabInactive: "Неактивные",
       dFarmsCount: (n: number) => `${n} хозяйств`,
       dNoFarms: "Хозяйств пока нет.",
       dOnMap: "На карте",
@@ -4235,6 +4289,21 @@ export function tBillingUnit(t: Dict, unit: string | null | undefined): string {
   const short = (t.unitShort as Record<string, string>)[unit];
   if (short) return short;
   return unit.replace(/^per_/, "").replace(/_/g, " ");
+}
+
+/**
+ * A human label for a listing attribute key. The keys come from two places:
+ * our own listings use English snake_case, and imported ones reuse the
+ * partner's attribute names lower-cased. Anything unmapped is title-cased
+ * rather than shown raw, so nothing reads "production country:".
+ */
+export function tAttribute(t: Dict, key: string): string {
+  const known = (t.attribute as Record<string, string>)[key];
+  if (known) return known;
+
+  return key
+    .replace(/_/g, " ")
+    .replace(/^./, (c) => c.toUpperCase());
 }
 
 export function tListingType(t: Dict, type: string | null | undefined): string {

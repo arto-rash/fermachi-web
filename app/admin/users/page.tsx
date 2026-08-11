@@ -14,14 +14,21 @@ import { UserRowActions } from "./UserRowActions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function AdminUsers({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string }>;
+}) {
   await requireRole("admin");
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, status: statusParam } = await searchParams;
   const page = toPage(pageParam);
+  // Live accounts by default: a list that mixed them with suspended and deleted
+  // ones made every count on the page meaningless.
+  const status = statusParam === "inactive" ? "inactive" : "active";
   const [t, locale, res, stats] = await Promise.all([
     getT(),
     getLocale(),
-    adminListUsers({ page, per_page: PAGE_SIZE }),
+    adminListUsers({ page, per_page: PAGE_SIZE, status }),
     adminStats().catch(() => null),
   ]);
   const users = pickArray(res);
@@ -32,6 +39,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     admin: users.filter((u) => u.roles?.includes("admin")).length,
     suspended: stats?.users?.suspended ?? users.filter((u) => u.is_active === false).length,
   };
+
+  const TABS = [
+    { key: "active", label: t.admin.users.tabActive },
+    { key: "inactive", label: t.admin.users.tabInactive },
+  ] as const;
 
   return (
     <div>
@@ -49,6 +61,24 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
 
       <Card>
         <CardHeader title={t.admin.users.title} />
+        <div className="flex gap-2 px-5 pb-1 pt-1">
+          {TABS.map((tab) => (
+            <Link
+              key={tab.key}
+              href={`/admin/users?status=${tab.key}`}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                status === tab.key
+                  ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
+                  : "border-[var(--border)] text-[var(--muted)] hover:bg-[#f0f3ec]"
+              }`}
+            >
+              {tab.label}
+              {tab.key === "inactive" && stats?.users?.inactive
+                ? ` (${stats.users.inactive})`
+                : ""}
+            </Link>
+          ))}
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
@@ -124,6 +154,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         <Pagination
           meta={res.meta}
           basePath="/admin/users"
+          params={{ status }}
           labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
         />
       </Card>

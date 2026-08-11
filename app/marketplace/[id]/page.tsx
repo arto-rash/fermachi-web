@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/session";
 import { loginHref } from "@/lib/guest";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
-import { tBillingUnit, tListingType, tService } from "@/lib/i18n";
+import { tAttribute, tBillingUnit, tListingType, tService } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +41,13 @@ export default async function ListingDetailPage({
       ? [listing.photo_url]
       : [];
   const attrEntries = Object.entries(listing.attributes ?? {});
+  // Imported listings carry what the price buys ("0.25 litr"); ours bill by the
+  // hour, hectare and so on.
+  const priceSuffix = listing.is_external
+    ? listing.unit
+    : listing.price_unit
+      ? tBillingUnit(t, listing.price_unit)
+      : null;
 
   return (
     <div>
@@ -101,50 +108,66 @@ export default async function ListingDetailPage({
           {attrEntries.length > 0 && (
             <Card>
               <CardHeader title={t.listingView.specs} />
-              <div className="p-5 flex flex-wrap gap-1.5">
+              {/* A labelled list, not a pile of chips reading "production
+                  country: AZƏRBAYCAN". Keys are localized where we know them
+                  and title-cased otherwise. */}
+              <dl className="px-5 py-1 divide-y divide-[var(--border)]">
                 {attrEntries.map(([k, v]) => (
-                  <Badge key={k} tone="gray">
-                    {k.replace(/_/g, " ")}: {String(v)}
-                  </Badge>
+                  <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-xs uppercase tracking-wide text-[var(--muted)] shrink-0">
+                      {tAttribute(t, k)}
+                    </dt>
+                    <dd className="text-sm font-medium text-right">{String(v)}</dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             </Card>
           )}
         </div>
 
         <div className="space-y-4">
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                <Badge tone="blue">{tListingType(t, listing.type)}</Badge>
-                {listing.is_premium && (
+          {/* Sticky on desktop: the price and the one action you came for stay
+              in view while you read the description and specs. */}
+          <Card className="p-5 space-y-4 lg:sticky lg:top-4">
+            {/* Only badges that say something. The type was always shown and
+                the status read "Mövcud" on every available listing. */}
+            {(listing.is_premium || listing.status !== "available") && (
+              <div className="flex items-center justify-between gap-2">
+                {listing.is_premium ? (
                   <span className="badge text-white" style={{ background: "var(--accent)" }}>
                     ★ {t.premium.badge}
                   </span>
+                ) : (
+                  <span />
                 )}
+                {listing.status !== "available" && <StatusBadge status={listing.status} />}
               </div>
-              <StatusBadge status={listing.status} />
-            </div>
+            )}
 
             <div>
               {listing.price != null ? (
-                <div className="text-2xl font-bold">
-                  {fmtMoney(listing.price, listing.currency, locale)}
-                  {listing.price_unit ? (
-                    <span className="text-base font-medium text-[var(--muted)]">
-                      {" "}
-                      / {tBillingUnit(t, listing.price_unit)}
-                    </span>
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="text-[28px] leading-none font-bold text-[var(--primary)]">
+                    {fmtMoney(listing.price, listing.currency, locale)}
+                  </span>
+                  {priceSuffix ? (
+                    <span className="text-sm font-medium text-[var(--muted)]">/ {priceSuffix}</span>
                   ) : null}
                 </div>
               ) : (
-                <div className="text-[var(--muted)]">–</div>
+                <div className="text-lg font-semibold text-[var(--muted)]">
+                  {t.listingView.priceOnRequest}
+                </div>
               )}
-              <div className="text-sm text-[var(--muted)] mt-1">
-                ★ {listing.rating_avg.toFixed(1)} · {listing.rating_count} {t.common.reviews}
-              </div>
+              {/* Ratings only once someone has left one: "★ 0.0 · 0 reviews"
+                  reads as a bad score rather than as no data. */}
+              {listing.rating_count > 0 && (
+                <div className="text-sm text-[var(--muted)] mt-1.5">
+                  ★ {listing.rating_avg.toFixed(1)} · {listing.rating_count} {t.common.reviews}
+                </div>
+              )}
               {listing.type === "goods" && listing.quantity_available != null && (
-                <div className="text-sm text-[var(--muted)] mt-1">
+                <div className="text-sm text-[var(--muted)] mt-1.5">
                   {listing.quantity_available} {listing.unit ?? ""}
                 </div>
               )}
