@@ -175,7 +175,7 @@ export function ListingCard({
             <StatusBadge status={listing.status} />
           </div>
         )}
-        {listing.is_premium ? (
+        {listing.is_premium && (
           <div className="absolute top-2.5 left-2.5">
             <span
               className="badge inline-flex items-center gap-1 text-white shadow-sm"
@@ -184,13 +184,7 @@ export function ListingCard({
               ★ {t.premium.badge}
             </span>
           </div>
-        ) : listing.is_external ? (
-          <div className="absolute top-2.5 left-2.5">
-            <span className="badge bg-white/90 text-[var(--muted)] shadow-sm backdrop-blur-sm">
-              {t.external.badge}
-            </span>
-          </div>
-        ) : null}
+        )}
         {listing.distance_km != null && (
           <div className="absolute bottom-2.5 left-2.5">
             <span className="badge badge-gray bg-white/90 backdrop-blur-sm">

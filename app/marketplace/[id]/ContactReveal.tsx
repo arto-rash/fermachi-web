@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
-import { Icon } from "@/components/ui";
+
 import type { ListingContact } from "@/lib/api-types";
 import { revealContactAction } from "./actions";
 
@@ -61,9 +61,9 @@ export function ContactReveal({ listingId }: { listingId: number }) {
           <a
             key={p.display}
             href={`tel:${p.tel}`}
-            className="btn btn-primary w-full justify-center gap-2"
+            className="btn btn-primary w-full justify-center"
           >
-            <Icon name="chat" size={16} /> {p.display}
+            {p.display}
           </a>
         ) : (
           // Not a dialable number (short codes and typos exist upstream), so

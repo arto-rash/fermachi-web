@@ -443,15 +443,12 @@ const az = {
     per_kg: "kq",
   },
   external: {
-    badge: "Tapagro",
-    viewOn: "Tapagro-da bax",
     showContact: "Əlaqə məlumatları",
     contactHint: "Satıcı ilə birbaşa əlaqə saxlayın.",
     noContact: "Bu satıcı üçün əlaqə məlumatı yoxdur.",
     contactThrottled: "Çox sayda sorğu. Bir az sonra yenidən cəhd edin.",
     deliversTo: "Çatdırılma",
     somethingWrong: "Nəsə səhv getdi. Yenidən cəhd edin.",
-    soldExternally: "Bu məhsul Tapagro-da satılır.",
   },
   listingView: {
     back: "Kəşfə qayıt",
@@ -1852,15 +1849,12 @@ const en: typeof az = {
     per_kg: "kg",
   },
   external: {
-    badge: "Tapagro",
-    viewOn: "View on Tapagro",
     showContact: "Show contact",
     contactHint: "Reach the seller directly.",
     noContact: "No contact details for this seller.",
     contactThrottled: "Too many requests. Try again shortly.",
     deliversTo: "Delivers to",
     somethingWrong: "Something went wrong. Try again.",
-    soldExternally: "This product is sold on Tapagro.",
   },
   listingView: {
     back: "Back to discover",
@@ -3263,15 +3257,12 @@ const ru: typeof az = {
     per_kg: "кг",
   },
   external: {
-    badge: "Tapagro",
-    viewOn: "Смотреть на Tapagro",
     showContact: "Показать контакты",
     contactHint: "Свяжитесь с продавцом напрямую.",
     noContact: "Контактов этого продавца нет.",
     contactThrottled: "Слишком много запросов. Повторите позже.",
     deliversTo: "Доставка",
     somethingWrong: "Что-то пошло не так. Попробуйте снова.",
-    soldExternally: "Этот товар продаётся на Tapagro.",
   },
   listingView: {
     back: "Назад к поиску",
