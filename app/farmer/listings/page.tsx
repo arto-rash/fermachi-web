@@ -59,7 +59,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
                   <img
                     src={l.photo_url}
                     alt={l.title}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-contain bg-[var(--background)]"
                   />
                 )}
                 {l.photo_url && (

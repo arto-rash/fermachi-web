@@ -203,7 +203,7 @@ export function BookForm({
             <div className="w-16 h-16 rounded-lg overflow-hidden bg-[#eef1ea] shrink-0">
               {listing.photo_url && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={listing.photo_url} alt={listing.title} className="w-full h-full object-cover" />
+                <img src={listing.photo_url} alt={listing.title} className="w-full h-full object-contain bg-[var(--background)]" />
               )}
             </div>
             <div className="flex-1 min-w-0">

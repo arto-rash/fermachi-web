@@ -75,12 +75,12 @@ export default async function ListingDetailPage({
             <Card className="overflow-hidden p-0">
               {photos.length === 1 ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photos[0]} alt={listing.title} className="w-full h-80 object-cover" />
+                <img src={photos[0]} alt={listing.title} className="w-full h-80 object-contain bg-[var(--background)]" />
               ) : (
                 <div className="grid grid-cols-2 gap-1">
                   {photos.map((p, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={p} alt={listing.title} className="h-44 w-full object-cover" />
+                    <img key={i} src={p} alt={listing.title} className="h-44 w-full object-contain bg-[var(--background)]" />
                   ))}
                 </div>
               )}

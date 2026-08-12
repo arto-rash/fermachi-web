@@ -155,14 +155,14 @@ export function ListingCard({
   const inner = (
     <>
       {/* Photo or tinted placeholder */}
-      <div className="relative h-40 w-full shrink-0">
+      <div className="relative h-40 w-full shrink-0 bg-[var(--background)]">
         {listing.photo_url ? (
           // Plain <img> on purpose – avoids next/image remote-host config.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={listing.photo_url}
             alt={listing.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <PhotoPlaceholder tint={tint} label={t.card.noPhoto} />
