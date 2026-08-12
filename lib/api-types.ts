@@ -196,11 +196,11 @@ export interface Listing {
   source?: ListingSource;
   /**
    * Imported from a partner catalogue. These render as normal cards but cannot
-   * be ordered: the detail page links out to `external_url` instead, and the
-   * server rejects any booking against them.
+   * be ordered: the detail page reveals the seller's contact details instead,
+   * and the server rejects any booking against them.
    */
   is_external?: boolean;
-  /** The partner's product page, set only when `is_external`. */
+  /** The partner's product page. Null for sources that do not link out. */
   external_url?: string | null;
   /** The partner shop's name, shown where a provider name normally goes. */
   external_store_name?: string | null;
