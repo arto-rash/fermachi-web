@@ -657,6 +657,9 @@ export interface AdminListingStat {
   photo_url: string | null;
   provider: { id: number; name: string } | null;
   views: number;
+  /** Distinct visitors, so a reload is not read as new demand. */
+  viewers: number;
+  source?: ListingSource;
   orders: number;
   completed: number;
   conversion: number | null;

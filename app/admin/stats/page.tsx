@@ -458,6 +458,7 @@ export default async function AdminStatsPage({
                       </Link>
                     </th>
                   ))}
+                  <th className="px-4 py-3 font-semibold text-right">{s.tViewers}</th>
                   <th className="px-4 py-3 font-semibold text-right">{s.tCompleted}</th>
                   <th className="px-4 py-3 font-semibold text-right">
                     <Link href={query({ sort: "conversion", page: undefined })} className={sort === "conversion" ? "text-[var(--primary)]" : "hover:underline"}>
@@ -480,12 +481,15 @@ export default async function AdminStatsPage({
                         )}
                         <span className="min-w-0">
                           <span className="block font-semibold truncate max-w-[320px]">{r.title}</span>
-                          <span className="block text-xs text-[var(--muted)] truncate">{r.provider?.name}</span>
+                          <span className="block text-xs text-[var(--muted)] truncate">
+                            {r.provider?.name ?? (r.source && r.source !== "fermachi" ? s.tImported : "")}
+                          </span>
                         </span>
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-right stat-num">{r.views}</td>
                     <td className="px-4 py-3 text-right stat-num">{r.orders}</td>
+                    <td className="px-4 py-3 text-right stat-num">{r.viewers}</td>
                     <td className="px-4 py-3 text-right stat-num">{r.completed}</td>
                     <td className="px-4 py-3 text-right stat-num">
                       {r.conversion == null ? "–" : `${(r.conversion * 100).toFixed(1)}%`}
