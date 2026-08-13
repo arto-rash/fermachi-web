@@ -7,7 +7,7 @@ import { CategoryField } from "@/components/CategoryField";
 import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
 import { Icon } from "@/components/ui";
-import type { Category, Listing, ListingType } from "@/lib/api-types";
+import { categoryInSegment, machinerySaleIds, type Category, type Listing, type Segment } from "@/lib/api-types";
 import { loginHref } from "@/lib/guest";
 import { searchMarket, type MarketFilters } from "./actions";
 
@@ -50,7 +50,7 @@ export function MarketplaceBrowser({
   canOrder = true,
   isGuest = false,
   aiBanner,
-  initialType = null,
+  initialSegment = null,
 }: {
   categories: Category[];
   listings: Listing[];
@@ -63,14 +63,14 @@ export function MarketplaceBrowser({
   isGuest?: boolean;
   /** Rendered under the results — server-composed, so it can be a server component. */
   aiBanner?: ReactNode;
-  /** Preset type filter – home's service cards deep-link with ?type=rental. */
-  initialType?: ListingType | null;
+  /** Preset shelf – home's service cards deep-link with ?type=rental. */
+  initialSegment?: Segment | null;
 }) {
   const t = useT();
   const router = useRouter();
   const hasHome = homeLat != null && homeLng != null;
 
-  const [type, setType] = useState<ListingType | null>(initialType);
+  const [segment, setSegment] = useState<Segment | null>(initialSegment);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [nearMe, setNearMe] = useState(hasHome);
@@ -81,11 +81,14 @@ export function MarketplaceBrowser({
   const [loadingMore, setLoadingMore] = useState(false);
   const hasMore = meta.current_page < meta.last_page;
 
-  // Categories for the chosen type – the picker only ever shows categories that
-  // can actually match (a category belongs to one type).
+  // Machinery for sale is `goods` but belongs on the Texnika shelf, so the
+  // picker needs the tree to decide, not the type alone.
+  const saleIds = useMemo(() => machinerySaleIds(categories), [categories]);
+
+  // Only categories that can actually match the chosen shelf.
   const visibleCategories = useMemo(
-    () => categories.filter((c) => type === null || c.type === type),
-    [categories, type],
+    () => categories.filter((c) => segment === null || categoryInSegment(c, segment, saleIds)),
+    [categories, segment, saleIds],
   );
 
   // Debounce only the free-text search; chips/category apply immediately.
@@ -96,7 +99,7 @@ export function MarketplaceBrowser({
   }, [query]);
 
   const buildFilters = (q: string): MarketFilters => ({
-    type,
+    segment,
     categoryId,
     q,
     lat: nearMe && hasHome ? homeLat : null,
@@ -125,7 +128,7 @@ export function MarketplaceBrowser({
         if (id === reqId.current) setLoading(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, categoryId, nearMe, debouncedQ]);
+  }, [segment, categoryId, nearMe, debouncedQ]);
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
@@ -143,11 +146,11 @@ export function MarketplaceBrowser({
     }
   }
 
-  const types: { value: ListingType | null; label: string }[] = [
+  const types: { value: Segment | null; label: string }[] = [
     { value: null, label: t.discover.all },
-    { value: "rental", label: t.discover.equipment },
-    { value: "service", label: t.discover.services },
-    { value: "goods", label: t.discover.supplies },
+    { value: "machinery", label: t.discover.equipment },
+    { value: "services", label: t.discover.services },
+    { value: "supplies", label: t.discover.supplies },
   ];
 
   return (
@@ -182,9 +185,9 @@ export function MarketplaceBrowser({
           <Chip
             key={ty.label}
             label={ty.label}
-            active={type === ty.value}
+            active={segment === ty.value}
             onClick={() => {
-              setType(ty.value);
+              setSegment(ty.value);
               setCategoryId(null);
             }}
           />
@@ -207,7 +210,7 @@ export function MarketplaceBrowser({
       {/* One compact category selector that opens a drill-down sheet – the same
           pattern as the mobile Discover tab (no wall of subcategory chips). It
           only appears once a type is chosen, since categories are per type. */}
-      {type !== null && visibleCategories.length > 0 && (
+      {segment !== null && visibleCategories.length > 0 && (
         <CategoryField
           categories={visibleCategories}
           value={categoryId}

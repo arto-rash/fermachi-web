@@ -2,12 +2,12 @@
 
 import { searchListings, type ListingSearch } from "@/lib/services";
 import { MARKET_PAGE_SIZE } from "@/lib/pagination";
-import type { Listing, ListingType } from "@/lib/api-types";
+import type { Listing, Segment } from "@/lib/api-types";
 import type { PageMeta } from "@/components/Pagination";
 
 /** The customer Discover filters, mirrored from the mobile app's Discover tab. */
 export interface MarketFilters {
-  type: ListingType | null;
+  segment: Segment | null;
   categoryId: number | null;
   q: string;
   lat: number | null;
@@ -26,7 +26,7 @@ export async function searchMarket(
   page: number,
 ): Promise<{ items: Listing[]; meta: PageMeta }> {
   const query: ListingSearch = { per_page: MARKET_PAGE_SIZE, page };
-  if (filters.type) query.type = filters.type;
+  if (filters.segment) query.segment = filters.segment;
   if (filters.categoryId != null) query.category_id = filters.categoryId;
   const q = filters.q.trim();
   if (q) query.q = q;

@@ -20,8 +20,12 @@ export default async function MemberHome({
   searchParams: Promise<{ type?: string }>;
 }) {
   const [user, t, sp] = await Promise.all([requireUser(), getT(), searchParams]);
-  const initialType =
-    sp.type === "rental" || sp.type === "service" || sp.type === "goods" ? sp.type : null;
+  // Existing deep links say ?type=rental; they mean the Texnika shelf.
+  const initialSegment =
+    sp.type === "rental" || sp.type === "machinery" ? "machinery"
+    : sp.type === "service" || sp.type === "services" ? "services"
+    : sp.type === "goods" || sp.type === "supplies" ? "supplies"
+    : null;
 
   const homeLat = user.home_lat != null ? Number(user.home_lat) : null;
   const homeLng = user.home_lng != null ? Number(user.home_lng) : null;
@@ -29,7 +33,7 @@ export default async function MemberHome({
   const canOrder = !user.roles.includes("admin");
 
   const initialSearch: ListingSearch = { per_page: MARKET_PAGE_SIZE };
-  if (initialType) initialSearch.type = initialType;
+  if (initialSegment) initialSearch.segment = initialSegment;
   if (hasHome) {
     initialSearch.lat = homeLat;
     initialSearch.lng = homeLng;
@@ -48,7 +52,7 @@ export default async function MemberHome({
       homeLat={homeLat}
       homeLng={homeLng}
       canOrder={canOrder}
-      initialType={initialType}
+      initialSegment={initialSegment}
       aiBanner={<AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />}
     />
   );

@@ -60,6 +60,7 @@ export async function listSectors() {
 
 // ---- Listing discovery (public) ----
 export interface ListingSearch {
+  segment?: string;
   type?: ListingType;
   category_id?: number;
   q?: string;

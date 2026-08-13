@@ -20,7 +20,12 @@ export default async function MarketplacePage({
   const user = await getCurrentUser();
   const t = await getT();
   const { type } = await searchParams;
-  const initialType = type === "rental" || type === "service" || type === "goods" ? type : null;
+  // Existing deep links say ?type=rental; they mean the Texnika shelf.
+  const initialSegment =
+    type === "rental" || type === "machinery" ? "machinery"
+    : type === "service" || type === "services" ? "services"
+    : type === "goods" || type === "supplies" ? "supplies"
+    : null;
 
   const homeLat = user?.home_lat != null ? Number(user.home_lat) : null;
   const homeLng = user?.home_lng != null ? Number(user.home_lng) : null;
@@ -32,7 +37,7 @@ export default async function MarketplacePage({
   // deep-link, near-me on when the member has a home location), so the client
   // renders instantly without an extra round-trip on mount.
   const initialSearch: ListingSearch = { per_page: MARKET_PAGE_SIZE };
-  if (initialType) initialSearch.type = initialType;
+  if (initialSegment) initialSearch.segment = initialSegment;
   if (hasHome) {
     initialSearch.lat = homeLat;
     initialSearch.lng = homeLng;
@@ -70,7 +75,7 @@ export default async function MarketplacePage({
         homeLng={homeLng}
         canOrder={canOrder}
         isGuest={isGuest}
-        initialType={initialType}
+        initialSegment={initialSegment}
       />
     </div>
   );

@@ -94,6 +94,42 @@ export interface Category {
 }
 
 /** One segment of a listing's category breadcrumb (root -> leaf). */
+/**
+ * The three shelves the marketplace browses by.
+ *
+ * Distinct from `ListingType`, which says how a listing is transacted (rent,
+ * hire, buy). Nobody shops that way: a tractor to rent and a tractor for sale
+ * are both "Texnika", though their types are `rental` and `goods`.
+ */
+export type Segment = "machinery" | "services" | "supplies";
+
+/** Root of the imported machinery-for-sale tree; `goods`, but not a consumable. */
+export const MACHINERY_SALE_ROOT = "machinery-sale";
+
+/** Whether a category belongs on the given shelf. */
+export function categoryInSegment(c: Category, segment: Segment, saleIds: Set<number>): boolean {
+  if (segment === "machinery") return c.type === "rental" || saleIds.has(c.id);
+  if (segment === "services") return c.type === "service";
+  return c.type === "goods" && !saleIds.has(c.id);
+}
+
+/** Ids of the machinery-for-sale root and everything under it. */
+export function machinerySaleIds(categories: Category[]): Set<number> {
+  const out = new Set<number>();
+  const collect = (c: Category) => {
+    out.add(c.id);
+    (c.children ?? []).forEach(collect);
+  };
+  const find = (list: Category[]): void => {
+    for (const c of list) {
+      if (c.slug === MACHINERY_SALE_ROOT) collect(c);
+      else find(c.children ?? []);
+    }
+  };
+  find(categories);
+  return out;
+}
+
 export interface CategoryPathNode {
   id: number;
   name: string;
