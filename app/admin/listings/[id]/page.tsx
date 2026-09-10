@@ -48,6 +48,29 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
         listing={listing}
         priceText={listing.price != null ? fmtMoney(listing.price, listing.currency, locale) : "–"}
         categoryText={listing.category?.name ?? listing.type}
+        auctionRows={
+          listing.sale_mode === "auction" && listing.auction
+            ? [
+                { label: t.auction.form.startingPrice, value: fmtMoney(listing.auction.starting_price, listing.currency, locale) },
+                {
+                  label: t.auction.form.reservePrice,
+                  value:
+                    listing.auction.reserve_price != null
+                      ? fmtMoney(listing.auction.reserve_price, listing.currency, locale)
+                      : "–",
+                },
+                { label: t.auction.form.duration, value: t.auction.form.days(listing.auction.duration_days) },
+                {
+                  label: t.auction.form.scheduledStart,
+                  value: listing.auction.scheduled_start_at
+                    ? new Date(listing.auction.scheduled_start_at).toLocaleString(locale)
+                    : "–",
+                },
+              ]
+            : undefined
+        }
+        auctionTitle={t.moderation.auctionParams}
+        auctionNote={t.moderation.auctionStartsOnApprove}
         labels={{
           photos: t.moderation.photos,
           photosHint: t.moderation.photosHint,

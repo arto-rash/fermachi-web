@@ -1,4 +1,5 @@
 import { AiBanner } from "@/components/AiBanner";
+import { AuctionsStrip } from "@/components/AuctionsStrip";
 import { listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -53,7 +54,12 @@ export default async function MemberHome({
       homeLng={homeLng}
       canOrder={canOrder}
       initialSegment={initialSegment}
-      aiBanner={<AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />}
+      aiBanner={
+        <div className="space-y-3">
+          <AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />
+          <AuctionsStrip />
+        </div>
+      }
     />
   );
 }

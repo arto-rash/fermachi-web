@@ -7,7 +7,7 @@ import { getProviderListing, listCategories } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtMoney } from "@/lib/format";
+import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import { TractorActions } from "./TractorActions";
 import { PremiumButton } from "./PremiumButton";
@@ -84,13 +84,39 @@ export default async function ListingDetail({
         </div>
       )}
 
-      <div className="mb-4">
-        <PremiumButton
-          listingId={listing.id}
-          isPremium={!!listing.is_premium}
-          premiumUntil={listing.premium_until ?? null}
-        />
-      </div>
+      {/* A lot's price is decided by bidding, and promoting it makes no sense
+          while it runs, so the auction card takes the premium slot. */}
+      {listing.sale_mode === "auction" && listing.auction ? (
+        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-white p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div>
+            <div className="text-xs text-[var(--muted)]">{t.auction.title}</div>
+            <div className="font-semibold">{t.auction.status[listing.auction.status]}</div>
+          </div>
+          <div>
+            <div className="text-xs text-[var(--muted)]">
+              {listing.auction.current_price != null ? t.auction.currentBid : t.auction.startingPrice}
+            </div>
+            <div className="font-semibold">
+              {fmtMoney(listing.auction.current_price ?? listing.auction.starting_price, listing.currency, locale)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-[var(--muted)]">{t.auction.bids(listing.auction.bid_count)}</div>
+            <div className="font-semibold">{fmtDateTime(listing.auction.ends_at, locale)}</div>
+          </div>
+          <Link href={`/auctions/${listing.auction.id}`} className="btn btn-outline btn-sm ml-auto">
+            {t.auction.browse}
+          </Link>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <PremiumButton
+            listingId={listing.id}
+            isPremium={!!listing.is_premium}
+            premiumUntil={listing.premium_until ?? null}
+          />
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">

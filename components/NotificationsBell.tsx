@@ -18,6 +18,16 @@ function hrefFor(n: Notification): string | null {
   const bookingId = d.booking_id as number | string | undefined;
   const listingId = d.listing_id as number | string | undefined;
   const threadId = d.support_thread_id as number | string | undefined;
+  const auctionId = d.auction_id as number | string | undefined;
+  // Auction notifications: the ones that are really about money point at the
+  // order; the rest point at the lot.
+  const type = String(d.type ?? "");
+  if (auctionId || type.startsWith("auction_")) {
+    if (bookingId && ["auction_won", "auction_sold", "auction_payment_reminder", "auction_unpaid"].includes(type)) {
+      return `/farmer/bookings/${bookingId}`;
+    }
+    return auctionId ? `/auctions/${auctionId}` : "/farmer/auctions";
+  }
   switch (n.type) {
     case "open_request":
       return "/farmer/requests";

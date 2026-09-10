@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { ContactReveal } from "./ContactReveal";
 import { Avatar, Badge, Card, CardHeader, Chevron, StatusBadge } from "@/components/ui";
@@ -32,6 +32,11 @@ export default async function ListingDetailPage({
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 403)) notFound();
     throw e;
+  }
+
+  // A lot is bid on, not ordered: its home is the auction page.
+  if (listing.sale_mode === "auction" && listing.auction) {
+    redirect(`/auctions/${listing.auction.id}`);
   }
 
   const isGuest = !user;

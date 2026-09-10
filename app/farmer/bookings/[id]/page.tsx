@@ -69,10 +69,33 @@ export default async function BookingDetail({
         </Link>
       </div>
       <PageHeader
-        title={`${booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name)} · ${farmName}`}
+        title={[
+          booking.listing?.title ?? tService(t, booking.category?.slug, booking.category?.name),
+          // Goods bought at auction are collected, not delivered to a farm, so
+          // there is nothing to name after the dot.
+          booking.farm ? farmName : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         subtitle={`${booking.reference} · ${t.farmer.bookingDetail.createdAt} ${fmtDateTime(booking.requested_at, locale)}`}
         actions={<StatusBadge status={booking.status} />}
       />
+
+      {/* A won lot settles as an ordinary order, but the deadline is the
+          auction's, so say so where the buyer is looking. */}
+      {booking.auction_id && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm">
+          <span className="badge badge-green">{t.auction.orderFromAuction}</span>
+          {booking.auction_payment_due_at && !booking.is_funded && (
+            <span className="text-[var(--muted)]">
+              {t.auction.payBy(fmtDateTime(booking.auction_payment_due_at, locale))}
+            </span>
+          )}
+          <Link href={`/auctions/${booking.auction_id}`} className="ml-auto btn btn-ghost btn-sm">
+            {t.auction.lot}
+          </Link>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">

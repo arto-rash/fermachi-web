@@ -38,6 +38,8 @@ const PERSON_ADD =
 const CHART = "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3";
 // Price tag, matching the app's "Elanlarım" tab.
 const TAG = "M3.6 3.6h7.2l9.6 9.6-7.2 7.2-9.6-9.6V3.6zM7.7 7.7h.01";
+// Auction gavel, matching the sidebar and the services sheet.
+const GAVEL = "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10";
 
 function Ico({ d, active }: { d: string; active: boolean }) {
   return (
@@ -76,6 +78,7 @@ export function MobileTabBar({
   const tabs: Tab[] = isGuest
     ? [
         { href: "/marketplace", label: t.nav.discover, icon: STOREFRONT, match: ["/marketplace"] },
+        { href: "/auctions", label: t.nav.auctions, icon: GAVEL, match: ["/auctions"] },
         { href: "/ai", label: t.ai.navLabel, icon: SPARKLE, match: ["/ai"] },
         { href: registerHref, label: t.login.register, icon: PERSON_ADD, match: ["/register"] },
         { href: "/login", label: t.login.signIn, icon: LOGIN, match: ["/login"] },

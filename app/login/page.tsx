@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-const REASONS: GuestReason[] = ["order", "request", "sell", "message", "ai", "account"];
+const REASONS: GuestReason[] = ["order", "request", "sell", "message", "ai", "account", "bid"];
 
 export default async function LoginPage({
   searchParams,

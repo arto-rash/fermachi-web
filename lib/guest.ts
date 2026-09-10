@@ -8,7 +8,7 @@
  */
 
 /** Why a guest was bounced, so the auth screen can say something useful. */
-export type GuestReason = "order" | "request" | "sell" | "message" | "ai" | "account";
+export type GuestReason = "order" | "request" | "sell" | "message" | "ai" | "account" | "bid";
 
 /**
  * A same-origin path to return to after signing in. Anything else (absolute

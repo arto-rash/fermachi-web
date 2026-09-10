@@ -40,6 +40,8 @@ const BANNERS_ICON =
 // Gear – site settings (contact block).
 const SETTINGS_ICON =
   "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+const GAVEL_ICON =
+  "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10";
 // Eye – admin oversight of user conversations.
 const EYE_ICON = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
 
@@ -54,6 +56,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
   member: [
     { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", match: ["/farmer/book"] },
+    { key: "auctions", href: "/auctions", icon: GAVEL_ICON, match: ["/auctions", "/farmer/auctions"] },
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/farmer/listings", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
     // Farms and equipment had no desktop entry point at all: on phones they
@@ -96,6 +99,7 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "banners", href: "/admin/banners", icon: BANNERS_ICON },
   { key: "settings", href: "/admin/settings", icon: SETTINGS_ICON },
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
+  { key: "adminAuctions", href: "/admin/auctions", icon: GAVEL_ICON, match: ["/admin/auctions", "/auctions"] },
   { key: "messages", href: "/messages", icon: MESSAGES_ICON },
   { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
   { key: "profile", href: "/profile", icon: PROFILE_ICON },
@@ -134,6 +138,7 @@ function Icon({ d }: { d: string }) {
 // the product. Everything else needs an account, so it isn't advertised here.
 const GUEST_NAV: NavItem[] = [
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
+  { key: "auctions", href: "/auctions", icon: GAVEL_ICON, match: ["/auctions"] },
   // The assistant is the product's differentiator, so guests see it too — the
   // link just goes through sign-in.
   { key: "ai", href: loginHref("/ai", "ai"), icon: AI_ICON },

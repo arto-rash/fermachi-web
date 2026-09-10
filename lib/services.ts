@@ -1,6 +1,10 @@
 import "server-only";
 import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
+  Auction,
+  AuctionBid,
+  BidOutcome,
+  SaleMode,
   AdminListingStat,
   AdminStats,
   AdminTraffic,
@@ -281,6 +285,14 @@ export interface ProviderListingBody {
   photo_urls?: string[];
   video_url?: string | null;
   attributes?: Record<string, unknown> | null;
+  /** fixed (default) or auction; the auction block is required in auction mode. */
+  sale_mode?: SaleMode;
+  auction?: {
+    starting_price: number;
+    reserve_price?: number | null;
+    duration_days: number;
+    scheduled_start_at?: string | null;
+  } | null;
 }
 export async function createProviderListing(body: ProviderListingBody) {
   return apiFetch<Envelope<Listing>>("/provider/listings", { method: "POST", body });
@@ -294,6 +306,74 @@ export async function deleteProviderListing(id: number) {
 /** Pay the monthly fee to promote a listing to the top of discovery. */
 export async function makeListingPremium(id: number) {
   return apiFetch<Envelope<Listing>>(`/provider/listings/${id}/premium`, { method: "POST", body: {} });
+}
+
+// ---- Auctions (Hərrac) ----
+export interface AuctionSearch {
+  status?: "live" | "scheduled" | "ended" | "all";
+  segment?: string;
+  category_id?: number;
+  q?: string;
+  sort?: "ending_soon" | "newest" | "price_asc" | "price_desc";
+  per_page?: number;
+  page?: number;
+  [key: string]: string | number | undefined;
+}
+/** Public catalogue. Goes through apiFetch so a signed-in viewer gets their
+ *  viewer fields (am_leading…) while a guest still gets the public shape. */
+export async function listAuctions(params: AuctionSearch = {}) {
+  return apiFetch<Paginated<Auction>>("/auctions", { query: params });
+}
+export async function getAuction(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}`);
+  return r.data;
+}
+export async function listAuctionBids(id: number, page = 1, perPage = 30) {
+  return apiFetch<Paginated<AuctionBid>>(`/auctions/${id}/bids`, { query: { page, per_page: perPage } });
+}
+/** Name the most you will pay; the engine bids the minimum needed to lead. */
+export async function placeBid(id: number, maxAmount: number) {
+  return apiFetch<Envelope<Auction> & { outcome: BidOutcome }>(`/auctions/${id}/bids`, {
+    method: "POST",
+    body: { max_amount: maxAmount },
+  });
+}
+export async function watchAuction(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/watch`, { method: "POST", body: {} });
+  return r.data;
+}
+export async function unwatchAuction(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/watch`, { method: "DELETE" });
+  return r.data;
+}
+export type MyAuctionsRole = "selling" | "bidding" | "watching";
+export async function listMyAuctions(role: MyAuctionsRole, query?: ListQuery) {
+  return apiFetch<Paginated<Auction>>("/me/auctions", { query: { role, ...query } });
+}
+export async function cancelAuction(id: number, reason?: string) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/cancel`, { method: "PATCH", body: { reason } });
+  return r.data;
+}
+export async function acceptAuctionReserve(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/accept-reserve`, { method: "PATCH", body: {} });
+  return r.data;
+}
+export async function declineAuctionReserve(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/decline-reserve`, { method: "PATCH", body: {} });
+  return r.data;
+}
+export interface RelistBody {
+  starting_price?: number;
+  reserve_price?: number | null;
+  duration_days?: number;
+  scheduled_start_at?: string | null;
+}
+export async function relistAuction(id: number, body: RelistBody = {}) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/relist`, { method: "PATCH", body });
+  return r.data;
+}
+export async function adminListAuctions(query?: ListQuery) {
+  return apiFetch<Paginated<Auction>>("/admin/auctions", { query });
 }
 
 // ---- Banners (promo carousel) ----

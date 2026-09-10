@@ -29,11 +29,18 @@ export function ListingReview({
   labels,
   priceText,
   categoryText,
+  auctionRows,
+  auctionTitle,
+  auctionNote,
 }: {
   listing: Listing;
   labels: Labels;
   priceText: string;
   categoryText: string;
+  /** Present only for a lot: the terms the seller set for the run. */
+  auctionRows?: { label: string; value: string }[];
+  auctionTitle?: string;
+  auctionNote?: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -123,6 +130,19 @@ export function ListingReview({
         </dl>
         {listing.description ? <p className="mt-3 text-sm text-[var(--foreground)]">{listing.description}</p> : null}
       </div>
+
+      {auctionRows && auctionRows.length > 0 && (
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4">
+          <h3 className="mb-2 text-sm font-semibold">{auctionTitle}</h3>
+          <dl className="space-y-1.5 text-sm">
+            {auctionRows.map((r) => (
+              <Row key={r.label} label={r.label} value={r.value} />
+            ))}
+          </dl>
+          {/* Approving starts the clock, so it is not just a visibility switch. */}
+          {auctionNote && <p className="mt-3 text-xs text-[var(--muted)]">{auctionNote}</p>}
+        </div>
+      )}
 
       {removedCount > 0 && (
         <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4">

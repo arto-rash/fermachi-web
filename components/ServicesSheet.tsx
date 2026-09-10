@@ -30,6 +30,8 @@ export function ServicesSheet({ open, onClose }: { open: boolean; onClose: () =>
     { key: "order", label: t.home.placeAnOrder, icon: "cart", href: "/farmer/book" },
     { key: "request", label: t.request.tabRequest, icon: "megaphone", href: "/farmer/book?request=1" },
     { key: "listing", label: t.nav.myListings, icon: "tag", href: "/farmer/listings" },
+    { key: "auctions", label: t.auction.title, icon: "gavel", href: "/auctions" },
+    { key: "myAuctions", label: t.auction.mine, icon: "coins", href: "/farmer/auctions" },
     { key: "ai", label: t.ai.title, icon: "seedling", href: "/ai?new=1" },
     { key: "farms", label: t.nav.myFarms, icon: "map", href: "/farmer/farms" },
     { key: "equipment", label: t.nav.myEquipment, icon: "wrench", href: "/farmer/equipment" },

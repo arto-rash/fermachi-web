@@ -8,7 +8,10 @@ import { useT } from "@/components/LocaleProvider";
 import { Fab } from "@/components/Fab";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
 import { tListingType, tService } from "@/lib/i18n";
-import type { Category, Listing, ListingType, PriceUnit } from "@/lib/api-types";
+import type { Category, Listing, ListingType, PriceUnit, SaleMode } from "@/lib/api-types";
+
+// Durations a seller can pick, mirroring config/marketplace.auction.durations.
+const AUCTION_DURATIONS = [3, 5, 7, 10, 14];
 
 const PRICE_UNITS: PriceUnit[] = [
   "per_hour",
@@ -92,8 +95,19 @@ export function AddListingDialog({
       const rows = [
         { label: t.owner.fleet.categoryLabel.replace(" *", ""), value: category ? tService(t, category.slug, category.name) : "–" },
         { label: t.owner.fleet.titleLabel.replace(" *", ""), value: val("title") },
-        { label: t.owner.fleet.priceLabel.replace(" *", ""), value: val("price") },
       ];
+      if (isAuction) {
+        rows.push({ label: t.auction.form.saleMode, value: t.auction.form.auction });
+        rows.push({ label: t.auction.form.startingPrice, value: val("auction_starting_price") });
+        const reserve = (fd.get("auction_reserve_price") as string | null)?.trim();
+        if (reserve) rows.push({ label: t.auction.form.reservePrice, value: reserve });
+        rows.push({
+          label: t.auction.form.duration,
+          value: t.auction.form.days(Number(fd.get("auction_duration_days") ?? 7)),
+        });
+      } else {
+        rows.push({ label: t.owner.fleet.priceLabel.replace(" *", ""), value: val("price") });
+      }
       if (isGoods) rows.push({ label: t.owner.fleet.quantityLabel.replace(" *", ""), value: val("quantity_available") });
       setSummary(rows);
     }
@@ -121,6 +135,15 @@ export function AddListingDialog({
   const type: ListingType | null = category?.type ?? editing?.type ?? null;
   const isGoods = type === "goods";
 
+  // Goods can be sold at a price or auctioned to the highest bidder. A lot that
+  // is already running is frozen: bidders bid on what they saw.
+  const editingAuction = editing?.auction ?? null;
+  const auctionLocked =
+    !!editingAuction && editingAuction.status !== "draft" &&
+    ["scheduled", "live", "sold", "reserve_not_met"].includes(editingAuction.status);
+  const [saleMode, setSaleMode] = useState<SaleMode>(editing?.sale_mode ?? "fixed");
+  const isAuction = isGoods && saleMode === "auction";
+
   const [photoUrl, setPhotoUrl] = useState<string>(editing?.photo_url ?? "");
   const [videoUrl, setVideoUrl] = useState<string>(editing?.video_url ?? "");
   // The dialog's state is seeded once at page mount and the opener never
@@ -136,6 +159,7 @@ export function AddListingDialog({
     setPhotoUrl(editing?.photo_url ?? "");
     setVideoUrl(editing?.video_url ?? "");
     setUnitMode(editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "");
+    setSaleMode(editing?.sale_mode ?? "fixed");
   }, [open, editing]);
   const editHp =
     typeof editing?.attributes?.horsepower === "number"
@@ -223,6 +247,7 @@ export function AddListingDialog({
               {/* Drill-down taxonomy picker (mirrors mobile); the picked id
                   travels in a hidden field since the picker isn't a select. */}
               <input type="hidden" name="category_id" value={categoryId} />
+              <input type="hidden" name="sale_mode" value={isAuction ? "auction" : "fixed"} />
               <div className={step === 1 ? "space-y-5" : "hidden"}>
                 <Labeled label={t.owner.fleet.categoryLabel}>
                   <CategoryPicker
@@ -267,7 +292,95 @@ export function AddListingDialog({
               </div>
 
               <div className={step === 3 ? "space-y-5" : "hidden"}>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Goods can be sold at a price or auctioned. Rentals and services
+                  are always priced, so the choice only shows for goods. */}
+              {isGoods && (
+                <div>
+                  <span className="mb-1.5 block text-sm font-semibold">{t.auction.form.saleMode}</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["fixed", "auction"] as SaleMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={auctionLocked}
+                        onClick={() => setSaleMode(m)}
+                        className={`rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-50 ${
+                          saleMode === m
+                            ? "border-[var(--primary)] bg-[#eaf2e6]"
+                            : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold">
+                          {m === "auction" ? t.auction.form.auction : t.auction.form.fixed}
+                        </span>
+                        {m === "auction" && (
+                          <span className="block text-[11px] text-[var(--muted)]">{t.auction.form.auctionHint}</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  {auctionLocked && (
+                    <p className="mt-2 text-[11px] text-[var(--danger)]">{t.auction.form.lockedNote}</p>
+                  )}
+                </div>
+              )}
+
+              {isAuction && (
+                <div className="space-y-4 rounded-2xl border border-[var(--border)] p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input
+                      name="auction_starting_price"
+                      label={t.auction.form.startingPrice}
+                      type="number"
+                      step="1"
+                      min={5}
+                      required
+                      defaultValue={editingAuction?.starting_price ?? undefined}
+                    />
+                    <Input
+                      name="auction_reserve_price"
+                      label={t.auction.form.reservePrice}
+                      type="number"
+                      step="1"
+                      min={5}
+                      defaultValue={editingAuction?.reserve_price ?? undefined}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.reserveHint}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Labeled label={t.auction.form.duration}>
+                      <select
+                        name="auction_duration_days"
+                        defaultValue={editingAuction?.duration_days ?? 7}
+                        className="input"
+                      >
+                        {AUCTION_DURATIONS.map((d) => (
+                          <option key={d} value={d}>
+                            {t.auction.form.days(d)}
+                          </option>
+                        ))}
+                      </select>
+                    </Labeled>
+                    <Labeled label={t.auction.form.scheduledStart}>
+                      <input
+                        name="auction_scheduled_start_at"
+                        type="datetime-local"
+                        className="input"
+                        defaultValue={
+                          editingAuction?.scheduled_start_at
+                            ? editingAuction.scheduled_start_at.slice(0, 16)
+                            : undefined
+                        }
+                      />
+                      <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.form.scheduledHint}</p>
+                    </Labeled>
+                  </div>
+                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.commissionNote}</p>
+                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.startsAfterApproval}</p>
+                </div>
+              )}
+
+              <div className={`grid grid-cols-1 sm:grid-cols-3 gap-4 ${isAuction ? "hidden" : ""}`}>
                 <Input
                   name="price"
                   label={t.owner.fleet.priceLabel}

@@ -11,7 +11,7 @@ import {
   uploadVideo,
   type ProviderListingBody,
 } from "@/lib/services";
-import type { ListingStatus, ListingType, PriceUnit } from "@/lib/api-types";
+import type { ListingStatus, ListingType, PriceUnit, SaleMode } from "@/lib/api-types";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -45,14 +45,30 @@ function parseBody(formData: FormData): ProviderListingBody {
   const hp = num("horsepower");
   if (hp != null) attributes.horsepower = hp;
 
+  // Auction lots carry their numbers on the auction block, not on the listing:
+  // a lot has no asking price, it has a starting bid.
+  const saleMode = (get("sale_mode") || "fixed") as SaleMode;
+  const isAuction = saleMode === "auction";
+  const auction = isAuction
+    ? {
+        starting_price: num("auction_starting_price") ?? 0,
+        reserve_price: num("auction_reserve_price"),
+        duration_days: num("auction_duration_days") ?? 7,
+        // datetime-local gives a local wall clock; the API parses it as such.
+        scheduled_start_at: get("auction_scheduled_start_at") || null,
+      }
+    : null;
+
   return {
     category_id: num("category_id") ?? 0,
     type,
+    sale_mode: saleMode,
+    auction,
     title: get("title"),
     description: get("description") || null,
     status,
-    price: num("price"),
-    price_unit,
+    price: isAuction ? null : num("price"),
+    price_unit: isAuction ? null : price_unit,
     currency: "AZN",
     current_lat: num("current_lat"),
     current_lng: num("current_lng"),
@@ -104,9 +120,13 @@ export async function addTractorAction(formData: FormData): Promise<Result> {
     const body = parseBody(formData);
     if (!body.category_id) return { ok: false, message: "Category is required." };
     if (!body.title) return { ok: false, message: "Title is required." };
+    if (body.sale_mode === "auction" && !body.auction?.starting_price) {
+      return { ok: false, message: "A starting price is required for an auction." };
+    }
     await createProviderListing(body);
     revalidatePath("/farmer/listings");
     revalidatePath("/farmer");
+    revalidatePath("/farmer/auctions");
     return { ok: true };
   } catch (e) {
     return err(e);

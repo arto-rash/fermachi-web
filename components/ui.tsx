@@ -47,6 +47,8 @@ const ICON_PATHS = {
   chart: "M4 4v16h16M8 16v-5M12.5 16V8M17 16v-3",
   plus: "M12 5v14M5 12h14",
   funnel: "M4 5h16l-6 7v6.5l-4-2.2V12L4 5z",
+  // Auction gavel: a tilted head on a handle, with the block underneath.
+  gavel: "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
