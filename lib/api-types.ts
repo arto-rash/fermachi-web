@@ -28,6 +28,39 @@ export type ListingSource = "fermachi" | "tapagro";
 /** How a listing is sold: at its price, or to the highest bidder (Hərrac). */
 export type SaleMode = "fixed" | "auction";
 
+/**
+ * What a lot is worth buying for. Three different markets: a farmer wanting a
+ * machine, a shop wanting a donor unit, and a yard buying by weight.
+ */
+export type LotGrade = "reparable" | "parts" | "scrap";
+
+/** How a key component rated at inspection. */
+export type ConditionRating = "works" | "repair" | "broken" | "unknown";
+
+export type AuctionEventStatus = "draft" | "scheduled" | "live" | "closed" | "cancelled";
+
+/** A sale: the dated catalogue lots belong to, and the countdown buyers plan around. */
+export interface AuctionEvent {
+  id: number;
+  slug: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  lat: number | null;
+  lng: number | null;
+  photo_url: string | null;
+  status: AuctionEventStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+  seconds_until_start: number;
+  seconds_until_end: number;
+  lot_interval_seconds: number;
+  inspection_note: string | null;
+  lot_count: number | null;
+  lots?: Auction[];
+  server_time: string;
+}
+
 export type AuctionStatus =
   | "draft"
   | "scheduled"
@@ -45,6 +78,8 @@ export interface AuctionSummary {
   starting_price: number;
   current_price: number | null;
   min_next_bid: number;
+  buy_now_price: number | null;
+  can_buy_now: boolean;
   bid_count: number;
   ends_at: string | null;
   reserve_met: boolean | null;
@@ -87,6 +122,9 @@ export interface User {
   rating_count: number | null;
   is_active: boolean | null;
   phone_verified?: boolean;
+  /** Identity proven with SIMA; required to bid at auction. */
+  sima_verified?: boolean;
+  sima_name?: string | null;
   /** How the member self-identified at signup (fermer / təchizatçı). */
   is_farmer?: boolean;
   is_seller?: boolean;
@@ -274,6 +312,8 @@ export interface Listing {
   provider: User | null;
   /** fixed (default) or auction. Auction lots live under /auctions. */
   sale_mode?: SaleMode;
+  /** reparable | parts | scrap, on an auction lot. */
+  lot_grade?: LotGrade | null;
   /** The lot's current auction run, when the endpoint eager-loads it. */
   auction?: AuctionSummary | null;
 }
@@ -300,15 +340,23 @@ export interface Auction {
   listing_id: number;
   listing?: Listing;
   seller_id: number;
+  /** The sale this lot belongs to, and its turn in the closing order. */
+  event_id: number | null;
+  event?: AuctionEvent | null;
+  lot_number: number | null;
   starting_price: number;
   current_price: number | null;
   min_next_bid: number;
   increment: number;
   bid_count: number;
   bidder_count: number;
+  /** Take it outright instead of waiting; `can_buy_now` says if it is still on. */
+  buy_now_price: number | null;
+  can_buy_now: boolean;
+  bought_now_at: string | null;
   has_reserve: boolean;
   reserve_met: boolean | null;
-  duration_days: number;
+  duration_days: number | null;
   scheduled_start_at: string | null;
   starts_at: string | null;
   ends_at: string | null;
@@ -333,6 +381,9 @@ export interface Auction {
   is_watching?: boolean | null;
   is_seller?: boolean;
   can_bid?: boolean;
+  /** The viewer must verify with SIMA before they can bid or buy. */
+  needs_sima?: boolean;
+  can_buy_now_now?: boolean;
   can_cancel?: boolean;
   can_accept_reserve?: boolean;
   can_relist?: boolean;

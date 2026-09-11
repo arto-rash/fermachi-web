@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Avatar, Card, CardHeader, Chevron } from "@/components/ui";
+import { ConditionReport } from "@/components/ConditionReport";
+import { LotGradeBadge } from "@/components/LotGradeBadge";
 import { GuestBar } from "@/components/GuestBar";
 import { ApiError, getToken } from "@/lib/api";
 import { getAuction, listAuctionBids } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
-import { tAttribute, tService } from "@/lib/i18n";
+import { tAttribute, tLotGradeHint, tService } from "@/lib/i18n";
 import { AuctionLive } from "./AuctionLive";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +34,10 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
   const isAdmin = !!user?.roles.includes("admin");
   const token = isGuest ? null : await getToken();
   const photos = listing?.photos?.length ? listing.photos : listing?.photo_url ? [listing.photo_url] : [];
-  const attrEntries = Object.entries(listing?.attributes ?? {});
+  // The machine data and the condition report have their own panel; what is
+  // left over is shown as plain specs.
+  const REPORTED = new Set(["make", "model", "year", "hours", "serial_number", "maintenance_history", "condition"]);
+  const attrEntries = Object.entries(listing?.attributes ?? {}).filter(([k]) => !REPORTED.has(k));
 
   return (
     <div>
@@ -52,6 +57,15 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
         }
       />
       {isGuest && <GuestBar next={`/auctions/${auction.id}`} reason="bid" />}
+
+      {/* What the lot is: a machine, a donor for parts, or metal by weight.
+          Three different buyers, so it is said before anything else. */}
+      {listing?.lot_grade && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <LotGradeBadge grade={listing.lot_grade} />
+          <span className="text-sm text-[var(--muted)]">{tLotGradeHint(t, listing.lot_grade)}</span>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-4">
         <div className="space-y-4">
@@ -83,6 +97,8 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
               <div className="p-5 text-sm whitespace-pre-wrap">{listing.description}</div>
             </Card>
           )}
+
+          <ConditionReport attributes={listing?.attributes ?? {}} />
 
           <Card>
             <CardHeader title={t.listingView.specs} />

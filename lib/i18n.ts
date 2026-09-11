@@ -1431,6 +1431,64 @@ const az = {
   auction: {
     title: "Hərrac",
     subtitle: "Texnika, məhsul və mal-qara lotları",
+    sales: "Hərraclar",
+    saleTitle: "Hərrac",
+    upcomingSale: "Növbəti hərrac",
+    salesEmpty: "Planlaşdırılmış hərrac yoxdur.",
+    saleStartsIn: "Hərraca qalıb",
+    saleEndsIn: "Bağlanmasına qalıb",
+    saleLots: (n: number) => `${n} lot`,
+    saleLocation: "Yer",
+    saleInspection: "Baxış",
+    saleCatalogue: "Kataloq",
+    saleClosed: "Hərrac bitib",
+    saleOpen: "Hərrac gedir",
+    viewSale: "Hərraca bax",
+    viewLots: "Lotlara bax",
+    lotNumber: (n: number) => `Lot ${n}`,
+    inSale: "Hərracda",
+    closesInOrder: "Lotlar növbə ilə, hər biri bir neçə dəqiqə arayla bağlanır.",
+    buyNow: "Dərhal al",
+    buyNowPrice: "Dərhal al qiyməti",
+    buyNowHint: "Hərracı gözləmədən indi götürün. İlk təklif veriləndən sonra bu təklif qalxır.",
+    buyNowConfirm: (p: string) => `Lot ${p} qiymətinə alınsın? Sifariş dərhal yaradılacaq.`,
+    buyNowGone: "Təklif verildiyi üçün dərhal al artıq mümkün deyil.",
+    bought: "Dərhal alındı",
+    grade: "Lotun vəziyyəti",
+    gradeReparable: "İşlək / təmir olunan",
+    gradeParts: "Hissələr üçün",
+    gradeScrap: "Metal qırıntı",
+    gradeReparableHint: "İşləyir və ya kiçik təmirlə işləyəcək.",
+    gradePartsHint: "İşləmir, sökülmə üçün donor.",
+    gradeScrapHint: "Bərpa olunmur, çəki ilə satılır.",
+    machine: "Texnika məlumatları",
+    make: "Marka",
+    model: "Model",
+    year: "Buraxılış ili",
+    hours: "Motosaat",
+    serialNumber: "Seriya nömrəsi",
+    maintenance: "Texniki xidmət tarixçəsi",
+    condition: "Əsas qovşaqların vəziyyəti",
+    conditionHint: "Lot müstəqil baxışdan keçib.",
+    componentEngine: "Mühərrik",
+    componentTransmission: "Transmissiya",
+    componentHydraulics: "Hidravlika",
+    componentUndercarriage: "Xodovoy hissə",
+    componentCabElectrics: "Kabin və elektrik",
+    componentTyres: "Təkərlər",
+    ratingWorks: "İşləyir",
+    ratingRepair: "Təmir tələb edir",
+    ratingBroken: "İşləmir",
+    ratingUnknown: "Yoxlanılmayıb",
+    simaTitle: "SIMA ilə təsdiq",
+    simaWhy: "Təklif vermək üçün şəxsiyyətinizi SIMA ilə təsdiqləyin. Qeydiyyat və baxış üçün lazım deyil.",
+    simaStart: "SIMA ilə təsdiqlə",
+    simaWaiting: "SIMA tətbiqində təsdiqləyin",
+    simaCode: (c: string) => `Təsdiq kodu: ${c}`,
+    simaConfirm: "Təsdiqlədim",
+    simaDone: "Şəxsiyyət təsdiqləndi",
+    simaFailed: "Təsdiq alınmadı. Yenidən cəhd edin.",
+    simaVerified: "SIMA ilə təsdiqlənib",
     mine: "Hərraclarım",
     lot: "Lot",
     tabLive: "Gedir",
@@ -2963,6 +3021,64 @@ const en: typeof az = {
   auction: {
     title: "Auctions",
     subtitle: "Machinery, produce and livestock lots",
+    sales: "Sales",
+    saleTitle: "Sale",
+    upcomingSale: "Next sale",
+    salesEmpty: "No sale is scheduled.",
+    saleStartsIn: "Sale starts in",
+    saleEndsIn: "Closing in",
+    saleLots: (n: number) => `${n} lots`,
+    saleLocation: "Location",
+    saleInspection: "Inspection",
+    saleCatalogue: "Catalogue",
+    saleClosed: "Sale ended",
+    saleOpen: "Sale in progress",
+    viewSale: "View the sale",
+    viewLots: "View the lots",
+    lotNumber: (n: number) => `Lot ${n}`,
+    inSale: "In the sale",
+    closesInOrder: "Lots close in order, a few minutes apart.",
+    buyNow: "Buy now",
+    buyNowPrice: "Buy now price",
+    buyNowHint: "Take it today instead of waiting for the sale. The offer goes once someone bids.",
+    buyNowConfirm: (p: string) => `Buy this lot for ${p}? An order is created straight away.`,
+    buyNowGone: "Buy now is no longer available: the lot has been bid on.",
+    bought: "Bought outright",
+    grade: "What the lot is",
+    gradeReparable: "Working / repairable",
+    gradeParts: "For parts",
+    gradeScrap: "Scrap",
+    gradeReparableHint: "Runs, or will run after light repair.",
+    gradePartsHint: "Does not run; a donor unit for disassembly.",
+    gradeScrapHint: "Beyond repair, sold by weight.",
+    machine: "Machine data",
+    make: "Make",
+    model: "Model",
+    year: "Year",
+    hours: "Operating hours",
+    serialNumber: "Serial number",
+    maintenance: "Maintenance history",
+    condition: "Condition of key components",
+    conditionHint: "The lot passed an independent inspection.",
+    componentEngine: "Engine",
+    componentTransmission: "Transmission",
+    componentHydraulics: "Hydraulics",
+    componentUndercarriage: "Undercarriage",
+    componentCabElectrics: "Cab and electrics",
+    componentTyres: "Tyres",
+    ratingWorks: "Works",
+    ratingRepair: "Needs repair",
+    ratingBroken: "Not working",
+    ratingUnknown: "Not checked",
+    simaTitle: "Verify with SIMA",
+    simaWhy: "Verify your identity with SIMA before bidding. Signing up and browsing do not need it.",
+    simaStart: "Verify with SIMA",
+    simaWaiting: "Confirm it in your SIMA app",
+    simaCode: (c: string) => `Confirmation code: ${c}`,
+    simaConfirm: "I have confirmed",
+    simaDone: "Identity verified",
+    simaFailed: "The confirmation did not go through. Try again.",
+    simaVerified: "Verified with SIMA",
     mine: "My auctions",
     lot: "Lot",
     tabLive: "Live",
@@ -4493,6 +4609,64 @@ const ru: typeof az = {
   auction: {
     title: "Аукцион",
     subtitle: "Лоты техники, урожая и скота",
+    sales: "Аукционы",
+    saleTitle: "Аукцион",
+    upcomingSale: "Ближайший аукцион",
+    salesEmpty: "Запланированных аукционов нет.",
+    saleStartsIn: "До аукциона",
+    saleEndsIn: "До закрытия",
+    saleLots: (n: number) => `${n} лотов`,
+    saleLocation: "Место",
+    saleInspection: "Осмотр",
+    saleCatalogue: "Каталог",
+    saleClosed: "Аукцион завершён",
+    saleOpen: "Аукцион идёт",
+    viewSale: "Смотреть аукцион",
+    viewLots: "Смотреть лоты",
+    lotNumber: (n: number) => `Лот ${n}`,
+    inSale: "В аукционе",
+    closesInOrder: "Лоты закрываются по очереди, с интервалом в несколько минут.",
+    buyNow: "Купить сразу",
+    buyNowPrice: "Цена «купить сразу»",
+    buyNowHint: "Заберите сегодня, не дожидаясь аукциона. Предложение снимается после первой ставки.",
+    buyNowConfirm: (p: string) => `Купить лот за ${p}? Заказ будет создан сразу.`,
+    buyNowGone: "Купить сразу уже нельзя: по лоту сделана ставка.",
+    bought: "Куплен сразу",
+    grade: "Состояние лота",
+    gradeReparable: "На ходу / восстановимый",
+    gradeParts: "На запчасти",
+    gradeScrap: "Металлолом",
+    gradeReparableHint: "Работает или заработает после небольшого ремонта.",
+    gradePartsHint: "Не работает, донор для разбора.",
+    gradeScrapHint: "Восстановлению не подлежит, продаётся по весу.",
+    machine: "Данные техники",
+    make: "Марка",
+    model: "Модель",
+    year: "Год выпуска",
+    hours: "Моточасы",
+    serialNumber: "Серийный номер",
+    maintenance: "История обслуживания",
+    condition: "Состояние основных узлов",
+    conditionHint: "Лот прошёл независимый осмотр.",
+    componentEngine: "Двигатель",
+    componentTransmission: "Трансмиссия",
+    componentHydraulics: "Гидравлика",
+    componentUndercarriage: "Ходовая часть",
+    componentCabElectrics: "Кабина и электрика",
+    componentTyres: "Шины",
+    ratingWorks: "Работает",
+    ratingRepair: "Требует ремонта",
+    ratingBroken: "Не работает",
+    ratingUnknown: "Не проверялось",
+    simaTitle: "Подтверждение через SIMA",
+    simaWhy: "Подтвердите личность через SIMA, чтобы делать ставки. Для регистрации и просмотра это не нужно.",
+    simaStart: "Подтвердить через SIMA",
+    simaWaiting: "Подтвердите в приложении SIMA",
+    simaCode: (c: string) => `Код подтверждения: ${c}`,
+    simaConfirm: "Я подтвердил",
+    simaDone: "Личность подтверждена",
+    simaFailed: "Подтверждение не прошло. Попробуйте ещё раз.",
+    simaVerified: "Подтверждён через SIMA",
     mine: "Мои аукционы",
     lot: "Лот",
     tabLive: "Идут",
@@ -4609,6 +4783,63 @@ const ru: typeof az = {
 };
 
 export type Dict = typeof az;
+
+/** A lot grade (reparable | parts | scrap) in the reader's language. */
+export function tLotGrade(t: Dict, grade?: string | null): string {
+  switch (grade) {
+    case "reparable":
+      return t.auction.gradeReparable;
+    case "parts":
+      return t.auction.gradeParts;
+    case "scrap":
+      return t.auction.gradeScrap;
+    default:
+      return "";
+  }
+}
+
+/** The one-line explanation under a grade. */
+export function tLotGradeHint(t: Dict, grade?: string | null): string {
+  switch (grade) {
+    case "reparable":
+      return t.auction.gradeReparableHint;
+    case "parts":
+      return t.auction.gradePartsHint;
+    case "scrap":
+      return t.auction.gradeScrapHint;
+    default:
+      return "";
+  }
+}
+
+/** A key component's name in the condition report. */
+export function tComponent(t: Dict, key: string): string {
+  const map: Record<string, string> = {
+    engine: t.auction.componentEngine,
+    transmission: t.auction.componentTransmission,
+    hydraulics: t.auction.componentHydraulics,
+    undercarriage: t.auction.componentUndercarriage,
+    cab_electrics: t.auction.componentCabElectrics,
+    tyres: t.auction.componentTyres,
+  };
+
+  // Unknown key: show it readably rather than as engine_mount_left.
+  return map[key] ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+/** How that component rated at inspection. */
+export function tRating(t: Dict, rating?: string | null): string {
+  switch (rating) {
+    case "works":
+      return t.auction.ratingWorks;
+    case "repair":
+      return t.auction.ratingRepair;
+    case "broken":
+      return t.auction.ratingBroken;
+    default:
+      return t.auction.ratingUnknown;
+  }
+}
 
 export const dict: Record<Locale, Dict> = { az, en, ru };
 

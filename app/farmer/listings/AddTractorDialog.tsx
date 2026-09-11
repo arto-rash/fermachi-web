@@ -7,11 +7,15 @@ import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
 import { Fab } from "@/components/Fab";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
-import { tListingType, tService } from "@/lib/i18n";
-import type { Category, Listing, ListingType, PriceUnit, SaleMode } from "@/lib/api-types";
+import { tComponent, tListingType, tLotGrade, tLotGradeHint, tRating, tService } from "@/lib/i18n";
+import type { AuctionEvent, Category, Listing, ListingType, LotGrade, PriceUnit, SaleMode } from "@/lib/api-types";
 
 // Durations a seller can pick, mirroring config/marketplace.auction.durations.
 const AUCTION_DURATIONS = [3, 5, 7, 10, 14];
+const LOT_GRADES: LotGrade[] = ["reparable", "parts", "scrap"];
+// The key components a lot's condition report rates (mirrors the API).
+const CONDITION_COMPONENTS = ["engine", "transmission", "hydraulics", "undercarriage", "cab_electrics", "tyres"] as const;
+const CONDITION_RATINGS = ["works", "repair", "broken", "unknown"] as const;
 
 const PRICE_UNITS: PriceUnit[] = [
   "per_hour",
@@ -28,9 +32,12 @@ const UNIT_OPTIONS = ["kq", "ton", "litr", "ədəd", "kisə"];
 export function AddListingDialog({
   categories,
   editing,
+  sales = [],
   trigger = "button",
 }: {
   categories: Category[];
+  /** Open sales a lot can be filed into; empty when none are scheduled. */
+  sales?: AuctionEvent[];
   /** When provided, the dialog edits this listing instead of creating a new one. */
   editing?: Listing;
   /** How the opener renders: a primary button (default), an outline button, or
@@ -98,6 +105,13 @@ export function AddListingDialog({
       ];
       if (isAuction) {
         rows.push({ label: t.auction.form.saleMode, value: t.auction.form.auction });
+        rows.push({ label: t.auction.grade, value: tLotGrade(t, lotGrade) });
+        if (inSale) {
+          const sale = sales.find((x) => String(x.id) === eventId);
+          if (sale) rows.push({ label: t.auction.saleTitle, value: sale.title });
+        }
+        const buyNow = (fd.get("auction_buy_now_price") as string | null)?.trim();
+        if (buyNow) rows.push({ label: t.auction.buyNowPrice, value: buyNow });
         rows.push({ label: t.auction.form.startingPrice, value: val("auction_starting_price") });
         const reserve = (fd.get("auction_reserve_price") as string | null)?.trim();
         if (reserve) rows.push({ label: t.auction.form.reservePrice, value: reserve });
@@ -143,6 +157,13 @@ export function AddListingDialog({
     ["scheduled", "live", "sold", "reserve_not_met"].includes(editingAuction.status);
   const [saleMode, setSaleMode] = useState<SaleMode>(editing?.sale_mode ?? "fixed");
   const isAuction = isGoods && saleMode === "auction";
+  const [lotGrade, setLotGrade] = useState<LotGrade>(editing?.lot_grade ?? "reparable");
+  // A lot filed into a dated sale closes with the sale, so it is not asked
+  // for a run length of its own.
+  const [eventId, setEventId] = useState<string>(
+    editing?.auction?.status && editing.auction.status !== "draft" ? "" : "",
+  );
+  const inSale = isAuction && eventId !== "";
 
   const [photoUrl, setPhotoUrl] = useState<string>(editing?.photo_url ?? "");
   const [videoUrl, setVideoUrl] = useState<string>(editing?.video_url ?? "");
@@ -160,11 +181,19 @@ export function AddListingDialog({
     setVideoUrl(editing?.video_url ?? "");
     setUnitMode(editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "");
     setSaleMode(editing?.sale_mode ?? "fixed");
+    setLotGrade(editing?.lot_grade ?? "reparable");
+    setEventId("");
   }, [open, editing]);
   const editHp =
     typeof editing?.attributes?.horsepower === "number"
       ? (editing.attributes.horsepower as number)
       : undefined;
+  /** An attribute of the listing being edited, as a form default. */
+  const attr = (key: string): string | number | undefined => {
+    const v = editing?.attributes?.[key];
+    return typeof v === "string" || typeof v === "number" ? v : undefined;
+  };
+  const condition = (editing?.attributes?.condition ?? {}) as Record<string, string>;
 
   function onSubmit(formData: FormData) {
     // The wizard's "next" and the submit button share the same spot, so a tap
@@ -248,6 +277,8 @@ export function AddListingDialog({
                   travels in a hidden field since the picker isn't a select. */}
               <input type="hidden" name="category_id" value={categoryId} />
               <input type="hidden" name="sale_mode" value={isAuction ? "auction" : "fixed"} />
+              <input type="hidden" name="lot_grade" value={isAuction ? lotGrade : ""} />
+              <input type="hidden" name="auction_event_id" value={inSale ? eventId : ""} />
               <div className={step === 1 ? "space-y-5" : "hidden"}>
                 <Labeled label={t.owner.fleet.categoryLabel}>
                   <CategoryPicker
@@ -327,6 +358,48 @@ export function AddListingDialog({
 
               {isAuction && (
                 <div className="space-y-4 rounded-2xl border border-[var(--border)] p-4">
+                  {/* Three markets buy three different things, so the lot says
+                      which one it is in before anything else. */}
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold">{t.auction.grade}</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {LOT_GRADES.map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setLotGrade(g)}
+                          className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            lotGrade === g
+                              ? "border-[var(--primary)] bg-[#eaf2e6]"
+                              : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                          }`}
+                        >
+                          <span className="block text-sm font-semibold">{tLotGrade(t, g)}</span>
+                          <span className="block text-[11px] text-[var(--muted)]">{tLotGradeHint(t, g)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Put it in a dated sale, or run it on its own clock. */}
+                  {sales.length > 0 && (
+                    <Labeled label={t.auction.saleTitle}>
+                      <select
+                        value={eventId}
+                        onChange={(e) => setEventId(e.target.value)}
+                        className="input"
+                      >
+                        <option value="">{t.auction.form.duration}</option>
+                        {sales.map((sale) => (
+                          <option key={sale.id} value={String(sale.id)}>
+                            {sale.title}
+                          </option>
+                        ))}
+                      </select>
+                      {inSale && <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.closesInOrder}</p>}
+                    </Labeled>
+                  )}
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input
                       name="auction_starting_price"
@@ -347,7 +420,18 @@ export function AddListingDialog({
                     />
                   </div>
                   <p className="text-[11px] text-[var(--muted)]">{t.auction.form.reserveHint}</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Input
+                      name="auction_buy_now_price"
+                      label={t.auction.buyNowPrice}
+                      type="number"
+                      step="1"
+                      min={5}
+                      defaultValue={editing?.auction?.buy_now_price ?? undefined}
+                    />
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.buyNowHint}</p>
+                  </div>
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${inSale ? "hidden" : ""}`}>
                     <Labeled label={t.auction.form.duration}>
                       <select
                         name="auction_duration_days"
@@ -377,6 +461,50 @@ export function AddListingDialog({
                   </div>
                   <p className="text-[11px] text-[var(--muted)]">{t.auction.form.commissionNote}</p>
                   <p className="text-[11px] text-[var(--muted)]">{t.auction.form.startsAfterApproval}</p>
+                </div>
+              )}
+
+              {/* What a buyer who cannot come and look is buying. The brief
+                  calls this the buyer's assurance, so the seller fills it in. */}
+              {isAuction && (
+                <div className="space-y-4 rounded-2xl border border-[var(--border)] p-4">
+                  <div className="text-sm font-semibold">{t.auction.machine}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <Input name="make" label={t.auction.make} defaultValue={attr("make")} />
+                    <Input name="model" label={t.auction.model} defaultValue={attr("model")} />
+                    <Input name="year" label={t.auction.year} type="number" min={1950} max={new Date().getFullYear() + 1} defaultValue={attr("year")} />
+                    <Input name="hours" label={t.auction.hours} type="number" min={0} defaultValue={attr("hours")} />
+                    <Input name="serial_number" label={t.auction.serialNumber} defaultValue={attr("serial_number")} />
+                  </div>
+                  <Labeled label={t.auction.maintenance}>
+                    <textarea
+                      name="maintenance_history"
+                      className="input min-h-[72px]"
+                      placeholder={t.common.optional}
+                      defaultValue={attr("maintenance_history")}
+                    />
+                  </Labeled>
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold">{t.auction.condition}</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {CONDITION_COMPONENTS.map((component) => (
+                        <Labeled key={component} label={tComponent(t, component)}>
+                          <select
+                            name={`condition_${component}`}
+                            defaultValue={condition[component] ?? ""}
+                            className="input"
+                          >
+                            <option value="">–</option>
+                            {CONDITION_RATINGS.map((r) => (
+                              <option key={r} value={r}>
+                                {tRating(t, r)}
+                              </option>
+                            ))}
+                          </select>
+                        </Labeled>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 

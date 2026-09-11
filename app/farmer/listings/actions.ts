@@ -11,7 +11,17 @@ import {
   uploadVideo,
   type ProviderListingBody,
 } from "@/lib/services";
-import type { ListingStatus, ListingType, PriceUnit, SaleMode } from "@/lib/api-types";
+import type { ConditionRating, ListingStatus, ListingType, PriceUnit, SaleMode } from "@/lib/api-types";
+
+/** The key components a lot's condition report rates (mirrors the API). */
+const CONDITION_COMPONENTS = [
+  "engine",
+  "transmission",
+  "hydraulics",
+  "undercarriage",
+  "cab_electrics",
+  "tyres",
+] as const;
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -45,17 +55,39 @@ function parseBody(formData: FormData): ProviderListingBody {
   const hp = num("horsepower");
   if (hp != null) attributes.horsepower = hp;
 
+  // What a buyer who cannot come and look is actually buying: the machine's
+  // identity and how each key component rated at inspection.
+  for (const key of ["make", "model", "serial_number", "maintenance_history"] as const) {
+    const v = get(key);
+    if (v) attributes[key] = v;
+  }
+  for (const key of ["year", "hours"] as const) {
+    const v = num(key);
+    if (v != null) attributes[key] = v;
+  }
+  const condition: Record<string, ConditionRating> = {};
+  for (const component of CONDITION_COMPONENTS) {
+    const v = get(`condition_${component}`);
+    if (v) condition[component] = v as ConditionRating;
+  }
+  if (Object.keys(condition).length) attributes.condition = condition;
+
   // Auction lots carry their numbers on the auction block, not on the listing:
   // a lot has no asking price, it has a starting bid.
   const saleMode = (get("sale_mode") || "fixed") as SaleMode;
   const isAuction = saleMode === "auction";
+  // A lot filed into a dated sale closes with the sale, so it carries no run
+  // length of its own.
+  const eventId = num("auction_event_id");
   const auction = isAuction
     ? {
         starting_price: num("auction_starting_price") ?? 0,
         reserve_price: num("auction_reserve_price"),
-        duration_days: num("auction_duration_days") ?? 7,
+        buy_now_price: num("auction_buy_now_price"),
+        event_id: eventId,
+        duration_days: eventId != null ? null : (num("auction_duration_days") ?? 7),
         // datetime-local gives a local wall clock; the API parses it as such.
-        scheduled_start_at: get("auction_scheduled_start_at") || null,
+        scheduled_start_at: eventId != null ? null : get("auction_scheduled_start_at") || null,
       }
     : null;
 
@@ -63,6 +95,7 @@ function parseBody(formData: FormData): ProviderListingBody {
     category_id: num("category_id") ?? 0,
     type,
     sale_mode: saleMode,
+    lot_grade: isAuction ? get("lot_grade") || null : null,
     auction,
     title: get("title"),
     description: get("description") || null,
@@ -122,6 +155,9 @@ export async function addTractorAction(formData: FormData): Promise<Result> {
     if (!body.title) return { ok: false, message: "Title is required." };
     if (body.sale_mode === "auction" && !body.auction?.starting_price) {
       return { ok: false, message: "A starting price is required for an auction." };
+    }
+    if (body.sale_mode === "auction" && !body.lot_grade) {
+      return { ok: false, message: "Say whether the lot is reparable, for parts, or scrap." };
     }
     await createProviderListing(body);
     revalidatePath("/farmer/listings");

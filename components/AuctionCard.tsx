@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "./LocaleProvider";
 import { Badge } from "./ui";
+import { LotGradeBadge } from "./LotGradeBadge";
 import { Countdown } from "./Countdown";
 import { fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
@@ -59,11 +60,10 @@ export function AuctionCard({ auction, href }: { auction: Auction; href: string 
           )}
           {auction.is_extended && live && <Badge tone="amber">{t.auction.extended}</Badge>}
         </div>
-        {auction.am_leading && live && (
-          <div className="absolute top-2.5 right-2.5">
-            <Badge tone="green">{t.auction.youLead}</Badge>
-          </div>
-        )}
+        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5">
+          {auction.am_leading && live && <Badge tone="green">{t.auction.youLead}</Badge>}
+          {listing?.lot_grade && <LotGradeBadge grade={listing.lot_grade} />}
+        </div>
       </div>
 
       <div className="p-3.5 flex flex-col gap-1.5 flex-1">
@@ -72,8 +72,8 @@ export function AuctionCard({ auction, href }: { auction: Auction; href: string 
         </div>
         <div className="font-semibold leading-snug line-clamp-2 h-[2.6rem] text-[15px]">{listing?.title ?? `#${auction.id}`}</div>
         <div className="text-xs text-[var(--muted)] truncate h-4">
+          {auction.lot_number ? `${t.auction.lotNumber(auction.lot_number)} · ` : ""}
           {auction.bid_count > 0 ? t.auction.bids(auction.bid_count) : t.auction.noBidsYet}
-          {listing?.provider?.name ? ` · ${listing.provider.name}` : ""}
         </div>
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div className="min-w-0">
@@ -83,6 +83,12 @@ export function AuctionCard({ auction, href }: { auction: Auction; href: string 
             <div className="text-[17px] font-bold text-[var(--primary)] truncate">
               {fmtMoney(price, auction.currency, locale)}
             </div>
+            {/* Still takeable today, which is the whole point of the price. */}
+            {auction.can_buy_now && (
+              <div className="text-[11px] text-[var(--muted)] truncate">
+                {t.auction.buyNow}: {fmtMoney(auction.buy_now_price, auction.currency, locale)}
+              </div>
+            )}
           </div>
           <div className="text-right text-xs shrink-0">
             {live ? (

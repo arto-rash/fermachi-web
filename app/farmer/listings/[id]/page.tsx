@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge, Field, Avatar, Badge } from "@/components/ui";
 import { MapView } from "@/components/MapView";
-import { getProviderListing, listCategories } from "@/lib/services";
+import { getProviderListing, listAuctionEvents, listCategories } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
@@ -21,7 +21,13 @@ export default async function ListingDetail({
   params: Promise<{ id: string }>;
 }) {
   await requireUser();
-  const [t, locale, categories] = await Promise.all([getT(), getLocale(), listCategories()]);
+  const [t, locale, categories, salesRes] = await Promise.all([
+    getT(),
+    getLocale(),
+    listCategories(),
+    listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
+  ]);
+  const sales = salesRes?.data ?? [];
   const { id } = await params;
   let listing;
   try {
@@ -48,7 +54,7 @@ export default async function ListingDetail({
         }`}
         actions={
           <>
-            <AddListingDialog categories={categories} editing={listing} trigger="outline" />
+            <AddListingDialog categories={categories} sales={sales} editing={listing} trigger="outline" />
             <TractorActions tractorId={listing.id} />
           </>
         }

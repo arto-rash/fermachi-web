@@ -4,16 +4,20 @@ import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
 import {
   acceptAuctionReserve,
+  buyAuctionNow,
   cancelAuction,
+  confirmSimaVerification,
   declineAuctionReserve,
   getAuction,
   listAuctionBids,
   listAuctions,
   placeBid,
   relistAuction,
+  startSimaVerification,
   unwatchAuction,
   watchAuction,
   type AuctionSearch,
+  type SimaChallenge,
 } from "@/lib/services";
 import type { Auction, AuctionBid, BidOutcome } from "@/lib/api-types";
 import type { PageMeta } from "@/components/Pagination";
@@ -123,6 +127,39 @@ export async function declineReserveAction(id: number): Promise<Result<Auction>>
     const auction = await declineAuctionReserve(id);
     revalidatePath(`/auctions/${id}`);
     return { ok: true, data: auction };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** Take the lot outright rather than waiting for the sale. */
+export async function buyNowAction(id: number): Promise<Result<Auction>> {
+  try {
+    const auction = await buyAuctionNow(id);
+    revalidatePath(`/auctions/${id}`);
+    revalidatePath("/farmer/bookings");
+    return { ok: true, data: auction };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** Open a SIMA challenge for the member to confirm in their SIMA app. */
+export async function startSimaAction(): Promise<Result<SimaChallenge>> {
+  try {
+    return { ok: true, data: await startSimaVerification() };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** Collect the signed result; the member can bid from here on. */
+export async function confirmSimaAction(reference: string): Promise<Result<undefined>> {
+  try {
+    await confirmSimaVerification(reference);
+    revalidatePath("/auctions", "layout");
+    revalidatePath("/profile");
+    return { ok: true };
   } catch (e) {
     return err(e);
   }

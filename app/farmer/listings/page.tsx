@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
 import { Card, Badge, Empty, StatusBadge } from "@/components/ui";
-import { listCategories, listProviderListings, pickArray } from "@/lib/services";
+import { listAuctionEvents, listCategories, listProviderListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney } from "@/lib/format";
@@ -16,12 +16,16 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
   const user = await requireUser();
   const { page: pageParam } = await searchParams;
   const page = toPage(pageParam);
-  const [t, locale, listingsRes, categories] = await Promise.all([
+  const [t, locale, listingsRes, categories, salesRes] = await Promise.all([
     getT(),
     getLocale(),
     listProviderListings({ page, per_page: PAGE_SIZE }),
     listCategories(),
+    // Sales a lot can be filed into. Best-effort: the form still works
+    // without them, the lot just runs on its own clock.
+    listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
   ]);
+  const sales = salesRes?.data ?? [];
   const listings = pickArray(listingsRes);
 
   return (
@@ -35,7 +39,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
            the wrapper. */
         actions={
           <span className="hidden lg:inline-flex">
-            <AddListingDialog categories={categories} />
+            <AddListingDialog categories={categories} sales={sales} />
           </span>
         }
       />
@@ -45,7 +49,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
           <Empty
             icon="tag"
             hint={t.owner.fleet.noFleetHint}
-            action={<AddListingDialog categories={categories} />}
+            action={<AddListingDialog categories={categories} sales={sales} />}
           />
         </Card>
       ) : (
@@ -122,7 +126,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
         labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
       />
 
-      <AddListingDialog categories={categories} trigger="fab" />
+      <AddListingDialog categories={categories} sales={sales} trigger="fab" />
     </div>
   );
 }

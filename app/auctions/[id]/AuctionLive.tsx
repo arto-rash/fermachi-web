@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge, Card, CardHeader } from "@/components/ui";
+import { SimaGate } from "@/components/SimaGate";
 import { Countdown } from "@/components/Countdown";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { celebrate } from "@/lib/celebrate";
@@ -13,6 +14,7 @@ import { loginHref } from "@/lib/guest";
 import type { Auction, AuctionBid, AuctionClosedPayload, BidPlacedPayload } from "@/lib/api-types";
 import {
   acceptReserveAction,
+  buyNowAction,
   cancelAuctionAction,
   declineReserveAction,
   placeBidAction,
@@ -208,6 +210,23 @@ export function AuctionLive({
           )}
         </div>
 
+        {/* The sale this lot belongs to: what the countdown is counting to,
+            and which turn this lot takes when the room closes. */}
+        {auction.event && (
+          <Link
+            href={`/auctions/sales/${auction.event.slug}`}
+            className="block rounded-xl border border-[var(--border)] px-3.5 py-2.5 hover:bg-[#f0f3ec] transition-colors"
+          >
+            <div className="text-xs text-[var(--muted)]">
+              {auction.lot_number ? t.auction.lotNumber(auction.lot_number) : t.auction.inSale}
+            </div>
+            <div className="text-sm font-semibold truncate">{auction.event.title}</div>
+            {auction.event.location && (
+              <div className="text-xs text-[var(--muted)]">{auction.event.location}</div>
+            )}
+          </Link>
+        )}
+
         <div>
           <div className="text-xs text-[var(--muted)]">
             {auction.current_price != null ? t.auction.currentBid : t.auction.startingPrice}
@@ -256,6 +275,46 @@ export function AuctionLive({
           <div className="text-xs text-[var(--muted)]">
             {t.auction.yourMaxIs(fmtMoney(auction.my_max_bid, currency, locale))}
           </div>
+        )}
+
+        {/* Buy Now: the way past a two-month wait, while the lot is untouched. */}
+        {live && auction.can_buy_now && (
+          <div className="rounded-xl border border-[var(--primary)] bg-[#eaf2e6] p-3.5 space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--primary)]">{t.auction.buyNowPrice}</span>
+              <span className="text-lg font-bold text-[var(--primary)]">
+                {fmtMoney(auction.buy_now_price, currency, locale)}
+              </span>
+            </div>
+            <p className="text-[11px] text-[var(--muted)]">{t.auction.buyNowHint}</p>
+            {isGuest ? (
+              <Link
+                href={loginHref(`/auctions/${auction.id}`, "bid")}
+                className="btn btn-primary btn-sm w-full justify-center"
+              >
+                {t.auction.buyNow}
+              </Link>
+            ) : auction.can_buy_now_now ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  act(
+                    () => buyNowAction(auction.id),
+                    t.auction.buyNowConfirm(fmtMoney(auction.buy_now_price, currency, locale)),
+                  )
+                }
+                className="btn btn-primary btn-sm w-full justify-center disabled:opacity-50"
+              >
+                {pending ? t.common.loading : t.auction.buyNow}
+              </button>
+            ) : null}
+          </div>
+        )}
+
+        {/* Identity. A bid is a commitment, so the auction asks for SIMA. */}
+        {live && !isGuest && !isAdmin && !auction.is_seller && auction.needs_sima && (
+          <SimaGate onVerified={() => void refresh()} />
         )}
 
         {/* Bidding. */}
@@ -334,6 +393,7 @@ export function AuctionLive({
           <div className="space-y-2 border-t border-[var(--border)] pt-4">
             <div className="text-xs text-[var(--muted)]">{t.auction.hammer}</div>
             <div className="text-xl font-bold">{fmtMoney(auction.hammer_price, currency, locale)}</div>
+            {auction.bought_now_at && <Badge tone="green">{t.auction.bought}</Badge>}
             {auction.i_won && <div className="text-sm font-semibold text-[var(--primary)]">{t.auction.won}</div>}
             {auction.is_seller && <div className="text-sm font-semibold">{t.auction.soldTitle}</div>}
             {auction.payment_due_at && (auction.i_won || auction.is_seller) && (

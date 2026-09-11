@@ -3,6 +3,7 @@ import { apiFetch, apiFetchPublic, apiUpload } from "./api";
 import type {
   Auction,
   AuctionBid,
+  AuctionEvent,
   BidOutcome,
   SaleMode,
   AdminListingStat,
@@ -287,10 +288,15 @@ export interface ProviderListingBody {
   attributes?: Record<string, unknown> | null;
   /** fixed (default) or auction; the auction block is required in auction mode. */
   sale_mode?: SaleMode;
+  /** reparable | parts | scrap; required on an auction lot. */
+  lot_grade?: string | null;
   auction?: {
     starting_price: number;
     reserve_price?: number | null;
-    duration_days: number;
+    buy_now_price?: number | null;
+    /** File the lot into a dated sale; it then closes when the sale does. */
+    event_id?: number | null;
+    duration_days?: number | null;
     scheduled_start_at?: string | null;
   } | null;
 }
@@ -313,6 +319,12 @@ export interface AuctionSearch {
   status?: "live" | "scheduled" | "ended" | "all";
   segment?: string;
   category_id?: number;
+  /** Only lots in one sale. */
+  event_id?: number;
+  /** reparable | parts | scrap. */
+  grade?: string;
+  /** Only lots that can still be taken outright. */
+  buy_now?: number;
   q?: string;
   sort?: "ending_soon" | "newest" | "price_asc" | "price_desc";
   per_page?: number;
@@ -374,6 +386,55 @@ export async function relistAuction(id: number, body: RelistBody = {}) {
 }
 export async function adminListAuctions(query?: ListQuery) {
   return apiFetch<Paginated<Auction>>("/admin/auctions", { query });
+}
+
+/** Take the lot outright at the seller's price, instead of waiting for the sale. */
+export async function buyAuctionNow(id: number) {
+  const r = await apiFetch<Envelope<Auction>>(`/auctions/${id}/buy-now`, { method: "POST", body: {} });
+  return r.data;
+}
+
+// ---- Sales (auction events) ----
+export async function listAuctionEvents(params: { status?: "open" | "closed" | "all"; per_page?: number } = {}) {
+  return apiFetch<Paginated<AuctionEvent>>("/auction-events", { query: params });
+}
+export async function getAuctionEvent(slug: string) {
+  const r = await apiFetch<Envelope<AuctionEvent>>(`/auction-events/${slug}`);
+  return r.data;
+}
+export interface EventLotSearch {
+  q?: string;
+  category_id?: number;
+  grade?: string;
+  per_page?: number;
+  page?: number;
+  [key: string]: string | number | undefined;
+}
+export async function listAuctionEventLots(slug: string, params: EventLotSearch = {}) {
+  return apiFetch<Paginated<Auction>>(`/auction-events/${slug}/lots`, { query: params });
+}
+export async function adminListAuctionEvents(query?: ListQuery) {
+  return apiFetch<Paginated<AuctionEvent>>("/admin/auction-events", { query });
+}
+export async function adminPublishAuctionEvent(id: number) {
+  const r = await apiFetch<Envelope<AuctionEvent>>(`/admin/auction-events/${id}/publish`, { method: "PATCH", body: {} });
+  return r.data;
+}
+
+// ---- SIMA identity (required to bid) ----
+export interface SimaChallenge {
+  reference: string;
+  expires_at: string;
+  deep_link: string | null;
+  code: string | null;
+  verified?: boolean;
+  message?: string;
+}
+export async function startSimaVerification() {
+  return apiFetch<SimaChallenge>("/auth/sima/start", { method: "POST", body: {} });
+}
+export async function confirmSimaVerification(reference: string) {
+  return apiFetch<Envelope<User>>("/auth/sima/confirm", { method: "POST", body: { reference } });
 }
 
 // ---- Banners (promo carousel) ----
