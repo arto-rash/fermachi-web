@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createAiConversation, listAiConversations, pickArray } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
@@ -5,6 +6,11 @@ import { AiChat } from "./AiChat";
 import { GuestAiPreview } from "./GuestAiPreview";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  // Not a search result: a chat session, different for every visitor.
+  robots: { index: false, follow: true },
+};
 
 export default async function AiPage({
   searchParams,

@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
       { source: "/owner/bookings", destination: "/farmer/bookings", permanent: false },
       { source: "/owner", destination: "/farmer", permanent: false },
       { source: "/owner/:path*", destination: "/farmer", permanent: false },
+      // The marketing site that used to own this domain is gone. Its About page
+      // was a Google sitelink and 404s now; the app's front door is the closest
+      // honest answer. Permanent, so the old URL stops being crawled.
+      { source: "/about", destination: "/marketplace", permanent: true },
     ];
   },
 };

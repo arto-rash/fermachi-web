@@ -8,8 +8,10 @@ import { DeleteAccountPanel } from "./DeleteAccountPanel";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Delete your account – Fermachi",
+  // The root layout appends "· Fermachi", so the title stays short here.
+  title: "Delete your account",
   description: "Request deletion of your Fermachi account and personal data.",
+  alternates: { canonical: "/delete-account" },
 };
 
 // A PUBLIC page (no login required to reach it) so account + data deletion can be

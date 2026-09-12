@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Card, Chevron, Icon } from "@/components/ui";
@@ -9,6 +10,11 @@ import { getT } from "@/lib/locale";
 import { AuctionBrowser } from "./AuctionBrowser";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Hərrac",
+  alternates: { canonical: "/auctions" },
+};
 
 /** Hərrac: the public lot catalogue. Browsing is open; bidding needs an account. */
 export default async function AuctionsPage() {

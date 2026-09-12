@@ -4,6 +4,7 @@ import "./globals.css";
 import { getLocale } from "@/lib/locale";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { VisitTracker } from "@/components/VisitTracker";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,18 +24,38 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
+const DESCRIPTION =
+  "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.";
+
 export const metadata: Metadata = {
-  // Makes the file-based opengraph-image resolve to an absolute https URL.
-  metadataBase: new URL("https://app.fermachi.com"),
-  title: "Fermachi – Traktor marketplace",
-  description:
-    "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.",
+  // Resolves the file-based opengraph-image and every page's canonical to an
+  // absolute URL on the host we actually serve from. It pointed at
+  // app.fermachi.com, which now only redirects here.
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Fermachi – Traktor marketplace",
+    // A page sets a short title; it renders as "MTZ Belarus 80 · Fermachi".
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
   openGraph: {
     type: "website",
-    siteName: "Fermachi",
+    siteName: SITE_NAME,
+    url: SITE_URL,
     title: "Fermachi – Traktor marketplace",
-    description:
-      "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 

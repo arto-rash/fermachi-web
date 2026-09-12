@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { getCurrentUser } from "@/lib/session";
@@ -11,6 +12,11 @@ import type { AiConversation, AiMessage } from "@/lib/api-types";
 import { AiChat } from "../AiChat";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  // Not a search result: one visitor's chat thread.
+  robots: { index: false, follow: false },
+};
 
 export default async function AiThreadPage({
   params,

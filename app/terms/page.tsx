@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { LegalView } from "@/components/LegalView";
 import type { LegalDoc } from "@/lib/api-types";
@@ -7,6 +8,11 @@ import { getLocale, getT } from "@/lib/locale";
 import { getLegal } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "İstifadə şərtləri",
+  alternates: { canonical: "/terms" },
+};
 
 export default async function TermsPage() {
   const [locale, t] = await Promise.all([getLocale(), getT()]);

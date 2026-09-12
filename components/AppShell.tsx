@@ -42,6 +42,9 @@ const SETTINGS_ICON =
   "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
 const GAVEL_ICON =
   "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10";
+// Newspaper – the agrarian news section.
+const NEWS_ICON =
+  "M4 5h13v14H5a1 1 0 0 1-1-1V5zM17 8h3v9a2 2 0 0 1-3 0V8zM7 8h7M7 11h7M7 14h4";
 // Plus in a circle – staff adding a listing.
 const PLUS_ICON = "M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z";
 // Eye – admin oversight of user conversations.
@@ -59,6 +62,7 @@ const NAV_PATHS: Record<Section, NavItem[]> = {
     { key: "dashboard", href: "/farmer", icon: "M3 12 12 3l9 9M5 10v10h14V10", exact: true },
     { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", match: ["/farmer/book"] },
     { key: "auctions", href: "/auctions", icon: GAVEL_ICON, match: ["/auctions", "/farmer/auctions"] },
+    { key: "news", href: "/blog", icon: NEWS_ICON },
     { key: "myOrders", href: "/farmer/bookings", icon: "M4 6h16M4 12h16M4 18h10" },
     { key: "myListings", href: "/farmer/listings", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
     // Farms and equipment had no desktop entry point at all: on phones they
@@ -148,6 +152,7 @@ const GUEST_NAV: NavItem[] = [
   // The assistant is the product's differentiator, so guests see it too — the
   // link just goes through sign-in.
   { key: "ai", href: loginHref("/ai", "ai"), icon: AI_ICON },
+  { key: "news", href: "/blog", icon: NEWS_ICON },
 ];
 
 export async function AppShell({

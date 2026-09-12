@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
@@ -7,12 +8,51 @@ import { LotGradeBadge } from "@/components/LotGradeBadge";
 import { GuestBar } from "@/components/GuestBar";
 import { ApiError, getToken } from "@/lib/api";
 import { getAuction, listAuctionBids } from "@/lib/services";
+import { abs } from "@/lib/site";
+import type { Auction } from "@/lib/api-types";
 import { getCurrentUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 import { tAttribute, tLotGradeHint, tService } from "@/lib/i18n";
 import { AuctionLive } from "./AuctionLive";
 
 export const dynamic = "force-dynamic";
+
+/** A lot names itself, so a search result says which machine it is. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let auction: Auction;
+  try {
+    auction = await getAuction(Number(id));
+  } catch {
+    return { title: "–", robots: { index: false, follow: false } };
+  }
+
+  const listing = auction.listing;
+  const title = listing?.title ?? `Lot #${auction.id}`;
+  const description = listing?.description?.trim()
+    ? listing.description.trim().slice(0, 180)
+    : [title, listing?.category?.name].filter(Boolean).join(" · ");
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/auctions/${auction.id}` },
+    // A draft is not public yet, and a lot that never sold is not worth a
+    // search result once its page says so.
+    robots: auction.status === "draft" ? { index: false, follow: false } : undefined,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: abs(`/auctions/${auction.id}`),
+      images: listing?.photo_url ? [{ url: listing.photo_url }] : undefined,
+    },
+  };
+}
 
 /** One lot: what is being sold on the left, the live bidding on the right. */
 export default async function AuctionDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AiBanner } from "@/components/AiBanner";
@@ -11,6 +12,13 @@ import { MARKET_PAGE_SIZE } from "@/lib/pagination";
 import { MarketplaceBrowser } from "./MarketplaceBrowser";
 
 export const dynamic = "force-dynamic";
+
+// Filter chips add ?type=..., which serve the same shelf under a different
+// URL. One canonical keeps them from competing with each other.
+export const metadata: Metadata = {
+  title: "Bazar",
+  alternates: { canonical: "/marketplace" },
+};
 
 export default async function MarketplacePage({
   searchParams,

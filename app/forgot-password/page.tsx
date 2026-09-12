@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
 import { LocaleToggle } from "@/components/LocaleToggle";
@@ -5,6 +6,11 @@ import { getCurrentUser, homeForRoles } from "@/lib/session";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  // Not a search result: an account recovery step.
+  robots: { index: false, follow: true },
+};
 
 // Public: a signed-out member is exactly who needs this.
 export default async function ForgotPasswordPage() {

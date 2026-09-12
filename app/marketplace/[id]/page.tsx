@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
@@ -6,6 +7,8 @@ import { Avatar, Badge, Card, CardHeader, Chevron, StatusBadge } from "@/compone
 import { ApiError } from "@/lib/api";
 import { GuestBar } from "@/components/GuestBar";
 import { getListing } from "@/lib/services";
+import { abs } from "@/lib/site";
+import type { Listing } from "@/lib/api-types";
 import { getCurrentUser } from "@/lib/session";
 import { loginHref } from "@/lib/guest";
 import { getLocale, getT } from "@/lib/locale";
@@ -13,6 +16,54 @@ import { fmtMoney } from "@/lib/format";
 import { tAttribute, tBillingUnit, tListingType, tService } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Every listing used to inherit the site-wide title, so Google saw thousands of
+ * pages calling themselves "Fermachi – Traktor marketplace" and treated them as
+ * duplicates of one another. A lot carries its own name and a canonical of its
+ * own; an imported partner row points its canonical at the partner, because the
+ * listing is theirs and our page is a stub linking out to it.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let listing: Listing;
+  try {
+    listing = await getListing(Number(id));
+  } catch {
+    return { title: "–", robots: { index: false, follow: false } };
+  }
+
+  // A lot lives at /auctions/{id}; this URL only redirects there.
+  if (listing.sale_mode === "auction" && listing.auction) {
+    return { alternates: { canonical: `/auctions/${listing.auction.id}` } };
+  }
+
+  const where = [listing.category?.name, listing.provider?.name].filter(Boolean).join(" · ");
+  const description = listing.description?.trim()
+    ? listing.description.trim().slice(0, 180)
+    : [listing.title, where].filter(Boolean).join(" · ");
+
+  return {
+    title: listing.title,
+    description,
+    alternates: {
+      canonical: listing.is_external && listing.external_url
+        ? listing.external_url
+        : `/marketplace/${listing.id}`,
+    },
+    openGraph: {
+      type: "website",
+      title: listing.title,
+      description,
+      url: abs(`/marketplace/${listing.id}`),
+      images: listing.photo_url ? [{ url: listing.photo_url }] : undefined,
+    },
+  };
+}
 
 /** Public listing detail – where a Discover card click lands. Browsing only;
  *  the "Order" CTA carries the listing into the booking flow preselected. */

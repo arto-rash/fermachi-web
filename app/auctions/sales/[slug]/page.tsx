@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { abs } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
@@ -12,6 +14,32 @@ import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+/** A dated sale is a page worth finding: it names the event and its lots. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const sale = await getAuctionEvent(slug);
+    return {
+      title: sale.title,
+      description: sale.description?.trim()?.slice(0, 180) || undefined,
+      alternates: { canonical: `/auctions/sales/${sale.slug}` },
+      openGraph: {
+        type: "website",
+        title: sale.title,
+        url: abs(`/auctions/sales/${sale.slug}`),
+        images: sale.photo_url ? [{ url: sale.photo_url }] : undefined,
+      },
+    };
+  } catch {
+    return { title: "–", robots: { index: false, follow: false } };
+  }
+}
+
 
 /**
  * One sale: the catalogue a buyer plans around. The countdown to the sale

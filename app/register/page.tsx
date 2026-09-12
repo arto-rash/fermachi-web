@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { RegisterWizard } from "./RegisterWizard";
 import { AuthShell } from "@/components/AuthShell";
 import { getCurrentUser, homeForRoles } from "@/lib/session";
@@ -6,6 +7,11 @@ import { listCategories, listSectors } from "@/lib/services";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  // Not a search result: the `?next=` parameter turns one screen into a URL per destination.
+  robots: { index: false, follow: true },
+};
 
 const REASONS: GuestReason[] = ["order", "request", "sell", "message", "ai", "account"];
 
