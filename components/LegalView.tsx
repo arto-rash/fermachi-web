@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "./BrandMark";
 import { LocaleToggle } from "./LocaleToggle";
 
 /**
@@ -21,9 +22,7 @@ export function LegalView({
       <header className="border-b border-[var(--border)] bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
-            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#1f6b3a] text-white font-bold">
-              H
-            </span>
+            <BrandMark size={28} />
             {brand}
           </Link>
           <LocaleToggle />
