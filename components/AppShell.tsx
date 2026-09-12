@@ -42,6 +42,8 @@ const SETTINGS_ICON =
   "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
 const GAVEL_ICON =
   "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10";
+// Plus in a circle – staff adding a listing.
+const PLUS_ICON = "M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z";
 // Eye – admin oversight of user conversations.
 const EYE_ICON = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
 
@@ -100,6 +102,10 @@ const ADMIN_UNIFIED_NAV: NavItem[] = [
   { key: "settings", href: "/admin/settings", icon: SETTINGS_ICON },
   { key: "discover", href: "/marketplace", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" },
   { key: "adminAuctions", href: "/admin/auctions", icon: GAVEL_ICON, match: ["/admin/auctions", "/auctions"] },
+  // Staff post stock themselves: the admin form (any seller, live at once) and
+  // the plain member page for anything an admin lists under their own name.
+  { key: "addListing", href: "/admin/listings/new", icon: PLUS_ICON },
+  { key: "myListings", href: "/farmer/listings", icon: "M20 7 12 3 4 7m16 0-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
   { key: "messages", href: "/messages", icon: MESSAGES_ICON },
   { key: "ai", href: "/ai?new=1", icon: AI_ICON, match: ["/ai"] },
   { key: "profile", href: "/profile", icon: PROFILE_ICON },

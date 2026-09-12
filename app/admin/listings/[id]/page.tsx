@@ -6,6 +6,7 @@ import { getLocale, getT } from "@/lib/locale";
 import { adminGetListing } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { ListingReview } from "./ListingReview";
+import { AuctionRunsCard } from "./AuctionRunsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,13 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
                     ? new Date(listing.auction.scheduled_start_at).toLocaleString(locale)
                     : "–",
                 },
+                {
+                  label: t.auction.attemptsTitle,
+                  value: t.auction.attempts(
+                    listing.auction_runs_used ?? 0,
+                    listing.auction_runs_allowed ?? 3,
+                  ),
+                },
               ]
             : undefined
         }
@@ -89,6 +97,21 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           reject: t.moderation.reject,
         }}
       />
+      {listing.sale_mode === "auction" && (
+        <AuctionRunsCard
+          listingId={listing.id}
+          used={listing.auction_runs_used ?? 0}
+          allowed={listing.auction_runs_allowed ?? 3}
+          labels={{
+            title: t.auction.attemptsTitle,
+            hint: t.auction.attemptsHint,
+            allowed: t.auction.grantRuns,
+            save: t.auction.grantSave,
+            reset: t.auction.grantReset,
+            used: t.auction.attempts(listing.auction_runs_used ?? 0, listing.auction_runs_allowed ?? 3),
+          }}
+        />
+      )}
     </div>
   );
 }

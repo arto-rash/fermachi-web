@@ -442,6 +442,18 @@ export function AuctionLive({
           </div>
         )}
 
+        {/* How many times this lot may still go up. Seller and admin only, so
+            the field is simply absent for anybody else. */}
+        {auction.runs_used != null && auction.runs_allowed != null && (
+          <div className="border-t border-[var(--border)] pt-3 text-xs text-[var(--muted)]">
+            {t.auction.attempts(auction.runs_used, auction.runs_allowed)}
+            {" · "}
+            {auction.runs_allowed - auction.runs_used > 0
+              ? t.auction.attemptsLeft(auction.runs_allowed - auction.runs_used)
+              : t.auction.attemptsNone}
+          </div>
+        )}
+
         {/* Seller housekeeping. */}
         {(auction.can_cancel || auction.can_relist) && (
           <div className="flex gap-2 border-t border-[var(--border)] pt-4">

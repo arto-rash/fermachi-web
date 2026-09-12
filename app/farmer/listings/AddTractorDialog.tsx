@@ -7,15 +7,17 @@ import { CategoryPicker } from "@/components/CategoryPicker";
 import { useT } from "@/components/LocaleProvider";
 import { Fab } from "@/components/Fab";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
-import { tComponent, tListingType, tLotGrade, tLotGradeHint, tRating, tService } from "@/lib/i18n";
+import {
+  AuctionFields,
+  ConditionReport,
+  ImageField,
+  Input,
+  Labeled,
+  LotGradeField,
+} from "@/components/listing-form/fields";
+import { tListingType, tLotGrade, tService } from "@/lib/i18n";
 import type { AuctionEvent, Category, Listing, ListingType, LotGrade, PriceUnit, SaleMode } from "@/lib/api-types";
 
-// Durations a seller can pick, mirroring config/marketplace.auction.durations.
-const AUCTION_DURATIONS = [3, 5, 7, 10, 14];
-const LOT_GRADES: LotGrade[] = ["reparable", "parts", "scrap"];
-// The key components a lot's condition report rates (mirrors the API).
-const CONDITION_COMPONENTS = ["engine", "transmission", "hydraulics", "undercarriage", "cab_electrics", "tyres"] as const;
-const CONDITION_RATINGS = ["works", "repair", "broken", "unknown"] as const;
 
 const PRICE_UNITS: PriceUnit[] = [
   "per_hour",
@@ -357,156 +359,26 @@ export function AddListingDialog({
               )}
 
               {isAuction && (
-                <div className="space-y-4 rounded-2xl border border-[var(--border)] p-4">
-                  {/* Three markets buy three different things, so the lot says
-                      which one it is in before anything else. */}
-                  <div>
-                    <span className="mb-1.5 block text-sm font-semibold">{t.auction.grade}</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {LOT_GRADES.map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() => setLotGrade(g)}
-                          className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                            lotGrade === g
-                              ? "border-[var(--primary)] bg-[#eaf2e6]"
-                              : "border-[var(--border)] hover:bg-[#f0f3ec]"
-                          }`}
-                        >
-                          <span className="block text-sm font-semibold">{tLotGrade(t, g)}</span>
-                          <span className="block text-[11px] text-[var(--muted)]">{tLotGradeHint(t, g)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Put it in a dated sale, or run it on its own clock. */}
-                  {sales.length > 0 && (
-                    <Labeled label={t.auction.saleTitle}>
-                      <select
-                        value={eventId}
-                        onChange={(e) => setEventId(e.target.value)}
-                        className="input"
-                      >
-                        <option value="">{t.auction.form.duration}</option>
-                        {sales.map((sale) => (
-                          <option key={sale.id} value={String(sale.id)}>
-                            {sale.title}
-                          </option>
-                        ))}
-                      </select>
-                      {inSale && <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.closesInOrder}</p>}
-                    </Labeled>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Input
-                      name="auction_starting_price"
-                      label={t.auction.form.startingPrice}
-                      type="number"
-                      step="1"
-                      min={5}
-                      required
-                      defaultValue={editingAuction?.starting_price ?? undefined}
-                    />
-                    <Input
-                      name="auction_reserve_price"
-                      label={t.auction.form.reservePrice}
-                      type="number"
-                      step="1"
-                      min={5}
-                      defaultValue={editingAuction?.reserve_price ?? undefined}
-                    />
-                  </div>
-                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.reserveHint}</p>
-                  <div>
-                    <Input
-                      name="auction_buy_now_price"
-                      label={t.auction.buyNowPrice}
-                      type="number"
-                      step="1"
-                      min={5}
-                      defaultValue={editing?.auction?.buy_now_price ?? undefined}
-                    />
-                    <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.buyNowHint}</p>
-                  </div>
-                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${inSale ? "hidden" : ""}`}>
-                    <Labeled label={t.auction.form.duration}>
-                      <select
-                        name="auction_duration_days"
-                        defaultValue={editingAuction?.duration_days ?? 7}
-                        className="input"
-                      >
-                        {AUCTION_DURATIONS.map((d) => (
-                          <option key={d} value={d}>
-                            {t.auction.form.days(d)}
-                          </option>
-                        ))}
-                      </select>
-                    </Labeled>
-                    <Labeled label={t.auction.form.scheduledStart}>
-                      <input
-                        name="auction_scheduled_start_at"
-                        type="datetime-local"
-                        className="input"
-                        defaultValue={
-                          editingAuction?.scheduled_start_at
-                            ? editingAuction.scheduled_start_at.slice(0, 16)
-                            : undefined
-                        }
-                      />
-                      <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.form.scheduledHint}</p>
-                    </Labeled>
-                  </div>
-                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.commissionNote}</p>
-                  <p className="text-[11px] text-[var(--muted)]">{t.auction.form.startsAfterApproval}</p>
+                <div className="space-y-4">
+                  <LotGradeField t={t} value={lotGrade} onChange={setLotGrade} />
+                  <AuctionFields
+                    t={t}
+                    sales={sales}
+                    eventId={eventId}
+                    onEventChange={setEventId}
+                    defaults={{
+                      starting_price: editingAuction?.starting_price ?? null,
+                      reserve_price: editingAuction?.reserve_price ?? null,
+                      buy_now_price: editing?.auction?.buy_now_price ?? null,
+                      duration_days: editingAuction?.duration_days ?? null,
+                      scheduled_start_at: editingAuction?.scheduled_start_at ?? null,
+                    }}
+                    startsNote={t.auction.form.startsAfterApproval}
+                  />
                 </div>
               )}
 
-              {/* What a buyer who cannot come and look is buying. The brief
-                  calls this the buyer's assurance, so the seller fills it in. */}
-              {isAuction && (
-                <div className="space-y-4 rounded-2xl border border-[var(--border)] p-4">
-                  <div className="text-sm font-semibold">{t.auction.machine}</div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <Input name="make" label={t.auction.make} defaultValue={attr("make")} />
-                    <Input name="model" label={t.auction.model} defaultValue={attr("model")} />
-                    <Input name="year" label={t.auction.year} type="number" min={1950} max={new Date().getFullYear() + 1} defaultValue={attr("year")} />
-                    <Input name="hours" label={t.auction.hours} type="number" min={0} defaultValue={attr("hours")} />
-                    <Input name="serial_number" label={t.auction.serialNumber} defaultValue={attr("serial_number")} />
-                  </div>
-                  <Labeled label={t.auction.maintenance}>
-                    <textarea
-                      name="maintenance_history"
-                      className="input min-h-[72px]"
-                      placeholder={t.common.optional}
-                      defaultValue={attr("maintenance_history")}
-                    />
-                  </Labeled>
-                  <div>
-                    <span className="mb-1.5 block text-sm font-semibold">{t.auction.condition}</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {CONDITION_COMPONENTS.map((component) => (
-                        <Labeled key={component} label={tComponent(t, component)}>
-                          <select
-                            name={`condition_${component}`}
-                            defaultValue={condition[component] ?? ""}
-                            className="input"
-                          >
-                            <option value="">–</option>
-                            {CONDITION_RATINGS.map((r) => (
-                              <option key={r} value={r}>
-                                {tRating(t, r)}
-                              </option>
-                            ))}
-                          </select>
-                        </Labeled>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+              {isAuction && <ConditionReport t={t} attr={attr} condition={condition} />}
 
               <div className={`grid grid-cols-1 sm:grid-cols-3 gap-4 ${isAuction ? "hidden" : ""}`}>
                 <Input
@@ -687,137 +559,6 @@ export function AddListingDialog({
   );
 }
 
-/** A field label that reads like the mobile app: sentence case, semibold. */
-function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Input({
-  name,
-  label,
-  ...rest
-}: {
-  name: string;
-  label: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <Labeled label={label}>
-      <input name={name} className="input" {...rest} />
-    </Labeled>
-  );
-}
-
-/**
- * Image picker: uploads the chosen file through the upload server action (which
- * forwards it to the API), shows a preview, and also accepts a pasted URL as a
- * fallback. The resolved URL is lifted up via `onChange` and submitted in the
- * hidden `photo_url` field. File APIs are only touched in this client component.
- */
-function ImageField({
-  t,
-  value,
-  onChange,
-  onUpload,
-}: {
-  t: ReturnType<typeof useT>;
-  value: string;
-  onChange: (url: string) => void;
-  onUpload: (formData: FormData) => Promise<
-    { ok: true; url: string } | { ok: false; message: string }
-  >;
-}) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  async function handleFile(file: File) {
-    setErr(null);
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await onUpload(fd);
-      if (r.ok) onChange(r.url);
-      else setErr(r.message);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
-  return (
-    <div>
-      <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
-        {t.owner.fleet.photoLabel}
-      </span>
-      <div className="flex items-start gap-3">
-        <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea] flex items-center justify-center">
-          {value ? (
-            // Plain <img> on purpose – avoids next/image remote-host config.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-[10px] text-[var(--muted)] text-center px-1">
-              {t.card.noPhoto}
-            </span>
-          )}
-        </div>
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="btn btn-outline btn-sm disabled:opacity-50"
-            >
-              {uploading ? t.owner.fleet.photoUploading : t.owner.fleet.photoUpload}
-            </button>
-            {value && (
-              <button
-                type="button"
-                onClick={() => onChange("")}
-                className="btn btn-ghost btn-sm"
-              >
-                {t.owner.fleet.photoRemove}
-              </button>
-            )}
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void handleFile(f);
-            }}
-          />
-          <input
-            type="url"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={t.owner.fleet.photoUrlPh}
-            aria-label={t.owner.fleet.photoUrlLabel}
-            className="input"
-          />
-          <p className="text-[11px] text-[var(--muted)]">{t.owner.fleet.photoHint}</p>
-          {err && <p className="text-[11px] text-[var(--danger)]">{err}</p>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Optional single product video. Upload a file (stored + returned as a hosted
- * URL), lifted via `onChange` and submitted in the hidden `video_url` field.
- * Previews with a muted <video> thumbnail.
- */
 function VideoField({
   t,
   value,

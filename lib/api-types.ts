@@ -88,6 +88,8 @@ export interface AuctionSummary {
   scheduled_start_at: string | null;
   /** Only the seller and admins receive the reserve itself. */
   reserve_price?: number | null;
+  /** Which attempt this run is. Seller and admin only, like the reserve. */
+  run_no?: number | null;
 }
 
 export type PriceUnit =
@@ -316,6 +318,11 @@ export interface Listing {
   lot_grade?: LotGrade | null;
   /** The lot's current auction run, when the endpoint eager-loads it. */
   auction?: AuctionSummary | null;
+  /** Auction attempts used and allowed. Seller and admin only. */
+  auction_runs_used?: number;
+  auction_runs_allowed?: number;
+  /** Set when staff posted this listing on somebody's behalf. */
+  created_by_admin_id?: number | null;
 }
 
 /** One history row of an auction. The bidder is only ever an alias number. */
@@ -389,6 +396,11 @@ export interface Auction {
   can_relist?: boolean;
   // ---- seller / admin ----
   reserve_price?: number | null;
+  /** Which attempt this run is: 1, 2, 3. */
+  run_no?: number | null;
+  /** Attempts this lot has used, and how many it may have in total. */
+  runs_used?: number | null;
+  runs_allowed?: number | null;
   // ---- seller / winner / admin ----
   order?: {
     id: number;

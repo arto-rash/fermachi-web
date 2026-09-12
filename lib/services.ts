@@ -642,6 +642,21 @@ export async function adminApproveListing(id: number, opts?: { note?: string; ph
 export async function adminRejectListing(id: number, reason?: string) {
   return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/reject`, { method: "PATCH", body: { reason } });
 }
+/** Staff posting stock: Fermachi's own, or a member's taken by phone. */
+export interface AdminListingBody extends ProviderListingBody {
+  /** Omit for Fermachi's own house account. */
+  provider_id?: number | null;
+}
+export async function adminCreateListing(body: AdminListingBody) {
+  return apiFetch<Envelope<Listing>>("/admin/listings", { method: "POST", body });
+}
+/** How many times this lot may go to auction. Null puts it back on the house limit. */
+export async function adminSetAuctionRuns(id: number, allowed: number | null) {
+  return apiFetch<Envelope<Listing>>(`/admin/listings/${id}/auction-runs`, {
+    method: "PATCH",
+    body: { allowed },
+  });
+}
 
 // ---- Legal documents (Privacy Policy + Terms of Service) ----
 /** Public: the three locale rows for one document. */

@@ -51,6 +51,7 @@ export default async function AdminAuctionsPage({
                   <th className="px-4 py-3">{t.common.status}</th>
                   <th className="px-4 py-3">{t.auction.currentBid}</th>
                   <th className="px-4 py-3">{t.auction.bids(0).replace("0 ", "")}</th>
+                  <th className="px-4 py-3">{t.auction.attemptsTitle}</th>
                   <th className="px-4 py-3">{t.auction.endsAt}</th>
                   <th className="px-4 py-3">{t.auction.seller}</th>
                 </tr>
@@ -70,6 +71,9 @@ export default async function AdminAuctionsPage({
                       {fmtMoney(a.current_price ?? a.starting_price, a.currency, locale)}
                     </td>
                     <td className="px-4 py-3 tabular-nums">{a.bid_count}</td>
+                    <td className="px-4 py-3 tabular-nums text-[var(--muted)]">
+                      {a.run_no != null && a.runs_allowed != null ? `${a.run_no} / ${a.runs_allowed}` : "–"}
+                    </td>
                     <td className="px-4 py-3 text-[var(--muted)]">{fmtDateTime(a.ends_at, locale)}</td>
                     <td className="px-4 py-3 text-[var(--muted)]">{a.listing?.provider?.name ?? "–"}</td>
                   </tr>
