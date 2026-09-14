@@ -470,6 +470,9 @@ export interface Banner {
   id: number;
   title: string | null;
   image_url: string;
+  /** The picture's own proportions; the slot follows them, within limits. */
+  image_width?: number | null;
+  image_height?: number | null;
   /** Where a click navigates: an in-app path (e.g. "/discover") or a full URL. */
   link_url: string | null;
   is_active: boolean;
@@ -481,6 +484,8 @@ export interface Banner {
 export interface BannerInput {
   title?: string | null;
   image_url?: string;
+  image_width?: number | null;
+  image_height?: number | null;
   link_url?: string | null;
   is_active?: boolean;
   sort_order?: number;

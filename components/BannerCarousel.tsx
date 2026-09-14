@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { BANNER_ASPECT } from "@/lib/banner";
+import { BANNER_MAX_HEIGHT, carouselAspect } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
@@ -26,6 +26,10 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   }, [count]);
 
   if (count === 0) return null;
+
+  // One box for the whole strip, set by the tallest banner, so rotating slides
+  // never resize the page under the reader. A lone banner gets its own shape.
+  const aspect = carouselAspect(banners);
 
   const go = (next: number) => setIndex(((next % count) + count) % count);
 
@@ -50,7 +54,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             className="relative block text-left"
             style={{ flex: "0 0 100%" }}
           >
-            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(BANNER_ASPECT) }}>
+            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(aspect), maxHeight: BANNER_MAX_HEIGHT }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={b.image_url}

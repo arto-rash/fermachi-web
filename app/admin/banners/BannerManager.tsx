@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
 import { ImageCropper } from "@/components/ImageCropper";
-import { BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH } from "@/lib/banner";
+import {
+  BANNER_MAX_ASPECT,
+  BANNER_MAX_HEIGHT,
+  BANNER_MIN_ASPECT,
+  BANNER_OUTPUT_WIDTH,
+  bannerAspect,
+  needsCrop,
+} from "@/lib/banner";
+import { readImageSize } from "@/lib/image-resize";
 import { shrinkImage } from "@/lib/image-resize";
 import {
   createBannerAction,
@@ -18,6 +26,8 @@ type Draft = {
   id: number | null;
   title: string;
   image_url: string;
+  image_width: number | null;
+  image_height: number | null;
   link_url: string;
   is_active: boolean;
   sort_order: number;
@@ -27,6 +37,8 @@ const emptyDraft = (): Draft => ({
   id: null,
   title: "",
   image_url: "",
+  image_width: null,
+  image_height: null,
   link_url: "",
   is_active: true,
   sort_order: 0,
@@ -40,8 +52,9 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pending, start] = useTransition();
   const [uploading, setUploading] = useState(false);
-  // The picked file, held while the admin frames it.
-  const [toCrop, setToCrop] = useState<File | null>(null);
+  // Set only when a picture is outside the allowed shapes and has to be
+  // reframed; a banner that already fits uploads untouched.
+  const [toCrop, setToCrop] = useState<{ file: File; aspect: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -51,31 +64,48 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       id: b.id,
       title: b.title ?? "",
       image_url: b.image_url,
+      image_width: b.image_width ?? null,
+      image_height: b.image_height ?? null,
       link_url: b.link_url ?? "",
       is_active: b.is_active,
       sort_order: b.sort_order,
     });
   }
 
-  /** Picking a file opens the cropper; nothing uploads until it is framed. */
-  function handleFile(file: File) {
+  /**
+   * A picture whose shape already works is uploaded as it is, and the slot
+   * takes its proportions. Only one that would be too tall or too flat opens
+   * the cropper, framed at the shape it will actually be shown in.
+   */
+  async function handleFile(file: File) {
     setError(null);
-    setToCrop(file);
     if (fileRef.current) fileRef.current.value = "";
+    try {
+      const { width, height } = await readImageSize(file);
+      if (needsCrop(width, height)) {
+        const aspect = Math.min(BANNER_MAX_ASPECT, Math.max(BANNER_MIN_ASPECT, width / height));
+        setToCrop({ file, aspect });
+        return;
+      }
+      await upload(file, width, height);
+    } catch {
+      setError(t.owner.fleet.uploadFailed);
+    }
   }
 
-  async function upload(cropped: File) {
+  async function upload(file: File, width: number, height: number) {
     setToCrop(null);
     setError(null);
     setUploading(true);
     try {
       const fd = new FormData();
-      // The cropper already writes a modest JPEG, but a pass here keeps the
-      // guarantee in one place for anything that skips it.
-      fd.append("file", await shrinkImage(cropped));
+      // Shrinking keeps the upload inside the transport's body limit; it never
+      // changes the proportions, so the size recorded here stays right.
+      fd.append("file", await shrinkImage(file));
       const r = await uploadBannerImageAction(fd);
-      if (r.ok) setDraft((d) => (d ? { ...d, image_url: r.url } : d));
-      else setError(r.message);
+      if (r.ok) {
+        setDraft((d) => (d ? { ...d, image_url: r.url, image_width: width, image_height: height } : d));
+      } else setError(r.message);
     } catch {
       // Without this the rejection escapes to the error boundary and the whole
       // page reads "Səhifə yüklənmədi" over one oversized file.
@@ -94,6 +124,8 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     const input: BannerInput = {
       title: draft.title.trim() || null,
       image_url: draft.image_url,
+      image_width: draft.image_width,
+      image_height: draft.image_height,
       link_url: draft.link_url.trim() || null,
       is_active: draft.is_active,
       sort_order: Number(draft.sort_order) || 0,
@@ -149,7 +181,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
           <div className="space-y-2">
             <div className="text-sm font-medium">{t.admin.banners.image}</div>
             {draft.image_url && (
-              <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--border)]" style={{ aspectRatio: String(BANNER_ASPECT) }}>
+              <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--border)]" style={{ aspectRatio: String(bannerAspect(draft)), maxHeight: BANNER_MAX_HEIGHT }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={draft.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
               </div>
@@ -281,10 +313,10 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
 
       {toCrop && (
         <ImageCropper
-          file={toCrop}
-          aspect={BANNER_ASPECT}
+          file={toCrop.file}
+          aspect={toCrop.aspect}
           outputWidth={BANNER_OUTPUT_WIDTH}
-          outputHeight={BANNER_OUTPUT_HEIGHT}
+          outputHeight={Math.round(BANNER_OUTPUT_WIDTH / toCrop.aspect)}
           labels={{
             title: t.owner.fleet.cropTitle,
             hint: t.owner.fleet.cropHint,
@@ -293,7 +325,9 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
             confirm: t.owner.fleet.cropConfirm,
           }}
           onCancel={() => setToCrop(null)}
-          onCropped={upload}
+          onCropped={(f) =>
+            upload(f, BANNER_OUTPUT_WIDTH, Math.round(BANNER_OUTPUT_WIDTH / toCrop.aspect))
+          }
         />
       )}
     </div>

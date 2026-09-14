@@ -71,3 +71,11 @@ export function humanSize(bytes: number): string {
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.round(bytes / 1024)} KB`;
 }
+
+/** The picture's natural size, so a caller can decide on its shape first. */
+export async function readImageSize(file: File): Promise<{ width: number; height: number }> {
+  const bitmap = await createImageBitmap(file);
+  const size = { width: bitmap.width, height: bitmap.height };
+  bitmap.close?.();
+  return size;
+}
