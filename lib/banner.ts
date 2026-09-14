@@ -16,8 +16,19 @@ export const BANNER_FALLBACK_ASPECT = 2.6;
 /**
  * A hard ceiling in pixels. Without it a tall picture on a wide screen would
  * push the whole catalogue below the fold.
+ *
+ * It is enforced by limiting the banner's *width*, not its height. Capping the
+ * height meant the slot stopped matching the picture's proportions exactly
+ * where the column is widest, so the same banner showed whole on a phone and
+ * cropped by a third on a laptop. Bounding the width keeps one ratio on every
+ * screen; a very wide column simply leaves the banner some room either side.
  */
 export const BANNER_MAX_HEIGHT = 400;
+
+/** The widest a banner of this shape may be drawn and stay inside the ceiling. */
+export function bannerMaxWidth(aspect: number): number {
+  return Math.round(BANNER_MAX_HEIGHT * aspect);
+}
 
 export type Crop = { x: number; y: number; w: number; h: number };
 

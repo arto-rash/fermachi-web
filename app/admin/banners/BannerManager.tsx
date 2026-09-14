@@ -7,7 +7,7 @@ import type { Banner, BannerInput } from "@/lib/api-types";
 import { ImageCropper, type AspectOption } from "@/components/ImageCropper";
 import {
   BANNER_MAX_ASPECT,
-  BANNER_MAX_HEIGHT,
+  bannerMaxWidth,
   BANNER_MIN_ASPECT,
   bannerAspect,
   cropStyle,
@@ -210,7 +210,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                 onClick={reframe}
                 title={t.owner.fleet.cropTitle}
                 className="group relative block w-full max-w-md overflow-hidden rounded-xl border border-[var(--border)]"
-                style={{ aspectRatio: String(bannerAspect(draft)), maxHeight: BANNER_MAX_HEIGHT }}
+                style={{ aspectRatio: String(bannerAspect(draft)), maxWidth: bannerMaxWidth(bannerAspect(draft)) }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={draft.image_url} alt="" style={cropStyle(draft.crop)} />

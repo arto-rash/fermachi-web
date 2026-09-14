@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { BANNER_MAX_HEIGHT, carouselAspect, cropStyle } from "@/lib/banner";
+import { bannerMaxWidth, carouselAspect, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
@@ -41,7 +41,12 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--border)]">
+    // Bounded by width so the ratio holds on every screen; centred, because a
+    // column wider than this leaves room on both sides.
+    <div
+      className="relative mx-auto overflow-hidden rounded-2xl border border-[var(--border)]"
+      style={{ maxWidth: bannerMaxWidth(aspect) }}
+    >
       <div
         className="flex transition-transform duration-500 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
@@ -54,7 +59,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             className="relative block text-left"
             style={{ flex: "0 0 100%" }}
           >
-            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(aspect), maxHeight: BANNER_MAX_HEIGHT }}>
+            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(aspect) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {/* Only the stored rectangle shows; the whole picture is behind it. */}
               <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
