@@ -59,7 +59,13 @@ export function WeatherStripView({ weather }: { weather: Weather }) {
             {where} · {weather.advice.message}
           </span>
         </span>
-        <Chevron dir="right" size={18} className="shrink-0" />
+        {/* Same pair as AuctionsStrip: a button once the card is wide enough,
+            the chevron below that. Otherwise the two strips sat one above the
+            other with their controls on different lines. */}
+        <span className="hidden @md:inline-flex btn btn-outline btn-sm shrink-0">
+          {t.weather.seeForecast}
+        </span>
+        <Chevron dir="right" size={18} className="@md:hidden shrink-0" />
       </div>
     </Link>
   );

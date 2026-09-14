@@ -65,5 +65,9 @@ export function cropStyle(crop?: Crop | null): React.CSSProperties {
     left: `${(-crop.x / crop.w) * 100}%`,
     top: `${(-crop.y / crop.h) * 100}%`,
     maxWidth: "none",
+    // The box only has the crop's proportions while BANNER_MAX_HEIGHT is not
+    // clamping it. On a wide laptop column it does, and without this the image
+    // was squashed to fit instead of being trimmed a little further.
+    objectFit: "cover",
   };
 }
