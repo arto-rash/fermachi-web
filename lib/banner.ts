@@ -41,10 +41,3 @@ export function carouselAspect(banners: Sized[]): number {
   if (banners.length === 0) return BANNER_FALLBACK_ASPECT;
   return Math.min(...banners.map(bannerAspect));
 }
-
-/** True when a picture has to be reshaped, i.e. the cropper is worth showing. */
-export function needsCrop(width: number, height: number): boolean {
-  if (width <= 0 || height <= 0) return false;
-  const a = width / height;
-  return a < BANNER_MIN_ASPECT || a > BANNER_MAX_ASPECT;
-}

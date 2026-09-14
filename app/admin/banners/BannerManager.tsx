@@ -4,14 +4,13 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
-import { ImageCropper } from "@/components/ImageCropper";
+import { ImageCropper, type AspectOption } from "@/components/ImageCropper";
 import {
   BANNER_MAX_ASPECT,
   BANNER_MAX_HEIGHT,
   BANNER_MIN_ASPECT,
   BANNER_OUTPUT_WIDTH,
   bannerAspect,
-  needsCrop,
 } from "@/lib/banner";
 import { readImageSize } from "@/lib/image-resize";
 import { shrinkImage } from "@/lib/image-resize";
@@ -54,7 +53,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   const [uploading, setUploading] = useState(false);
   // Set only when a picture is outside the allowed shapes and has to be
   // reframed; a banner that already fits uploads untouched.
-  const [toCrop, setToCrop] = useState<{ file: File; aspect: number } | null>(null);
+  const [toCrop, setToCrop] = useState<{ file: File; aspects: AspectOption[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -73,24 +72,33 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   }
 
   /**
-   * A picture whose shape already works is uploaded as it is, and the slot
-   * takes its proportions. Only one that would be too tall or too flat opens
-   * the cropper, framed at the shape it will actually be shown in.
+   * Every pick goes through the framing tool. "As it is" preselects the
+   * picture's own shape, so the ordinary case is one click, and the other
+   * presets are there when the banner should be flatter or taller than the
+   * file happens to be.
    */
   async function handleFile(file: File) {
     setError(null);
     if (fileRef.current) fileRef.current.value = "";
     try {
       const { width, height } = await readImageSize(file);
-      if (needsCrop(width, height)) {
-        const aspect = Math.min(BANNER_MAX_ASPECT, Math.max(BANNER_MIN_ASPECT, width / height));
-        setToCrop({ file, aspect });
-        return;
-      }
-      await upload(file, width, height);
+      setToCrop({ file, aspects: shapeOptions(width, height) });
     } catch {
       setError(t.owner.fleet.uploadFailed);
     }
+  }
+
+  /** The shapes on offer, the picture's own first (clamped to what fits). */
+  function shapeOptions(width: number, height: number): AspectOption[] {
+    const own = Math.min(BANNER_MAX_ASPECT, Math.max(BANNER_MIN_ASPECT, width / height));
+    const presets: AspectOption[] = [
+      { key: "auto", label: t.owner.fleet.cropShapeAuto, value: own },
+      { key: "wide", label: t.owner.fleet.cropShapeWide, value: 3.2 },
+      { key: "medium", label: t.owner.fleet.cropShapeMedium, value: 2.6 },
+      { key: "tall", label: t.owner.fleet.cropShapeTall, value: BANNER_MIN_ASPECT },
+    ];
+    // Drop a preset that only repeats the picture's own shape.
+    return presets.filter((p, i) => i === 0 || Math.abs(p.value - own) > 0.05);
   }
 
   async function upload(file: File, width: number, height: number) {
@@ -314,20 +322,19 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       {toCrop && (
         <ImageCropper
           file={toCrop.file}
-          aspect={toCrop.aspect}
+          aspects={toCrop.aspects}
           outputWidth={BANNER_OUTPUT_WIDTH}
-          outputHeight={Math.round(BANNER_OUTPUT_WIDTH / toCrop.aspect)}
           labels={{
             title: t.owner.fleet.cropTitle,
             hint: t.owner.fleet.cropHint,
+            shape: t.owner.fleet.cropShape,
             zoom: t.owner.fleet.cropZoom,
+            reset: t.owner.fleet.cropReset,
             cancel: t.common.cancel,
             confirm: t.owner.fleet.cropConfirm,
           }}
           onCancel={() => setToCrop(null)}
-          onCropped={(f) =>
-            upload(f, BANNER_OUTPUT_WIDTH, Math.round(BANNER_OUTPUT_WIDTH / toCrop.aspect))
-          }
+          onCropped={upload}
         />
       )}
     </div>
