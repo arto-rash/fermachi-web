@@ -1455,6 +1455,10 @@ const az = {
     today: "Bu gün",
     tomorrow: "Sabah",
     noLocation: "Təsərrüfat əlavə edin ki, hava proqnozunu göstərək.",
+    askTitle: "Hava proqnozu",
+    askBlurb: "Təsərrüfatınız yoxdur. Cihazın yerini istifadə edək?",
+    askAction: "Yerimi göstər",
+    askDenied: "Yer icazəsi verilmədi. Təsərrüfat əlavə edə bilərsiniz.",
     unavailable: "Hava məlumatı hazırda əlçatan deyil.",
     attribution: "Mənbə: OpenWeather",
     condition: {
@@ -3101,6 +3105,10 @@ const en: typeof az = {
     today: "Today",
     tomorrow: "Tomorrow",
     noLocation: "Add a farm and we will show its forecast.",
+    askTitle: "Weather",
+    askBlurb: "You have no farm yet. Use this device's location?",
+    askAction: "Use my location",
+    askDenied: "Location was not allowed. You can add a farm instead.",
     unavailable: "The forecast is not available right now.",
     attribution: "Source: OpenWeather",
     condition: {
@@ -4745,6 +4753,10 @@ const ru: typeof az = {
     today: "Сегодня",
     tomorrow: "Завтра",
     noLocation: "Добавьте хозяйство, и мы покажем прогноз.",
+    askTitle: "Погода",
+    askBlurb: "Хозяйства пока нет. Использовать местоположение устройства?",
+    askAction: "Определить местоположение",
+    askDenied: "Доступ к местоположению не разрешён. Можно добавить хозяйство.",
     unavailable: "Прогноз сейчас недоступен.",
     attribution: "Источник: OpenWeather",
     condition: {

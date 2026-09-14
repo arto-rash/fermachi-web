@@ -609,8 +609,12 @@ export async function subscribeAi() {
  * The forecast for the member's own land. Always 200: `data` is null when there
  * is no location to report on, or the provider could not be reached.
  */
-export async function getWeather(): Promise<Weather | null> {
-  const r = await apiFetch<{ data: Weather | null }>("/weather");
+export async function getWeather(at?: { lat: number; lng: number }): Promise<Weather | null> {
+  const r = await apiFetch<{ data: Weather | null }>("/weather", {
+    // Only consulted when the account knows of no land; a member with a farm
+    // always gets the forecast for the field.
+    query: at ? { lat: at.lat, lng: at.lng } : undefined,
+  });
   return r.data;
 }
 
