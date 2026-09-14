@@ -9,8 +9,9 @@ import {
   BANNER_MAX_ASPECT,
   BANNER_MAX_HEIGHT,
   BANNER_MIN_ASPECT,
-  BANNER_OUTPUT_WIDTH,
   bannerAspect,
+  cropStyle,
+  type Crop,
 } from "@/lib/banner";
 import { readImageSize } from "@/lib/image-resize";
 import { shrinkImage } from "@/lib/image-resize";
@@ -27,6 +28,8 @@ type Draft = {
   image_url: string;
   image_width: number | null;
   image_height: number | null;
+  /** Which part of the picture shows. Null means all of it. */
+  crop: Crop | null;
   link_url: string;
   is_active: boolean;
   sort_order: number;
@@ -38,6 +41,7 @@ const emptyDraft = (): Draft => ({
   image_url: "",
   image_width: null,
   image_height: null,
+  crop: null,
   link_url: "",
   is_active: true,
   sort_order: 0,
@@ -53,7 +57,9 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   const [uploading, setUploading] = useState(false);
   // Set only when a picture is outside the allowed shapes and has to be
   // reframed; a banner that already fits uploads untouched.
-  const [toCrop, setToCrop] = useState<{ file: File; aspects: AspectOption[] } | null>(null);
+  const [editing, setEditing] = useState<
+    { file: File | null; url: string | null; aspects: AspectOption[]; crop: Crop | null } | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -65,6 +71,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       image_url: b.image_url,
       image_width: b.image_width ?? null,
       image_height: b.image_height ?? null,
+      crop: b.crop ?? null,
       link_url: b.link_url ?? "",
       is_active: b.is_active,
       sort_order: b.sort_order,
@@ -72,20 +79,47 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   }
 
   /**
-   * Every pick goes through the framing tool. "As it is" preselects the
-   * picture's own shape, so the ordinary case is one click, and the other
-   * presets are there when the banner should be flatter or taller than the
-   * file happens to be.
+   * Picking a file uploads the whole picture and then opens the editor. The
+   * original is what gets stored, so the crop stays a decision that can be
+   * revisited rather than something baked into the file.
    */
   async function handleFile(file: File) {
     setError(null);
     if (fileRef.current) fileRef.current.value = "";
+    setUploading(true);
     try {
       const { width, height } = await readImageSize(file);
-      setToCrop({ file, aspects: shapeOptions(width, height) });
+      const fd = new FormData();
+      // Scales the picture down if it is huge; never changes its proportions,
+      // so the size recorded here stays true and the crop maths holds.
+      fd.append("file", await shrinkImage(file));
+      const r = await uploadBannerImageAction(fd);
+      if (!r.ok) {
+        setError(r.message);
+        return;
+      }
+      setDraft((d) =>
+        d ? { ...d, image_url: r.url, image_width: width, image_height: height, crop: null } : d,
+      );
+      setEditing({ file, url: null, aspects: shapeOptions(width, height), crop: null });
     } catch {
+      // Without this the rejection escapes to the error boundary and the whole
+      // page reads "Səhifə yüklənmədi" over one oversized file.
       setError(t.owner.fleet.uploadFailed);
+    } finally {
+      setUploading(false);
     }
+  }
+
+  /** Clicking the picture reopens the editor on the stored original. */
+  function reframe() {
+    if (!draft?.image_url || !draft.image_width || !draft.image_height) return;
+    setEditing({
+      file: null,
+      url: draft.image_url,
+      aspects: shapeOptions(draft.image_width, draft.image_height),
+      crop: draft.crop,
+    });
   }
 
   /** The shapes on offer, the picture's own first (clamped to what fits). */
@@ -101,28 +135,6 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     return presets.filter((p, i) => i === 0 || Math.abs(p.value - own) > 0.05);
   }
 
-  async function upload(file: File, width: number, height: number) {
-    setToCrop(null);
-    setError(null);
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      // Shrinking keeps the upload inside the transport's body limit; it never
-      // changes the proportions, so the size recorded here stays right.
-      fd.append("file", await shrinkImage(file));
-      const r = await uploadBannerImageAction(fd);
-      if (r.ok) {
-        setDraft((d) => (d ? { ...d, image_url: r.url, image_width: width, image_height: height } : d));
-      } else setError(r.message);
-    } catch {
-      // Without this the rejection escapes to the error boundary and the whole
-      // page reads "Səhifə yüklənmədi" over one oversized file.
-      setError(t.owner.fleet.uploadFailed);
-    } finally {
-      setUploading(false);
-    }
-  }
-
   function save() {
     if (!draft) return;
     if (!draft.image_url) {
@@ -134,6 +146,10 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       image_url: draft.image_url,
       image_width: draft.image_width,
       image_height: draft.image_height,
+      crop_x: draft.crop?.x ?? null,
+      crop_y: draft.crop?.y ?? null,
+      crop_w: draft.crop?.w ?? null,
+      crop_h: draft.crop?.h ?? null,
       link_url: draft.link_url.trim() || null,
       is_active: draft.is_active,
       sort_order: Number(draft.sort_order) || 0,
@@ -189,10 +205,22 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
           <div className="space-y-2">
             <div className="text-sm font-medium">{t.admin.banners.image}</div>
             {draft.image_url && (
-              <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--border)]" style={{ aspectRatio: String(bannerAspect(draft)), maxHeight: BANNER_MAX_HEIGHT }}>
+              <button
+                type="button"
+                onClick={reframe}
+                title={t.owner.fleet.cropTitle}
+                className="group relative block w-full max-w-md overflow-hidden rounded-xl border border-[var(--border)]"
+                style={{ aspectRatio: String(bannerAspect(draft)), maxHeight: BANNER_MAX_HEIGHT }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={draft.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              </div>
+                <img src={draft.image_url} alt="" style={cropStyle(draft.crop)} />
+                {/* The picture is the control: clicking it reopens the editor. */}
+                <span className="absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100">
+                  <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">
+                    {t.owner.fleet.cropTitle}
+                  </span>
+                </span>
+              </button>
             )}
             <input
               ref={fileRef}
@@ -319,11 +347,12 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
         </div>
       )}
 
-      {toCrop && (
+      {editing && (
         <ImageCropper
-          file={toCrop.file}
-          aspects={toCrop.aspects}
-          outputWidth={BANNER_OUTPUT_WIDTH}
+          file={editing.file}
+          url={editing.url}
+          initialCrop={editing.crop}
+          aspects={editing.aspects}
           labels={{
             title: t.owner.fleet.cropTitle,
             hint: t.owner.fleet.cropHint,
@@ -333,10 +362,14 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
             cancel: t.common.cancel,
             confirm: t.owner.fleet.cropConfirm,
           }}
-          onCancel={() => setToCrop(null)}
-          onCropped={upload}
+          onCancel={() => setEditing(null)}
+          onCropped={(crop) => {
+            setDraft((d) => (d ? { ...d, crop } : d));
+            setEditing(null);
+          }}
         />
       )}
+
     </div>
   );
 }

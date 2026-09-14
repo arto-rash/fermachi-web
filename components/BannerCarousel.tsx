@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { BANNER_MAX_HEIGHT, carouselAspect } from "@/lib/banner";
+import { BANNER_MAX_HEIGHT, carouselAspect, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
@@ -56,11 +56,8 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           >
             <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(aspect), maxHeight: BANNER_MAX_HEIGHT }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={b.image_url}
-                alt={b.title ?? ""}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+              {/* Only the stored rectangle shows; the whole picture is behind it. */}
+              <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
               {b.title && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-5 pb-4 pt-12">
                   <div className="text-white font-bold text-lg sm:text-2xl drop-shadow-sm">

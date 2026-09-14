@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * Frame a picture before it is uploaded.
+ * Choose which part of a picture is shown.
  *
- * The shape the admin picks here is the shape the banner becomes, because the
- * cropped file is what gets stored. "As it is" keeps the picture's own
- * proportions, so the common case is one click; the other presets are there
- * when a banner should be flatter or taller than the source happens to be.
+ * It reports a rectangle rather than writing a new file, so the original is
+ * kept and the crop can be reopened and changed as often as anyone likes,
+ * widened again, or undone. Nothing is re-encoded, so the picture cannot
+ * degrade through repeated edits.
  *
+ * Takes either a freshly picked File or the URL of a picture already stored.
  * Pan by dragging or with the arrow keys, zoom with the slider, the wheel, or
  * a two-finger pinch. The framed region can never leave the picture, so there
  * are no empty gutters to explain away.
@@ -15,6 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { Crop } from "@/lib/banner";
 
 type Point = { x: number; y: number };
 
@@ -29,16 +31,21 @@ const NUDGE = 0.02;
 
 export function ImageCropper({
   file,
+  url,
+  initialCrop,
   aspects,
-  outputWidth,
   labels,
   onCancel,
   onCropped,
 }: {
-  file: File;
-  /** Shapes on offer; the first is selected. */
+  /** A freshly picked file, or null when reopening one already stored. */
+  file?: File | null;
+  /** The stored picture, when reopening. */
+  url?: string | null;
+  /** Where the last edit left it, so reopening resumes rather than restarts. */
+  initialCrop?: Crop | null;
+  /** Shapes on offer; the first is selected unless a crop is being resumed. */
   aspects: AspectOption[];
-  outputWidth: number;
   labels: {
     title: string;
     hint: string;
@@ -49,7 +56,7 @@ export function ImageCropper({
     confirm: string;
   };
   onCancel: () => void;
-  onCropped: (cropped: File, width: number, height: number) => void;
+  onCropped: (crop: Crop) => void;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -58,18 +65,20 @@ export function ImageCropper({
   const pinchFrom = useRef<{ distance: number; zoom: number } | null>(null);
 
   const [aspectKey, setAspectKey] = useState(aspects[0]?.key ?? "");
+  // A resumed crop is applied once, when the natural size first arrives.
+  const resumed = useRef(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [frameW, setFrameW] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [focal, setFocal] = useState<Point>({ x: 0.5, y: 0.5 });
-  const [busy, setBusy] = useState(false);
 
   const aspect = aspects.find((a) => a.key === aspectKey)?.value ?? aspects[0]?.value ?? 2.6;
 
-  // Derived from the file rather than held in state, so there is no render
-  // where the two disagree. Revoked when the file changes or we unmount.
-  const src = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(src), [src]);
+  // A picked file becomes an object URL; a stored picture is already one.
+  // Derived rather than held in state, so no render sees the two disagree.
+  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
+  const src = objectUrl ?? url ?? "";
 
   // The frame is fluid, so measure it rather than assuming a width.
   useEffect(() => {
@@ -126,7 +135,6 @@ export function ImageCropper({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
 
-  const outputHeight = Math.round(outputWidth / aspect);
 
   function reset() {
     setZoom(1);
@@ -187,37 +195,17 @@ export function ImageCropper({
     setFocal((f) => ({ x: clamp01(f.x + d.x), y: clamp01(f.y + d.y) }));
   }
 
-  async function confirm() {
-    const img = imgRef.current;
-    if (!img || !natural || !frameW) return;
-    setBusy(true);
-    try {
-      // Map the framed region back onto the original pixels.
-      const sx = -shown.x / scale;
-      const sy = -shown.y / scale;
-      const sw = frameW / scale;
-      const sh = frameH / scale;
-
-      const canvas = document.createElement("canvas");
-      canvas.width = outputWidth;
-      canvas.height = outputHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, outputWidth, outputHeight);
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
-
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-      if (!blob) return;
-      const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
-      onCropped(
-        new File([blob], name, { type: "image/jpeg", lastModified: Date.now() }),
-        outputWidth,
-        outputHeight,
-      );
-    } finally {
-      setBusy(false);
-    }
+  function confirm() {
+    if (!natural || !frameW) return;
+    // The framed region, expressed as fractions of the original so any client
+    // can render it without knowing anything about this screen's size.
+    const crop: Crop = {
+      x: clamp01(-shown.x / drawnW),
+      y: clamp01(-shown.y / drawnH),
+      w: clamp01(frameW / drawnW),
+      h: clamp01(frameH / drawnH),
+    };
+    onCropped(crop);
   }
 
   if (typeof document === "undefined") return null;
@@ -276,6 +264,17 @@ export function ImageCropper({
             onLoad={(e) => {
               const el = e.currentTarget;
               setNatural({ w: el.naturalWidth, h: el.naturalHeight });
+              // Reopening resumes where the last edit left off: the saved
+              // rectangle's centre becomes the focal point, and how much of the
+              // picture it covers becomes the zoom.
+              if (!resumed.current && initialCrop && initialCrop.w > 0) {
+                resumed.current = true;
+                setFocal({
+                  x: initialCrop.x + initialCrop.w / 2,
+                  y: initialCrop.y + initialCrop.h / 2,
+                });
+                setZoom(clampZoom(1 / Math.max(initialCrop.w, initialCrop.h)));
+              }
             }}
             className="absolute max-w-none select-none"
             style={{
@@ -307,24 +306,24 @@ export function ImageCropper({
               className="w-full"
             />
           </label>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={reset} disabled={busy}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>
             {labels.reset}
           </button>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="text-[11px] tabular-nums text-[var(--muted)]">
-            {outputWidth} × {outputHeight}
+            {natural ? `${Math.round(natural.w * (frameW / drawnW))} × ${Math.round(natural.h * (frameH / drawnH))}` : ""}
           </span>
           <span className="flex gap-2">
-            <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>
+            <button type="button" className="btn btn-ghost" onClick={onCancel}>
               {labels.cancel}
             </button>
             <button
               type="button"
               className="btn btn-primary"
               onClick={confirm}
-              disabled={busy || !natural}
+              disabled={!natural}
             >
               {labels.confirm}
             </button>

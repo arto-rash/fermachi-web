@@ -473,6 +473,8 @@ export interface Banner {
   /** The picture's own proportions; the slot follows them, within limits. */
   image_width?: number | null;
   image_height?: number | null;
+  /** The visible rectangle, in fractions of the original. Null shows all of it. */
+  crop?: { x: number; y: number; w: number; h: number } | null;
   /** Where a click navigates: an in-app path (e.g. "/discover") or a full URL. */
   link_url: string | null;
   is_active: boolean;
@@ -486,6 +488,10 @@ export interface BannerInput {
   image_url?: string;
   image_width?: number | null;
   image_height?: number | null;
+  crop_x?: number | null;
+  crop_y?: number | null;
+  crop_w?: number | null;
+  crop_h?: number | null;
   link_url?: string | null;
   is_active?: boolean;
   sort_order?: number;
