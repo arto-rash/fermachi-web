@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AiBanner } from "@/components/AiBanner";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
+import { WeatherStrip } from "@/components/WeatherStrip";
 import { BannerCarousel } from "@/components/BannerCarousel";
 import { GuestBar } from "@/components/GuestBar";
 import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
@@ -83,6 +84,8 @@ export default async function MarketplacePage({
           <div className="space-y-3">
             <BannerCarousel banners={banners} />
             {isGuest && <AiBanner href={loginHref("/ai", "ai")} blurb={t.guest.aiBlurb} />}
+            {/* The forecast is for the member's own land; a guest has none. */}
+            {!isGuest && <WeatherStrip />}
             <AuctionsStrip />
           </div>
         }

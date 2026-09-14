@@ -497,6 +497,46 @@ export interface BannerInput {
   sort_order?: number;
 }
 
+/** Our own vocabulary for the sky, so a provider swap never reaches the client. */
+export type WeatherCondition =
+  | "clear"
+  | "partly_cloudy"
+  | "cloudy"
+  | "rain"
+  | "storm"
+  | "snow"
+  | "fog";
+
+/** What the advice is about, so the card can pick an icon and a tone. */
+export type WeatherAdviceKey = "frost" | "rain" | "wind" | "heat" | "calm";
+
+export interface WeatherDay {
+  /** ISO date; the client formats it in its own locale. */
+  date: string;
+  min_c: number;
+  max_c: number;
+  wind_kmh: number;
+  rain_chance: number;
+  condition: WeatherCondition;
+}
+
+export interface Weather {
+  /** The farm's name when there is one, else the nearest settlement. */
+  place: string | null;
+  /** Whether the coordinates came from a farm or from the account. */
+  source: "farm" | "home";
+  lat: number;
+  lng: number;
+  temperature_c: number;
+  feels_like_c: number;
+  wind_kmh: number;
+  humidity: number;
+  condition: WeatherCondition;
+  /** The one line worth reading, already localized by the API. */
+  advice: { key: WeatherAdviceKey; message: string };
+  days: WeatherDay[];
+}
+
 export interface Booking {
   id: number;
   reference: string;

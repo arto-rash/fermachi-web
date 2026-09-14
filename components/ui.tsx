@@ -49,6 +49,13 @@ const ICON_PATHS = {
   funnel: "M4 5h16l-6 7v6.5l-4-2.2V12L4 5z",
   // Auction gavel: a tilted head on a handle, with the block underneath.
   gavel: "M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5zM12 8l-8.5 8.5 3 3L15 11M3.5 21h10",
+  // Weather. Few, long strokes for the same reason as the gear above: at 22px
+  // a drawn-out sun or a stippled rain shower turns into a smudge.
+  sun: "M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2.5v2M12 19.5v2M4.2 4.2l1.5 1.5M18.3 18.3l1.5 1.5M2.5 12h2M19.5 12h2M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5",
+  cloud: "M7.5 18.5h9.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4 3.3 3.3 0 0 0 .7 6.6z",
+  rain: "M7.5 15.5h9.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4 3.3 3.3 0 0 0 .7 6.6zM9 18.5l-1 3M13 18.5l-1 3M17 18.5l-1 3",
+  snow: "M7.5 15.5h9.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4 3.3 3.3 0 0 0 .7 6.6zM9 19.5h.01M13 21h.01M16.5 19.5h.01",
+  wind: "M3 8.5h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17.5h7",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

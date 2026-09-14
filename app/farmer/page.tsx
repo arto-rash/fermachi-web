@@ -1,6 +1,7 @@
 import { AiBanner } from "@/components/AiBanner";
 import { BannerCarousel } from "@/components/BannerCarousel";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
+import { WeatherStrip } from "@/components/WeatherStrip";
 import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -61,6 +62,7 @@ export default async function MemberHome({
         <div className="space-y-3">
           <BannerCarousel banners={banners} />
           <AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />
+          <WeatherStrip />
           <AuctionsStrip />
         </div>
       }

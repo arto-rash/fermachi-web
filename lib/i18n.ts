@@ -1442,6 +1442,31 @@ const az = {
     distanceAway: (km: string) => `${km} km uzaqda`,
     noPhoto: "Şəkil yoxdur",
   },
+  weather: {
+    title: "Hava",
+    forFarm: (name: string) => `${name} üçün`,
+    nearYou: "Sizin ərazi",
+    feelsLike: (t: number) => `Hiss olunan ${t}°`,
+    wind: (kmh: number) => `Külək ${kmh} km/s`,
+    humidity: (pct: number) => `Rütubət ${pct}%`,
+    rainChance: (pct: number) => `Yağış ehtimalı ${pct}%`,
+    nightLow: (t: number) => `Gecə ${t}°`,
+    outlook: "Növbəti günlər",
+    today: "Bu gün",
+    tomorrow: "Sabah",
+    noLocation: "Təsərrüfat əlavə edin ki, hava proqnozunu göstərək.",
+    unavailable: "Hava məlumatı hazırda əlçatan deyil.",
+    attribution: "Mənbə: OpenWeather",
+    condition: {
+      clear: "Aydın",
+      partly_cloudy: "Az buludlu",
+      cloudy: "Buludlu",
+      rain: "Yağışlı",
+      storm: "Tufanlı",
+      snow: "Qarlı",
+      fog: "Dumanlı",
+    },
+  },
   auction: {
     title: "Hərrac",
     subtitle: "Texnika, məhsul və mal-qara lotları",
@@ -3063,6 +3088,31 @@ const en: typeof az = {
     distanceAway: (km: string) => `${km} km away`,
     noPhoto: "No photo",
   },
+  weather: {
+    title: "Weather",
+    forFarm: (name: string) => `For ${name}`,
+    nearYou: "Your area",
+    feelsLike: (t: number) => `Feels like ${t}°`,
+    wind: (kmh: number) => `Wind ${kmh} km/h`,
+    humidity: (pct: number) => `Humidity ${pct}%`,
+    rainChance: (pct: number) => `${pct}% chance of rain`,
+    nightLow: (t: number) => `${t}° tonight`,
+    outlook: "The days ahead",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    noLocation: "Add a farm and we will show its forecast.",
+    unavailable: "The forecast is not available right now.",
+    attribution: "Source: OpenWeather",
+    condition: {
+      clear: "Clear",
+      partly_cloudy: "Partly cloudy",
+      cloudy: "Cloudy",
+      rain: "Rain",
+      storm: "Storms",
+      snow: "Snow",
+      fog: "Fog",
+    },
+  },
   auction: {
     title: "Auctions",
     subtitle: "Machinery, produce and livestock lots",
@@ -4682,6 +4732,31 @@ const ru: typeof az = {
     distanceAway: (km: string) => `${km} км от вас`,
     noPhoto: "Нет фото",
   },
+  weather: {
+    title: "Погода",
+    forFarm: (name: string) => `Для «${name}»`,
+    nearYou: "Ваш район",
+    feelsLike: (t: number) => `Ощущается как ${t}°`,
+    wind: (kmh: number) => `Ветер ${kmh} км/ч`,
+    humidity: (pct: number) => `Влажность ${pct}%`,
+    rainChance: (pct: number) => `Вероятность дождя ${pct}%`,
+    nightLow: (t: number) => `Ночью ${t}°`,
+    outlook: "Ближайшие дни",
+    today: "Сегодня",
+    tomorrow: "Завтра",
+    noLocation: "Добавьте хозяйство, и мы покажем прогноз.",
+    unavailable: "Прогноз сейчас недоступен.",
+    attribution: "Источник: OpenWeather",
+    condition: {
+      clear: "Ясно",
+      partly_cloudy: "Малооблачно",
+      cloudy: "Облачно",
+      rain: "Дождь",
+      storm: "Гроза",
+      snow: "Снег",
+      fog: "Туман",
+    },
+  },
   auction: {
     title: "Аукцион",
     subtitle: "Лоты техники, урожая и скота",
@@ -4941,6 +5016,17 @@ export function getDict(locale: Locale): Dict {
 }
 
 /** Translate a backend status string to the user's locale; falls back to the raw string. */
+/**
+ * The sky in words, and the glyph for it.
+ *
+ * Beside tStatus and tSector: the API sends a small fixed vocabulary rather
+ * than a provider's own codes, so there is never a value the client has not
+ * been taught to draw.
+ */
+export function tCondition(t: Dict, condition: string): string {
+  return (t.weather.condition as Record<string, string>)[condition] ?? condition;
+}
+
 export function tStatus(t: Dict, status: string | null | undefined): string {
   if (!status) return "–";
   const key = status as keyof Dict["status"];

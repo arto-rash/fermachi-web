@@ -39,6 +39,7 @@ import type {
   SupportThread,
   User,
   ListingContact,
+  Weather,
 } from "./api-types";
 
 // ---- Catalog (public) ----
@@ -600,6 +601,16 @@ export async function deleteAiConversation(id: number) {
 /** Stub-activate the FermachiAI subscription (payments not wired yet, #32). */
 export async function subscribeAi() {
   const r = await apiFetch<Envelope<User>>("/ai/subscribe", { method: "POST" });
+  return r.data;
+}
+
+// ---- Weather ----
+/**
+ * The forecast for the member's own land. Always 200: `data` is null when there
+ * is no location to report on, or the provider could not be reached.
+ */
+export async function getWeather(): Promise<Weather | null> {
+  const r = await apiFetch<{ data: Weather | null }>("/weather");
   return r.data;
 }
 
