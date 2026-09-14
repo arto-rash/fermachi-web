@@ -12,6 +12,7 @@
 
 import { useRef, useState } from "react";
 import type { useT } from "@/components/LocaleProvider";
+import { shrinkImage } from "@/lib/image-resize";
 import { tComponent, tLotGrade, tLotGradeHint, tRating } from "@/lib/i18n";
 import type { AuctionEvent, ConditionRating, LotGrade } from "@/lib/api-types";
 
@@ -260,10 +261,13 @@ export function ImageField({
     setUploading(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      // Phone photos are several MB; the upload transport caps well below that.
+      fd.append("file", await shrinkImage(file));
       const r = await onUpload(fd);
       if (r.ok) onChange(r.url);
       else setErr(r.message);
+    } catch {
+      setErr(t.owner.fleet.uploadFailed);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";

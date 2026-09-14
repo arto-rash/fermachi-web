@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { initials } from "@/lib/format";
+import { shrinkImage } from "@/lib/image-resize";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
 import { sellerProfileAction } from "@/lib/auth-actions";
 import { CountryCombobox } from "@/components/CountryCombobox";
@@ -296,10 +297,12 @@ function AvatarField({
     setUploading(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await shrinkImage(file));
       const r = await onUpload(fd);
       if (r.ok) onChange(r.url);
       else setErr(r.message);
+    } catch {
+      setErr(t.owner.fleet.uploadFailed);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useRef, useState, useTransition } from "react";
+import { shrinkImage } from "@/lib/image-resize";
 
 type UploadResult = { ok: true; url: string } | { ok: false; message: string };
 
@@ -33,12 +34,17 @@ export function SupportComposer({
     e.target.value = "";
     if (!file) return;
     setUploading(true);
-    const fd = new FormData();
-    fd.append("file", file);
     start(async () => {
-      const res = await uploadAction(fd);
-      setUploading(false);
-      if (res.ok) setAttachment(res.url);
+      try {
+        const fd = new FormData();
+        fd.append("file", await shrinkImage(file));
+        const res = await uploadAction(fd);
+        if (res.ok) setAttachment(res.url);
+      } catch {
+        // A screenshot that is too large must not take the thread down with it.
+      } finally {
+        setUploading(false);
+      }
     });
   }
 

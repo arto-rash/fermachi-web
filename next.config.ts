@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
       dynamic: 30,
       static: 120,
     },
+    // Uploads (listing photos, banners, avatars, support screenshots) go
+    // through a server action, whose request body Next caps at 1MB by default.
+    // A photo off a phone is several times that, so every upload over 1MB was
+    // rejected before the action ran and the page fell over with "Səhifə
+    // yüklənmədi". Images are shrunk in the browser first (lib/image-resize),
+    // so this is the safety net rather than the fix. Kept under Vercel's own
+    // 4.5MB serverless request ceiling, which this setting cannot raise.
+    serverActions: {
+      bodySizeLimit: "4mb",
+    },
   },
   // The seller area used to live under /owner/*; it's been merged into the one
   // unified member prefix /farmer/*. Redirect old links (bookmarks, notifications

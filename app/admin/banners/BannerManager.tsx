@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
+import { shrinkImage } from "@/lib/image-resize";
 import {
   createBannerAction,
   deleteBannerAction,
@@ -57,10 +58,16 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     setUploading(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      // A hero image straight off a camera or a designer's export is several
+      // MB, which the upload transport refuses. Shrink it first.
+      fd.append("file", await shrinkImage(file));
       const r = await uploadBannerImageAction(fd);
       if (r.ok) setDraft((d) => (d ? { ...d, image_url: r.url } : d));
       else setError(r.message);
+    } catch {
+      // Without this the rejection escapes to the error boundary and the whole
+      // page reads "Səhifə yüklənmədi" over one oversized file.
+      setError(t.owner.fleet.uploadFailed);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";

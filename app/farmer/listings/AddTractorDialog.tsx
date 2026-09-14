@@ -15,6 +15,7 @@ import {
   Labeled,
   LotGradeField,
 } from "@/components/listing-form/fields";
+import { humanSize, UPLOAD_BODY_LIMIT_BYTES } from "@/lib/image-resize";
 import { tListingType, tLotGrade, tService } from "@/lib/i18n";
 import type { AuctionEvent, Category, Listing, ListingType, LotGrade, PriceUnit, SaleMode } from "@/lib/api-types";
 
@@ -578,6 +579,14 @@ function VideoField({
 
   async function handleFile(file: File) {
     setErr(null);
+    // A video cannot be shrunk in the browser the way a photo can, and the
+    // upload transport refuses a body past UPLOAD_BODY_LIMIT_BYTES. Say so
+    // plainly instead of letting the request fail and take the page with it.
+    if (file.size > UPLOAD_BODY_LIMIT_BYTES) {
+      setErr(t.owner.fleet.videoTooLarge(humanSize(UPLOAD_BODY_LIMIT_BYTES)));
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();
@@ -585,6 +594,8 @@ function VideoField({
       const r = await onUpload(fd);
       if (r.ok) onChange(r.url);
       else setErr(r.message);
+    } catch {
+      setErr(t.owner.fleet.uploadFailed);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
