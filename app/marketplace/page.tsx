@@ -3,8 +3,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { AiBanner } from "@/components/AiBanner";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
+import { BannerCarousel } from "@/components/BannerCarousel";
 import { GuestBar } from "@/components/GuestBar";
-import { listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
+import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
 import { loginHref } from "@/lib/guest";
 import { getT } from "@/lib/locale";
@@ -52,9 +53,11 @@ export default async function MarketplacePage({
     initialSearch.lng = homeLng;
     initialSearch.radius_km = 50;
   }
-  const [categories, listingsRes] = await Promise.all([
+  const [categories, listingsRes, banners] = await Promise.all([
     listCategories(),
     searchListings(initialSearch),
+    // Best-effort: the promo strip is decoration, never a reason to fail the page.
+    listBanners().catch(() => []),
   ]);
 
   return (
@@ -78,6 +81,7 @@ export default async function MarketplacePage({
       <MarketplaceBrowser
         aiBanner={
           <div className="space-y-3">
+            <BannerCarousel banners={banners} />
             {isGuest && <AiBanner href={loginHref("/ai", "ai")} blurb={t.guest.aiBlurb} />}
             <AuctionsStrip />
           </div>

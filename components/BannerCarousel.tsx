@@ -36,7 +36,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   }
 
   return (
-    <div className="relative mb-6 overflow-hidden rounded-2xl border border-[var(--border)]">
+    <div className="relative overflow-hidden rounded-2xl border border-[var(--border)]">
       <div
         className="flex transition-transform duration-500 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}

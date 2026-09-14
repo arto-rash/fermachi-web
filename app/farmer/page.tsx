@@ -1,6 +1,7 @@
 import { AiBanner } from "@/components/AiBanner";
+import { BannerCarousel } from "@/components/BannerCarousel";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
-import { listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
+import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 import { MARKET_PAGE_SIZE } from "@/lib/pagination";
@@ -40,9 +41,11 @@ export default async function MemberHome({
     initialSearch.lng = homeLng;
     initialSearch.radius_km = 50;
   }
-  const [categories, listingsRes] = await Promise.all([
+  const [categories, listingsRes, banners] = await Promise.all([
     listCategories(),
     searchListings(initialSearch),
+    // Best-effort: the promo strip is decoration, never a reason to fail the page.
+    listBanners().catch(() => []),
   ]);
 
   return (
@@ -56,6 +59,7 @@ export default async function MemberHome({
       initialSegment={initialSegment}
       aiBanner={
         <div className="space-y-3">
+          <BannerCarousel banners={banners} />
           <AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />
           <AuctionsStrip />
         </div>

@@ -15,19 +15,23 @@ export async function AuctionsStrip() {
     .catch(() => null);
 
   return (
-    <Link href="/auctions" className="block press">
-      <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
-          <Icon name="gavel" size={26} />
+    // The strip sits in whatever column its host gives it, which on the
+    // marketplace is narrow even on a wide screen. Sizing off the viewport put
+    // the button next to the text in a 290px column and squeezed the subtitle
+    // into a four-line sliver, so the card measures itself instead.
+    <Link href="/auctions" className="block press @container">
+      <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
+        <span className="flex h-11 w-11 @md:h-12 @md:w-12 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
+          <Icon name="gavel" size={24} />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-lg font-extrabold">{t.auction.title}</span>
-          <span className="block text-sm text-[var(--muted)]">
+          <span className="block text-base @md:text-lg font-extrabold truncate">{t.auction.title}</span>
+          <span className="block text-sm text-[var(--muted)] line-clamp-2">
             {total != null && total > 0 ? t.auction.liveCount(total) : t.auction.subtitle}
           </span>
         </span>
-        <span className="hidden sm:inline-flex btn btn-outline btn-sm">{t.auction.browse}</span>
-        <Chevron dir="right" size={18} className="sm:hidden" />
+        <span className="hidden @md:inline-flex btn btn-outline btn-sm shrink-0">{t.auction.browse}</span>
+        <Chevron dir="right" size={18} className="@md:hidden shrink-0" />
       </div>
     </Link>
   );
