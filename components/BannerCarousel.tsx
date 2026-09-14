@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
+import { BANNER_ASPECT } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
@@ -49,7 +50,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             className="relative block text-left"
             style={{ flex: "0 0 100%" }}
           >
-            <div className="relative w-full aspect-[2.6/1] sm:aspect-[3.4/1] bg-[#eef1ea]">
+            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(BANNER_ASPECT) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={b.image_url}

@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
+import { ImageCropper } from "@/components/ImageCropper";
+import { BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH } from "@/lib/banner";
 import { shrinkImage } from "@/lib/image-resize";
 import {
   createBannerAction,
@@ -38,6 +40,8 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pending, start] = useTransition();
   const [uploading, setUploading] = useState(false);
+  // The picked file, held while the admin frames it.
+  const [toCrop, setToCrop] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -53,14 +57,22 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     });
   }
 
-  async function handleFile(file: File) {
+  /** Picking a file opens the cropper; nothing uploads until it is framed. */
+  function handleFile(file: File) {
+    setError(null);
+    setToCrop(file);
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  async function upload(cropped: File) {
+    setToCrop(null);
     setError(null);
     setUploading(true);
     try {
       const fd = new FormData();
-      // A hero image straight off a camera or a designer's export is several
-      // MB, which the upload transport refuses. Shrink it first.
-      fd.append("file", await shrinkImage(file));
+      // The cropper already writes a modest JPEG, but a pass here keeps the
+      // guarantee in one place for anything that skips it.
+      fd.append("file", await shrinkImage(cropped));
       const r = await uploadBannerImageAction(fd);
       if (r.ok) setDraft((d) => (d ? { ...d, image_url: r.url } : d));
       else setError(r.message);
@@ -70,7 +82,6 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       setError(t.owner.fleet.uploadFailed);
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -138,7 +149,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
           <div className="space-y-2">
             <div className="text-sm font-medium">{t.admin.banners.image}</div>
             {draft.image_url && (
-              <div className="relative w-full max-w-md aspect-[2.6/1] rounded-xl overflow-hidden border border-[var(--border)]">
+              <div className="relative w-full max-w-md rounded-xl overflow-hidden border border-[var(--border)]" style={{ aspectRatio: String(BANNER_ASPECT) }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={draft.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
               </div>
@@ -266,6 +277,24 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
             </div>
           ))}
         </div>
+      )}
+
+      {toCrop && (
+        <ImageCropper
+          file={toCrop}
+          aspect={BANNER_ASPECT}
+          outputWidth={BANNER_OUTPUT_WIDTH}
+          outputHeight={BANNER_OUTPUT_HEIGHT}
+          labels={{
+            title: t.owner.fleet.cropTitle,
+            hint: t.owner.fleet.cropHint,
+            zoom: t.owner.fleet.cropZoom,
+            cancel: t.common.cancel,
+            confirm: t.owner.fleet.cropConfirm,
+          }}
+          onCancel={() => setToCrop(null)}
+          onCropped={upload}
+        />
       )}
     </div>
   );
