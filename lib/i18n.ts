@@ -440,6 +440,8 @@ const az = {
     "new": "Yeni",
     variety: "Sort",
     grade: "Dərəcə",
+    mkt_code: "MKT kodu",
+    barcode: "Barkod",
   },
   unitShort: {
     per_hour: "saat",
@@ -2089,6 +2091,8 @@ const en: typeof az = {
     "new": "New",
     variety: "Variety",
     grade: "Grade",
+    mkt_code: "MKT code",
+    barcode: "Barcode",
   },
   unitShort: {
     per_hour: "hour",
@@ -3740,6 +3744,8 @@ const ru: typeof az = {
     "new": "Новый",
     variety: "Сорт",
     grade: "Класс",
+    mkt_code: "Код MKT",
+    barcode: "Штрихкод",
   },
   unitShort: {
     per_hour: "час",
