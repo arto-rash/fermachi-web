@@ -56,13 +56,10 @@ export function AuctionCard({ auction, href }: { auction: Auction; href: string 
             the grade drops to a second line instead, still whole. */}
         <div className="absolute inset-x-2.5 top-2.5 flex flex-wrap items-start justify-between gap-1.5">
           <div className="flex flex-wrap gap-1.5">
-            {live ? (
-              <span className="badge text-white shadow-sm" style={{ background: "var(--primary)" }}>
-                ● {t.auction.status.live}
-              </span>
-            ) : (
-              <Badge tone={STATUS_TONE[auction.status]}>{t.auction.status[auction.status]}</Badge>
-            )}
+            {/* No "Gedir" badge: the live tab is the default and every card in
+                it said the same word. A lot that is NOT running still says so,
+                because that is the part worth reading. */}
+            {!live && <Badge tone={STATUS_TONE[auction.status]}>{t.auction.status[auction.status]}</Badge>}
             {auction.is_extended && live && <Badge tone="amber">{t.auction.extended}</Badge>}
           </div>
           <div className="flex flex-wrap items-start gap-1.5">
