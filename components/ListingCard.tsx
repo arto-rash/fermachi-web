@@ -194,9 +194,10 @@ export function ListingCard({
         )}
       </div>
 
-      {/* Body. Every row below has a fixed height so that titles, badges,
-          sellers and prices line up across a grid row even when one product
-          has a two-line name and its neighbour has one. */}
+      {/* Body. The one-line rows keep a fixed height so they line up across a
+          grid row. The title does NOT: reserving two lines for it left 21px of
+          dead air under every single-line name, which is most of them, and the
+          price row is pinned to the bottom anyway. */}
       <div className="p-3.5 flex flex-col gap-1.5 flex-1">
         {/* Category first, small and quiet: it orients you before you read the
             name. One chip, one line. The type badge that used to sit beside it
@@ -208,7 +209,7 @@ export function ListingCard({
             : tListingType(t, listing.type)}
         </div>
 
-        <div className="font-semibold leading-snug line-clamp-2 h-[2.6rem] text-[15px]">
+        <div className="font-semibold leading-snug line-clamp-2 text-[15px]">
           {listing.title}
         </div>
 
@@ -219,7 +220,10 @@ export function ListingCard({
           {listing.provider?.name ?? listing.external_store_name ?? ""}
         </div>
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+        {/* Centred, not bottom-aligned: the button is 46px tall and the price
+            is one 20px line, so aligning their bottoms dropped the price to the
+            foot of the row and opened a gap under the seller. */}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <div className="min-w-0">
             {listing.price != null ? (
               <div className="truncate">
