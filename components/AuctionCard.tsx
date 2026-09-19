@@ -50,19 +50,25 @@ export function AuctionCard({ auction, href }: { auction: Auction; href: string 
         ) : (
           <div className="h-full w-full flex items-center justify-center text-xs text-[var(--muted)]">{t.card.noPhoto}</div>
         )}
-        <div className="absolute top-2.5 left-2.5 flex gap-1.5">
-          {live ? (
-            <span className="badge text-white shadow-sm" style={{ background: "var(--primary)" }}>
-              ● {t.auction.status.live}
-            </span>
-          ) : (
-            <Badge tone={STATUS_TONE[auction.status]}>{t.auction.status[auction.status]}</Badge>
-          )}
-          {auction.is_extended && live && <Badge tone="amber">{t.auction.extended}</Badge>}
-        </div>
-        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5">
-          {auction.am_leading && live && <Badge tone="green">{t.auction.youLead}</Badge>}
-          {listing?.lot_grade && <LotGradeBadge grade={listing.lot_grade} />}
+        {/* One wrapping row rather than two corners pinned independently: a
+            two-column phone card is narrower than "Gedir" plus a grade like
+            "İşlək / təmir olunan", and pinned corners simply overlapped. Here
+            the grade drops to a second line instead, still whole. */}
+        <div className="absolute inset-x-2.5 top-2.5 flex flex-wrap items-start justify-between gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {live ? (
+              <span className="badge text-white shadow-sm" style={{ background: "var(--primary)" }}>
+                ● {t.auction.status.live}
+              </span>
+            ) : (
+              <Badge tone={STATUS_TONE[auction.status]}>{t.auction.status[auction.status]}</Badge>
+            )}
+            {auction.is_extended && live && <Badge tone="amber">{t.auction.extended}</Badge>}
+          </div>
+          <div className="flex flex-wrap items-start gap-1.5">
+            {auction.am_leading && live && <Badge tone="green">{t.auction.youLead}</Badge>}
+            {listing?.lot_grade && <LotGradeBadge grade={listing.lot_grade} />}
+          </div>
         </div>
       </div>
 
