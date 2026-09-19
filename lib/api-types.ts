@@ -285,6 +285,8 @@ export interface Listing {
   rating_count: number;
   photo_url: string | null;
   photos?: string[];
+  /** The uncropped source behind each photo, parallel to `photos`. */
+  photos_original?: string[];
   video_url?: string | null;
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;

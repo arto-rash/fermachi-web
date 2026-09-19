@@ -54,6 +54,7 @@ export default async function AdminAuctionsPage({
                   <th className="px-4 py-3">{t.auction.attemptsTitle}</th>
                   <th className="px-4 py-3">{t.auction.endsAt}</th>
                   <th className="px-4 py-3">{t.auction.seller}</th>
+                  <th className="px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -76,6 +77,15 @@ export default async function AdminAuctionsPage({
                     </td>
                     <td className="px-4 py-3 text-[var(--muted)]">{fmtDateTime(a.ends_at, locale)}</td>
                     <td className="px-4 py-3 text-[var(--muted)]">{a.listing?.provider?.name ?? "–"}</td>
+                    <td className="px-4 py-3 text-right">
+                      {/* Correcting a lot is only offered while it can still be
+                          corrected: one bid and it is frozen for everyone. */}
+                      {a.bid_count === 0 && (
+                        <Link href={`/admin/auctions/${a.id}/edit`} className="btn btn-outline btn-sm">
+                          {t.common.edit}
+                        </Link>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -285,6 +285,8 @@ export interface ProviderListingBody {
   unit?: string | null;
   photo_url?: string | null;
   photo_urls?: string[];
+  /** The uncropped source behind each photo, so a crop stays undoable. */
+  photo_originals?: string[];
   video_url?: string | null;
   attributes?: Record<string, unknown> | null;
   /** fixed (default) or auction; the auction block is required in auction mode. */
@@ -465,6 +467,19 @@ export async function uploadImage(file: File) {
   const form = new FormData();
   form.append("file", file);
   return apiUpload<{ url: string; path: string }>("/uploads/image", form);
+}
+/**
+ * Re-frame a picture that is already stored, into a new file.
+ *
+ * The rectangle is in fractions of the picture, which is what the cropper
+ * reports; the server resolves the URL back to its own disk and crops there,
+ * so nothing has to be downloaded into the browser and no CORS rule applies.
+ */
+export async function cropImage(url: string, crop: { x: number; y: number; w: number; h: number }) {
+  return apiFetch<{ url: string; path: string }>("/uploads/crop", {
+    method: "POST",
+    body: { url, ...crop },
+  });
 }
 export async function uploadVideo(file: File) {
   const form = new FormData();
