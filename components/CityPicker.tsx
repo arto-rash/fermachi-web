@@ -139,9 +139,20 @@ export function CityPicker({
             }}
             onKeyDown={onKeyDown}
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden>
-            ⌄
-          </span>
+          <svg
+            className={`pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)] transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M5 7.5l5 5 5-5" />
+          </svg>
         </div>
         <button
           type="button"
