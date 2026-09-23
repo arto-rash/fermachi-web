@@ -41,6 +41,7 @@ import type {
   ListingContact,
   Weather,
 } from "./api-types";
+import type { City } from "./cities";
 
 // ---- Catalog (public) ----
 export async function listCategories(type?: ListingType) {
@@ -50,6 +51,11 @@ export async function listCategories(type?: ListingType) {
     // on every render of the book / discovery pages.
     next: { revalidate: 3600 },
   });
+  return r.data;
+}
+/** Cities and districts a listing can be placed in. Static data, so cached for a day. */
+export async function listCities() {
+  const r = await apiFetchPublic<{ data: City[] }>("/cities", { next: { revalidate: 86400 } });
   return r.data;
 }
 export async function getCategory(id: number) {
@@ -278,6 +284,7 @@ export interface ProviderListingBody {
   price?: number | null;
   price_unit?: PriceUnit | null;
   currency?: string | null;
+  city?: string | null;
   current_lat?: number | null;
   current_lng?: number | null;
   service_radius_km?: number | null;

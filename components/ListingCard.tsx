@@ -185,10 +185,15 @@ export function ListingCard({
             </span>
           </div>
         )}
-        {listing.distance_km != null && (
+        {(listing.distance_km != null || listing.location.city_name) && (
           <div className="absolute bottom-2.5 left-2.5">
             <span className="badge badge-gray bg-white/90 backdrop-blur-sm">
-              {t.card.distanceAway(listing.distance_km.toFixed(1))}
+              {[
+                listing.location.city_name ? `📍 ${listing.location.city_name}` : null,
+                listing.distance_km != null ? t.card.distanceAway(listing.distance_km.toFixed(1)) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           </div>
         )}

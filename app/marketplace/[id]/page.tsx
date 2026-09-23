@@ -277,6 +277,15 @@ export default async function ListingDetailPage({
             )}
           </Card>
 
+          {listing.location.city_name && (
+            <Card className="p-5">
+              <div className="text-xs uppercase tracking-wide text-[var(--muted)]">
+                {t.cityPicker.label.replace(" *", "")}
+              </div>
+              <div className="font-medium mt-1">📍 {listing.location.city_name}</div>
+            </Card>
+          )}
+
           {listing.location.service_radius_km != null && (
             <Card className="p-5">
               <div className="text-xs uppercase tracking-wide text-[var(--muted)]">

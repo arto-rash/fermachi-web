@@ -275,6 +275,9 @@ export interface Listing {
   unit: string | null;
   quantity_available: number | null;
   location: {
+    /** Slug from GET /cities, and its name in the request's locale. */
+    city?: string | null;
+    city_name?: string | null;
     lat: number | null;
     lng: number | null;
     service_radius_km: number | null;

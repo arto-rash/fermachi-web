@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/AppShell";
 import { AdminListingForm } from "./AdminListingForm";
 import { getT } from "@/lib/locale";
-import { adminListUsers, listAuctionEvents, listCategories, pickArray } from "@/lib/services";
+import { adminListUsers, listAuctionEvents, listCategories, listCities, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminNewListingPage() {
   await requireRole("admin");
 
-  const [t, categories, salesRes, membersRes] = await Promise.all([
+  const [t, categories, salesRes, membersRes, cities] = await Promise.all([
     getT(),
     listCategories(),
     // Sales a lot can be filed into. Best-effort: without them a lot just runs
@@ -19,6 +19,7 @@ export default async function AdminNewListingPage() {
     // Who an admin may post on behalf of. A long list is fine in a select;
     // most stock goes up under Fermachi anyway.
     adminListUsers({ per_page: 200 }).catch(() => null),
+    listCities().catch(() => []),
   ]);
 
   return (
@@ -26,6 +27,7 @@ export default async function AdminNewListingPage() {
       <PageHeader title={t.auction.form.createTitle} subtitle={t.auction.form.createSubtitle} />
       <AdminListingForm
         categories={categories}
+        cities={cities}
         sales={salesRes?.data ?? []}
         members={membersRes ? pickArray(membersRes) : []}
       />

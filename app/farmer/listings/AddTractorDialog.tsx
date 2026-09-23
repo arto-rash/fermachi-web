@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, useTransition  } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/CategoryPicker";
-import { useT } from "@/components/LocaleProvider";
+import { CityPicker, type CityValue } from "@/components/CityPicker";
+import { useLocale, useT } from "@/components/LocaleProvider";
 import { Fab } from "@/components/Fab";
 import { addTractorAction, editTractorAction, uploadImageAction, uploadVideoAction } from "./actions";
 import {
@@ -18,6 +19,7 @@ import {
 import { humanSize, UPLOAD_BODY_LIMIT_BYTES } from "@/lib/image-resize";
 import { tListingType, tLotGrade, tService } from "@/lib/i18n";
 import type { AuctionEvent, Category, Listing, ListingType, LotGrade, PriceUnit, SaleMode } from "@/lib/api-types";
+import { guessCity, type City } from "@/lib/cities";
 
 
 const PRICE_UNITS: PriceUnit[] = [
@@ -29,16 +31,43 @@ const PRICE_UNITS: PriceUnit[] = [
   "per_kg",
 ];
 
+/**
+ * Where the form opens: the listing's own place when editing, else a guess
+ * from the seller's profile region, so most sellers never touch the field.
+ */
+function initialCity(cities: City[], editing?: Listing, region?: string | null): CityValue | null {
+  const loc = editing?.location;
+  const own = loc?.city ? cities.find((c) => c.slug === loc.city) : null;
+  if (own) {
+    const pinned = loc?.lat != null && loc?.lng != null;
+    return {
+      slug: own.slug,
+      lat: pinned ? loc!.lat! : own.lat,
+      lng: pinned ? loc!.lng! : own.lng,
+      exact: pinned && (Math.abs(loc!.lat! - own.lat) > 1e-4 || Math.abs(loc!.lng! - own.lng) > 1e-4),
+    };
+  }
+  if (editing) return null;
+  const guess = guessCity(cities, region);
+  return guess ? { slug: guess.slug, lat: guess.lat, lng: guess.lng, exact: false } : null;
+}
+
 // Common goods units offered as a dropdown; "other" reveals a free-text field.
 const UNIT_OPTIONS = ["kq", "ton", "litr", "ədəd", "kisə"];
 
 export function AddListingDialog({
   categories,
+  cities = [],
+  defaultRegion = null,
   editing,
   sales = [],
   trigger = "button",
 }: {
   categories: Category[];
+  /** Places a listing can be in (GET /cities). Empty if that call failed. */
+  cities?: City[];
+  /** The seller's profile region, used to pre-pick the city on a new listing. */
+  defaultRegion?: string | null;
   /** Open sales a lot can be filed into; empty when none are scheduled. */
   sales?: AuctionEvent[];
   /** When provided, the dialog edits this listing instead of creating a new one. */
@@ -48,7 +77,7 @@ export function AddListingDialog({
    * so this dialog is the only way to create one). */
   trigger?: "button" | "outline" | "fab";
 }) {
-  const t = useT();
+  const { t, locale } = useLocale();
   const isEdit = !!editing;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,10 +119,17 @@ export function AddListingDialog({
   const titleFilled = () =>
     !!(new FormData(formRef.current ?? undefined).get("title") as string | null)?.trim();
   const canAdvance = step === 1 ? categoryId > 0 : true;
+  const [city, setCity] = useState<CityValue | null>(() => initialCity(cities, editing, defaultRegion));
+  // Only demanded when the list loaded; a failed fetch must not block posting.
+  const cityMissing = cities.length > 0 && !city;
 
   function goNext() {
     if (step === 2 && !titleFilled()) {
       setError(t.owner.fleet.titleLabel);
+      return;
+    }
+    if (step === 3 && cityMissing) {
+      setError(t.cityPicker.required);
       return;
     }
     setError(null);
@@ -126,6 +162,8 @@ export function AddListingDialog({
         rows.push({ label: t.owner.fleet.priceLabel.replace(" *", ""), value: val("price") });
       }
       if (isGoods) rows.push({ label: t.owner.fleet.quantityLabel.replace(" *", ""), value: val("quantity_available") });
+      const place = cities.find((c) => c.slug === city?.slug);
+      if (place) rows.push({ label: t.cityPicker.label.replace(" *", ""), value: place.name[locale] });
       setSummary(rows);
     }
     setStep(step + 1);
@@ -186,7 +224,8 @@ export function AddListingDialog({
     setSaleMode(editing?.sale_mode ?? "fixed");
     setLotGrade(editing?.lot_grade ?? "reparable");
     setEventId("");
-  }, [open, editing]);
+    setCity(initialCity(cities, editing, defaultRegion));
+  }, [open, editing, cities, defaultRegion]);
   const editHp =
     typeof editing?.attributes?.horsepower === "number"
       ? (editing.attributes.horsepower as number)
@@ -282,6 +321,11 @@ export function AddListingDialog({
               <input type="hidden" name="sale_mode" value={isAuction ? "auction" : "fixed"} />
               <input type="hidden" name="lot_grade" value={isAuction ? lotGrade : ""} />
               <input type="hidden" name="auction_event_id" value={inSale ? eventId : ""} />
+              {/* The place, plus its point for located listings. Goods stay
+                  unpinned so "nearby" searches keep listing them. */}
+              <input type="hidden" name="city" value={city?.slug ?? ""} />
+              <input type="hidden" name="current_lat" value={!isGoods && city ? city.lat : ""} />
+              <input type="hidden" name="current_lng" value={!isGoods && city ? city.lng : ""} />
               <div className={step === 1 ? "space-y-5" : "hidden"}>
                 <Labeled label={t.owner.fleet.categoryLabel}>
                   <CategoryPicker
@@ -428,6 +472,17 @@ export function AddListingDialog({
                 </Labeled>
               </div>
 
+              {cities.length > 0 && (
+                <div className="border-t border-[var(--border)] pt-5">
+                  {/* Not <Labeled>: a <label> around the list and the locate
+                      button would re-focus the input on every click inside. */}
+                  <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
+                    {isGoods ? t.cityPicker.goodsLabel : t.cityPicker.label}
+                  </span>
+                  <CityPicker cities={cities} value={city} onChange={setCity} invalid={!!error && cityMissing} />
+                </div>
+              )}
+
               {isGoods ? (
                 <div className="border-t border-[var(--border)] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
@@ -467,21 +522,7 @@ export function AddListingDialog({
                 </div>
               ) : (
                 <div className="border-t border-[var(--border)] pt-5 space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <Input
-                      name="current_lat"
-                      label={t.owner.fleet.latLabel}
-                      type="number"
-                      step="0.000001"
-                      defaultValue={editing?.location.lat ?? undefined}
-                    />
-                    <Input
-                      name="current_lng"
-                      label={t.owner.fleet.lngLabel}
-                      type="number"
-                      step="0.000001"
-                      defaultValue={editing?.location.lng ?? undefined}
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input
                       name="service_radius_km"
                       label={t.owner.fleet.radiusLabel}

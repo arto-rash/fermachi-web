@@ -94,6 +94,7 @@ export function parseBody(formData: FormData): ProviderListingBody {
     price: isAuction ? null : num("price"),
     price_unit: isAuction ? null : price_unit,
     currency: "AZN",
+    city: get("city") || null,
     current_lat: num("current_lat"),
     current_lng: num("current_lng"),
     service_radius_km: num("service_radius_km"),

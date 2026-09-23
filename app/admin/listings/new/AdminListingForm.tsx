@@ -12,6 +12,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/CategoryPicker";
+import { CityPicker, type CityValue } from "@/components/CityPicker";
 import { useT } from "@/components/LocaleProvider";
 import { Card } from "@/components/ui";
 import {
@@ -26,6 +27,7 @@ import { createAdminListingAction } from "../actions";
 import { uploadImageAction } from "@/app/farmer/listings/actions";
 import { tBillingUnit, tListingType } from "@/lib/i18n";
 import type { AuctionEvent, Category, ListingType, LotGrade, PriceUnit, SaleMode, User } from "@/lib/api-types";
+import type { City } from "@/lib/cities";
 
 const LISTING_TYPES: ListingType[] = ["rental", "service", "goods"];
 const PRICE_UNITS: PriceUnit[] = ["per_hour", "per_day", "per_hectare", "per_trip", "per_item", "per_kg"];
@@ -33,10 +35,13 @@ const UNIT_OPTIONS = ["kq", "ton", "litr", "ədəd", "kisə"];
 
 export function AdminListingForm({
   categories,
+  cities = [],
   sales,
   members,
 }: {
   categories: Category[];
+  /** Places a listing can be in. Optional here: stock is often Fermachi's own yard. */
+  cities?: City[];
   sales: AuctionEvent[];
   /** Members an admin can post on behalf of. Empty picks Fermachi. */
   members: User[];
@@ -53,6 +58,7 @@ export function AdminListingForm({
   const [eventId, setEventId] = useState("");
   const [unit, setUnit] = useState(UNIT_OPTIONS[0]);
   const [photoUrl, setPhotoUrl] = useState("");
+  const [city, setCity] = useState<CityValue | null>(null);
 
   const isGoods = type === "goods";
   const isAuction = isGoods && saleMode === "auction";
@@ -123,6 +129,18 @@ export function AdminListingForm({
         <Labeled label={t.owner.fleet.descLabel}>
           <textarea name="description" className="input min-h-[72px]" placeholder={t.common.optional} />
         </Labeled>
+
+        {cities.length > 0 && (
+          <div>
+            <span className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
+              {(isGoods ? t.cityPicker.goodsLabel : t.cityPicker.label).replace(" *", "")}
+            </span>
+            <CityPicker cities={cities} value={city} onChange={setCity} />
+            <input type="hidden" name="city" value={city?.slug ?? ""} />
+            <input type="hidden" name="current_lat" value={!isGoods && city ? city.lat : ""} />
+            <input type="hidden" name="current_lng" value={!isGoods && city ? city.lng : ""} />
+          </div>
+        )}
 
         <input type="hidden" name="photo_url" value={photoUrl} />
         <ImageField t={t} value={photoUrl} onChange={setPhotoUrl} onUpload={uploadImageAction} />
