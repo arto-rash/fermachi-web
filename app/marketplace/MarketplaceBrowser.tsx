@@ -170,12 +170,32 @@ export function MarketplaceBrowser({
       {/* On a laptop the search and the filters sit on one line: a single input
           stretched across 1200px reads as an empty page, not a search. */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        <input
-          className="input lg:max-w-md"
-          placeholder={t.discover.searchPlaceholder}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        {/* "Near me" is a toggle, not a shelf, so it sits beside the search
+            instead of at the end of the chip rail, where phones scrolled it
+            off the right edge. */}
+        <div className="flex gap-2 lg:max-w-md lg:flex-1">
+          <input
+            className="input min-w-0 flex-1"
+            placeholder={t.discover.searchPlaceholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {hasHome && (
+            <button
+              type="button"
+              onClick={() => setNearMe((v) => !v)}
+              aria-pressed={nearMe}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-colors ${
+                nearMe
+                  ? "bg-[var(--primary)] border-[var(--primary)] text-white"
+                  : "bg-white border-[var(--border)] text-[var(--foreground)] hover:bg-[#f0f3ec]"
+              }`}
+            >
+              <Icon name="pin" size={14} />
+              {t.discover.nearMe}
+            </button>
+          )}
+        </div>
 
         {/* One rail that scrolls: four chips wrapping onto a second line at
           phone width looked broken. Negative margins let it bleed to the
@@ -192,18 +212,6 @@ export function MarketplaceBrowser({
             }}
           />
         ))}
-        {hasHome && (
-          <Chip
-            label={
-              <span className="inline-flex items-center gap-1">
-                <Icon name="pin" size={13} />
-                {t.discover.nearMe}
-              </span>
-            }
-            active={nearMe}
-            onClick={() => setNearMe((v) => !v)}
-          />
-        )}
         </div>
       </div>
 
