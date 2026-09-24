@@ -70,8 +70,10 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const height = width ? (expanded ? fullH : stripH) : undefined;
 
   // The picture's own box. Open: exactly its proportions at the full height.
-  // Resting: as wide as the column, so the strip shows a band through its
-  // middle rather than a squashed or letterboxed picture.
+  // Resting: as wide as the column and pinned to the top, so the strip shows
+  // the top of the picture (where headlines sit) rather than a squashed or
+  // letterboxed one. Open, the box is exactly the banner's height, so the
+  // same top anchor is also centred.
   const pic = expanded
     ? { width: fullH * aspect, height: fullH }
     : { width, height: width / aspect };
@@ -119,7 +121,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             />
             {width > 0 && (
               <div
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden transition-[width,height] duration-500 ease-out"
+                className="absolute left-1/2 top-0 -translate-x-1/2 overflow-hidden transition-[width,height] duration-500 ease-out"
                 style={pic}
               >
                 {/* Only the stored rectangle shows; the whole picture is behind it. */}
