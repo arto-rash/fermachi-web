@@ -170,12 +170,14 @@ export function MarketplaceBrowser({
       {/* On a laptop the search and the filters sit on one line: a single input
           stretched across 1200px reads as an empty page, not a search. */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        {/* "Near me" is a toggle, not a shelf, so it sits beside the search
-            instead of at the end of the chip rail, where phones scrolled it
-            off the right edge. */}
-        <div className="flex gap-2 lg:max-w-md lg:flex-1">
+        {/* "Near me" narrows the search rather than picking a shelf, so it
+            lives inside the search field as a quiet toggle: a solid button
+            beside it read as a second selected chip. */}
+        <div className="relative lg:max-w-md lg:flex-1">
           <input
-            className="input min-w-0 flex-1"
+            className="input w-full"
+            // Inline: the unlayered .input padding outranks a Tailwind pr-*.
+            style={hasHome ? { paddingRight: "9rem" } : undefined}
             placeholder={t.discover.searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -185,10 +187,10 @@ export function MarketplaceBrowser({
               type="button"
               onClick={() => setNearMe((v) => !v)}
               aria-pressed={nearMe}
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-colors ${
+              className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors ${
                 nearMe
-                  ? "bg-[var(--primary)] border-[var(--primary)] text-white"
-                  : "bg-white border-[var(--border)] text-[var(--foreground)] hover:bg-[#f0f3ec]"
+                  ? "border-primary/25 bg-primary/10 text-[var(--primary)]"
+                  : "border-transparent text-[var(--muted)] hover:bg-[#f0f3ec] hover:text-[var(--foreground)]"
               }`}
             >
               <Icon name="pin" size={14} />
