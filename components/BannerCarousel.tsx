@@ -1,39 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { bannerMaxWidth, carouselAspect, cropStyle } from "@/lib/banner";
+import { BANNER_MAX_HEIGHT, carouselAspect, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
+/** The resting strip's height, as a share of the column width, within bounds. */
+const STRIP_RATIO = 1 / 9;
+const STRIP_MIN = 96;
+const STRIP_MAX = 150;
 
 /**
- * Promo banner carousel for the top of the dashboard. Web gets prev/next
- * buttons and clickable dots; it also auto-advances every 5s. A click opens the
- * banner's link (an in-app path via the router, or an external URL in a new
- * tab). Renders nothing when there are no active banners.
+ * Promo banner carousel for the top of the dashboard.
+ *
+ * On a laptop it rests as a narrow strip across the whole column, shaded at the
+ * bottom, so the catalogue starts above the fold. Hovering (or tabbing into it)
+ * opens the whole picture at its own proportions; a blurred copy fills the
+ * sides of a column wider than the picture. Touch screens have no hover and a
+ * narrow column where the full banner is already short, so they always see it
+ * whole.
+ *
+ * Auto-advances every 5s (paused while open). A click opens the banner's link:
+ * an in-app path via the router, an external URL in a new tab.
  */
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [width, setWidth] = useState(0);
+  const [canHover, setCanHover] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
   const count = banners.length;
 
-  // Auto-advance, wrapping back to the first slide.
   useEffect(() => {
-    if (count <= 1) return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const sync = () => setCanHover(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [count]);
+
+  // Auto-advance, wrapping back to the first slide. Held while someone is
+  // looking at the opened banner.
+  useEffect(() => {
+    if (count <= 1 || open) return;
     const id = setInterval(() => setIndex((i) => (i + 1) % count), AUTO_ADVANCE_MS);
     return () => clearInterval(id);
-  }, [count]);
+  }, [count, open]);
 
   if (count === 0) return null;
 
-  // One box for the whole strip, set by the tallest banner, so rotating slides
-  // never resize the page under the reader. A lone banner gets its own shape.
+  // One shape for the whole carousel, set by the tallest banner, so rotating
+  // slides never resize the page under the reader.
   const aspect = carouselAspect(banners);
+  const fullH = width ? Math.min(width / aspect, BANNER_MAX_HEIGHT) : 0;
+  const stripH = Math.min(STRIP_MAX, Math.max(STRIP_MIN, width * STRIP_RATIO));
+  // Collapse only where it saves real space and a pointer can open it again.
+  const collapsible = canHover && fullH > stripH * 1.4;
+  const expanded = !collapsible || open;
+  const height = width ? (expanded ? fullH : stripH) : undefined;
+
+  // The picture's own box. Open: exactly its proportions at the full height.
+  // Resting: as wide as the column, so the strip shows a band through its
+  // middle rather than a squashed or letterboxed picture.
+  const pic = expanded
+    ? { width: fullH * aspect, height: fullH }
+    : { width, height: width / aspect };
 
   const go = (next: number) => setIndex(((next % count) + count) % count);
 
-  function open(b: Banner) {
+  function follow(b: Banner) {
     const link = b.link_url?.trim();
     if (!link) return;
     if (/^https?:\/\//i.test(link)) window.open(link, "_blank", "noopener,noreferrer");
@@ -41,34 +86,56 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   }
 
   return (
-    // Bounded by width so the ratio holds on every screen; centred, because a
-    // column wider than this leaves room on both sides.
     <div
-      className="relative mx-auto overflow-hidden rounded-2xl border border-[var(--border)]"
-      style={{ maxWidth: bannerMaxWidth(aspect) }}
+      ref={boxRef}
+      className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm transition-[height,box-shadow] duration-500 ease-out hover:shadow-lg"
+      style={{ height, aspectRatio: width ? undefined : String(aspect) }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
     >
       <div
-        className="flex transition-transform duration-500 ease-out"
+        className="flex h-full transition-transform duration-500 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
         {banners.map((b) => (
           <button
             key={b.id}
             type="button"
-            onClick={() => open(b)}
-            className="relative block text-left"
+            onClick={() => follow(b)}
+            className="relative block h-full overflow-hidden text-left"
             style={{ flex: "0 0 100%" }}
           >
-            <div className="relative w-full bg-[#eef1ea]" style={{ aspectRatio: String(aspect) }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {/* Only the stored rectangle shows; the whole picture is behind it. */}
-              <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
+            {/* Fills the sides when the column is wider than the picture. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={b.image_url}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
+            />
+            {width > 0 && (
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden transition-[width,height] duration-500 ease-out"
+                style={pic}
+              >
+                {/* Only the stored rectangle shows; the whole picture is behind it. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
+              </div>
+            )}
+            {/* The strip's bottom shade, which also carries the title. It
+                lightens once the banner opens so the picture reads whole. */}
+            <div
+              className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-5 pb-3 transition-opacity duration-500 ${
+                expanded ? "pt-12 opacity-80" : "top-0 pt-0 opacity-100"
+              } flex items-end`}
+            >
               {b.title && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-5 pb-4 pt-12">
-                  <div className="text-white font-bold text-lg sm:text-2xl drop-shadow-sm">
-                    {b.title}
-                  </div>
-                </div>
+                <div className="font-bold text-white drop-shadow-sm text-base sm:text-xl">{b.title}</div>
               )}
             </div>
           </button>
@@ -93,7 +160,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           >
             ›
           </button>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+          <div className="absolute bottom-3 right-5 flex gap-1.5">
             {banners.map((_, i) => (
               <button
                 key={i}
