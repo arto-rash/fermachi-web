@@ -12,6 +12,35 @@ import { loginHref } from "@/lib/guest";
 import { searchMarket, type MarketFilters } from "./actions";
 
 const NEAR_ME_KM = 50;
+/** The member's last near-me choice, so turning it off sticks. */
+const NEAR_ME_KEY = "fm_near_me";
+
+type Point = { lat: number; lng: number };
+
+function readChoice(): string | null {
+  try {
+    return localStorage.getItem(NEAR_ME_KEY);
+  } catch {
+    return null;
+  }
+}
+function saveChoice(v: "on" | "off") {
+  try {
+    localStorage.setItem(NEAR_ME_KEY, v);
+  } catch {
+    /* private mode: the choice just isn't remembered */
+  }
+}
+function currentPosition(): Promise<Point> {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) return reject(new Error("unsupported"));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      reject,
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  });
+}
 
 function Chip({
   label,
@@ -68,12 +97,61 @@ export function MarketplaceBrowser({
 }) {
   const t = useT();
   const router = useRouter();
-  const hasHome = homeLat != null && homeLng != null;
+  // The registration pin, only a fallback now: "near me" means where the
+  // device is, which for a farmer is usually not where they signed up.
+  const home: Point | null = homeLat != null && homeLng != null ? { lat: homeLat, lng: homeLng } : null;
 
   const [segment, setSegment] = useState<Segment | null>(initialSegment);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const [nearMe, setNearMe] = useState(hasHome);
+  // Off until a position is known. Never prompts on page load; it switches
+  // itself on only when the browser has already granted location.
+  const [nearMe, setNearMe] = useState(false);
+  const [here, setHere] = useState<Point | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [nearNote, setNearNote] = useState<string | null>(null);
+
+  async function enableNearMe(silent: boolean) {
+    setLocating(true);
+    setNearNote(null);
+    try {
+      setHere(await currentPosition());
+      setNearMe(true);
+      saveChoice("on");
+    } catch {
+      if (home) {
+        setHere(home);
+        setNearMe(true);
+        saveChoice("on");
+      } else if (!silent) {
+        setNearNote(t.discover.nearMeFailed);
+      }
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  function toggleNearMe() {
+    if (locating) return;
+    if (nearMe) {
+      setNearMe(false);
+      saveChoice("off");
+    } else {
+      void enableNearMe(false);
+    }
+  }
+
+  // Returning member who already allowed location: turn it back on quietly.
+  useEffect(() => {
+    if (readChoice() === "off" || !navigator.permissions) return;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((p) => {
+        if (p.state === "granted") void enableNearMe(true);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [items, setItems] = useState<Listing[]>(listings);
   const [meta, setMeta] = useState<PageMeta>(initialMeta);
@@ -102,9 +180,9 @@ export function MarketplaceBrowser({
     segment,
     categoryId,
     q,
-    lat: nearMe && hasHome ? homeLat : null,
-    lng: nearMe && hasHome ? homeLng : null,
-    radiusKm: nearMe && hasHome ? NEAR_ME_KM : null,
+    lat: nearMe && here ? here.lat : null,
+    lng: nearMe && here ? here.lng : null,
+    radiusKm: nearMe && here ? NEAR_ME_KM : null,
   });
 
   // Refetch page 1 from the server whenever a filter changes. The first render
@@ -128,7 +206,7 @@ export function MarketplaceBrowser({
         if (id === reqId.current) setLoading(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segment, categoryId, nearMe, debouncedQ]);
+  }, [segment, categoryId, nearMe, here, debouncedQ]);
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
@@ -173,19 +251,20 @@ export function MarketplaceBrowser({
         {/* "Near me" narrows the search rather than picking a shelf, so it
             lives inside the search field as a quiet toggle: a solid button
             beside it read as a second selected chip. */}
-        <div className="relative lg:max-w-md lg:flex-1">
-          <input
-            className="input w-full"
-            // Inline: the unlayered .input padding outranks a Tailwind pr-*.
-            style={hasHome ? { paddingRight: "9rem" } : undefined}
-            placeholder={t.discover.searchPlaceholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {hasHome && (
+        <div className="lg:max-w-md lg:flex-1">
+          <div className="relative">
+            <input
+              className="input w-full"
+              // Inline: the unlayered .input padding outranks a Tailwind pr-*.
+              style={{ paddingRight: "9rem" }}
+              placeholder={t.discover.searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <button
               type="button"
-              onClick={() => setNearMe((v) => !v)}
+              onClick={toggleNearMe}
+              disabled={locating}
               aria-pressed={nearMe}
               className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors ${
                 nearMe
@@ -194,9 +273,10 @@ export function MarketplaceBrowser({
               }`}
             >
               <Icon name="pin" size={14} />
-              {t.discover.nearMe}
+              {locating ? t.discover.locating : t.discover.nearMe}
             </button>
-          )}
+          </div>
+          {nearNote && <p className="mt-1.5 text-xs text-[#8a2418]">{nearNote}</p>}
         </div>
 
         {/* One rail that scrolls: four chips wrapping onto a second line at

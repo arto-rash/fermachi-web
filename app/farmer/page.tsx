@@ -32,16 +32,10 @@ export default async function MemberHome({
 
   const homeLat = user.home_lat != null ? Number(user.home_lat) : null;
   const homeLng = user.home_lng != null ? Number(user.home_lng) : null;
-  const hasHome = homeLat != null && homeLng != null;
   const canOrder = !user.roles.includes("admin");
 
   const initialSearch: ListingSearch = { per_page: MARKET_PAGE_SIZE };
   if (initialSegment) initialSearch.segment = initialSegment;
-  if (hasHome) {
-    initialSearch.lat = homeLat;
-    initialSearch.lng = homeLng;
-    initialSearch.radius_km = 50;
-  }
   const [categories, listingsRes, banners] = await Promise.all([
     listCategories(),
     searchListings(initialSearch),

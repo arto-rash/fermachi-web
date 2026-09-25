@@ -414,6 +414,8 @@ const az = {
     loadMore: "Daha çox yüklə",
     adminBrowseOnly: "Admin kimi baxa bilərsiniz, lakin sifariş verə bilməzsiniz.",
     nearMe: "Yaxınlıqda",
+    locating: "Yerinizi axtarırıq…",
+    nearMeFailed: "Yerinizi müəyyən etmək olmadı. Brauzerdə məkana icazə verin.",
   },
   premium: {
     badge: "Premium",
@@ -2087,6 +2089,8 @@ const en: typeof az = {
     loadMore: "Load more",
     adminBrowseOnly: "As an admin you can browse but not place orders.",
     nearMe: "Near me",
+    locating: "Locating…",
+    nearMeFailed: "Couldn't get your location. Allow location in your browser.",
   },
   premium: {
     badge: "Premium",
@@ -3762,6 +3766,8 @@ const ru: typeof az = {
     loadMore: "Показать ещё",
     adminBrowseOnly: "Как администратор вы можете просматривать, но не заказывать.",
     nearMe: "Рядом",
+    locating: "Определяем…",
+    nearMeFailed: "Не удалось определить место. Разрешите геолокацию в браузере.",
   },
   premium: {
     badge: "Премиум",

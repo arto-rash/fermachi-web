@@ -40,20 +40,14 @@ export default async function MarketplacePage({
 
   const homeLat = user?.home_lat != null ? Number(user.home_lat) : null;
   const homeLng = user?.home_lng != null ? Number(user.home_lng) : null;
-  const hasHome = homeLat != null && homeLng != null;
   const isGuest = !user;
   const canOrder = !!user && !user.roles.includes("admin");
 
   // Fetch page 1 matching the browser's initial filter state (type from the
-  // deep-link, near-me on when the member has a home location), so the client
-  // renders instantly without an extra round-trip on mount.
+  // deep-link), so the client renders instantly. "Near me" is resolved from
+  // the device's position in the browser, which the server cannot know.
   const initialSearch: ListingSearch = { per_page: MARKET_PAGE_SIZE };
   if (initialSegment) initialSearch.segment = initialSegment;
-  if (hasHome) {
-    initialSearch.lat = homeLat;
-    initialSearch.lng = homeLng;
-    initialSearch.radius_km = 50;
-  }
   const [categories, listingsRes, banners] = await Promise.all([
     listCategories(),
     searchListings(initialSearch),
