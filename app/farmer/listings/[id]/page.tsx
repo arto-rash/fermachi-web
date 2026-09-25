@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
-import { tBillingUnit, tListingType } from "@/lib/i18n";
+import { tAttribute, tBillingUnit, tListingType } from "@/lib/i18n";
 import { TractorActions } from "./TractorActions";
 import { PremiumButton } from "./PremiumButton";
 import { AddListingDialog } from "../AddTractorDialog";
@@ -208,7 +208,7 @@ export default async function ListingDetail({
               <div className="flex flex-wrap gap-1.5">
                 {attrEntries.map(([k, v]) => (
                   <Badge key={k} tone="gray">
-                    {k.replace(/_/g, " ")}: {String(v)}
+                    {tAttribute(t, k)}: {String(v)}
                   </Badge>
                 ))}
                 {attrEntries.length === 0 && (

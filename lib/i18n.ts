@@ -445,6 +445,14 @@ const az = {
     mkt_code: "MKT kodu",
     barcode: "Barkod",
   },
+  priceUnitOption: {
+    per_hour: "Saatlıq",
+    per_day: "Günlük",
+    per_hectare: "Hektara görə",
+    per_trip: "Reysə görə",
+    per_item: "Ədədə görə",
+    per_kg: "Kiloqrama görə",
+  },
   unitShort: {
     per_hour: "saat",
     per_day: "gün",
@@ -2119,6 +2127,14 @@ const en: typeof az = {
     grade: "Grade",
     mkt_code: "MKT code",
     barcode: "Barcode",
+  },
+  priceUnitOption: {
+    per_hour: "Per hour",
+    per_day: "Per day",
+    per_hectare: "Per hectare",
+    per_trip: "Per trip",
+    per_item: "Per item",
+    per_kg: "Per kg",
   },
   unitShort: {
     per_hour: "hour",
@@ -3797,6 +3813,14 @@ const ru: typeof az = {
     mkt_code: "Код MKT",
     barcode: "Штрихкод",
   },
+  priceUnitOption: {
+    per_hour: "За час",
+    per_day: "За день",
+    per_hectare: "За гектар",
+    per_trip: "За рейс",
+    per_item: "За штуку",
+    per_kg: "За кг",
+  },
   unitShort: {
     per_hour: "час",
     per_day: "день",
@@ -5171,6 +5195,11 @@ export function tPaymentMethod(t: Dict, m: string | null | undefined): string {
  * Deliberately not `common.perHour` ("saatlıq", "hektar başına") — those read
  * as a whole phrase, and after the slash they come out as "/ hektar başına".
  */
+/** A price unit as a dropdown option ("Hektara görə"), not the terse "/ha". */
+export function tPriceUnitOption(t: Dict, unit: string): string {
+  return (t.priceUnitOption as Record<string, string>)[unit] ?? tBillingUnit(t, unit);
+}
+
 export function tBillingUnit(t: Dict, unit: string | null | undefined): string {
   if (!unit) return "–";
   const short = (t.unitShort as Record<string, string>)[unit];

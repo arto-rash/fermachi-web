@@ -17,7 +17,7 @@ import {
   LotGradeField,
 } from "@/components/listing-form/fields";
 import { humanSize, UPLOAD_BODY_LIMIT_BYTES } from "@/lib/image-resize";
-import { tListingType, tLotGrade, tService } from "@/lib/i18n";
+import { tListingType, tLotGrade, tPriceUnitOption, tService } from "@/lib/i18n";
 import type { AuctionEvent, Category, Listing, ListingType, LotGrade, PriceUnit, SaleMode } from "@/lib/api-types";
 import { guessCity, type City } from "@/lib/cities";
 
@@ -453,7 +453,7 @@ export function AddListingDialog({
                   >
                     {PRICE_UNITS.map((u) => (
                       <option key={u} value={u}>
-                        {u.replace(/_/g, " ")}
+                        {tPriceUnitOption(t, u)}
                       </option>
                     ))}
                   </select>

@@ -25,7 +25,7 @@ import {
 } from "@/components/listing-form/fields";
 import { createAdminListingAction } from "../actions";
 import { uploadImageAction } from "@/app/farmer/listings/actions";
-import { tBillingUnit, tListingType } from "@/lib/i18n";
+import { tListingType, tPriceUnitOption } from "@/lib/i18n";
 import type { AuctionEvent, Category, ListingType, LotGrade, PriceUnit, SaleMode, User } from "@/lib/api-types";
 import type { City } from "@/lib/cities";
 
@@ -212,7 +212,7 @@ export function AdminListingForm({
               <select name="price_unit" className="input" defaultValue="per_kg">
                 {PRICE_UNITS.map((u) => (
                   <option key={u} value={u}>
-                    {tBillingUnit(t, u)}
+                    {tPriceUnitOption(t, u)}
                   </option>
                 ))}
               </select>
