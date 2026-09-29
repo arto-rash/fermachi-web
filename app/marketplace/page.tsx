@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/AppShell";
 import { AiBanner } from "@/components/AiBanner";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
 import { WeatherStrip } from "@/components/WeatherStrip";
-import { BannerCarousel } from "@/components/BannerCarousel";
+import { HomeHero } from "@/components/HomeHero";
 import { GuestBar } from "@/components/GuestBar";
 import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
@@ -75,13 +75,12 @@ export default async function MarketplacePage({
       {isGuest && <GuestBar next="/marketplace" />}
       <MarketplaceBrowser
         aiBanner={
-          <div className="space-y-3">
-            <BannerCarousel banners={banners} />
+          <HomeHero banners={banners}>
             {isGuest && <AiBanner href={loginHref("/ai", "ai")} blurb={t.guest.aiBlurb} />}
             {/* The forecast is for the member's own land; a guest has none. */}
             {!isGuest && <WeatherStrip />}
             <AuctionsStrip />
-          </div>
+          </HomeHero>
         }
         categories={categories}
         listings={pickArray(listingsRes)}

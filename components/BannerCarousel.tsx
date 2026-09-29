@@ -6,36 +6,31 @@ import type { Banner } from "@/lib/api-types";
 import { BANNER_MAX_HEIGHT, carouselAspect, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
-/** The resting strip's height, as a share of the column width, within bounds. */
-const STRIP_RATIO = 1 / 9;
-const STRIP_MIN = 96;
-const STRIP_MAX = 150;
 
 /**
  * Promo banner carousel for the top of the dashboard.
  *
- * On a laptop it rests as a narrow strip across the whole column, shaded at the
- * bottom, so the catalogue starts above the fold. Hovering (or tabbing into it)
- * opens the whole picture at its own proportions; a blurred copy fills the
- * sides of a column wider than the picture. Touch screens have no hover and a
- * narrow column where the full banner is already short, so they always see it
- * whole.
+ * Banners are drawn for a phone, so they always show whole and never change
+ * size under the reader. Below `lg` the box takes the banner's own shape. With
+ * `fill` on a laptop it fills the cell its host gives it (the ⅔ column of the
+ * home hero), and a blurred copy of the picture pads whatever the picture does
+ * not cover.
  *
- * Auto-advances every 5s (paused while open). A click opens the banner's link:
- * an in-app path via the router, an external URL in a new tab.
+ * Auto-advances every 5s (paused while hovered or focused). A click opens the
+ * banner's link: an in-app path via the router, an external URL in a new tab.
  */
-export function BannerCarousel({ banners }: { banners: Banner[] }) {
+export function BannerCarousel({ banners, fill = false }: { banners: Banner[]; fill?: boolean }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [width, setWidth] = useState(0);
-  const [canHover, setCanHover] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [wide, setWide] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const count = banners.length;
 
   useEffect(() => {
-    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const sync = () => setCanHover(mq.matches);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
@@ -44,39 +39,31 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
   }, [count]);
 
-  // Auto-advance, wrapping back to the first slide. Held while someone is
-  // looking at the opened banner.
+  // Auto-advance, wrapping back to the first slide; held while someone is
+  // looking at it.
   useEffect(() => {
-    if (count <= 1 || open) return;
+    if (count <= 1 || paused) return;
     const id = setInterval(() => setIndex((i) => (i + 1) % count), AUTO_ADVANCE_MS);
     return () => clearInterval(id);
-  }, [count, open]);
+  }, [count, paused]);
 
   if (count === 0) return null;
 
   // One shape for the whole carousel, set by the tallest banner, so rotating
-  // slides never resize the page under the reader.
+  // slides never resize the page.
   const aspect = carouselAspect(banners);
-  const fullH = width ? Math.min(width / aspect, BANNER_MAX_HEIGHT) : 0;
-  const stripH = Math.min(STRIP_MAX, Math.max(STRIP_MIN, width * STRIP_RATIO));
-  // Collapse only where it saves real space and a pointer can open it again.
-  const collapsible = canHover && fullH > stripH * 1.4;
-  const expanded = !collapsible || open;
-  const height = width ? (expanded ? fullH : stripH) : undefined;
+  const filling = fill && wide;
+  const width = size.w;
+  const boxH = filling ? size.h : width ? Math.min(width / aspect, BANNER_MAX_HEIGHT) : 0;
 
-  // The picture's own box. Open: exactly its proportions at the full height.
-  // Resting: as wide as the column and pinned to the top, so the strip shows
-  // the top of the picture (where headlines sit) rather than a squashed or
-  // letterboxed one. Open, the box is exactly the banner's height, so the
-  // same top anchor is also centred.
-  const pic = expanded
-    ? { width: fullH * aspect, height: fullH }
-    : { width, height: width / aspect };
+  // The picture's own box: the largest rectangle of its proportions that fits.
+  const picH = width && boxH ? Math.min(boxH, width / aspect) : 0;
+  const pic = { width: picH * aspect, height: picH };
 
   const go = (next: number) => setIndex(((next % count) + count) % count);
 
@@ -90,13 +77,13 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   return (
     <div
       ref={boxRef}
-      className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm transition-[height,box-shadow] duration-500 ease-out hover:shadow-lg"
-      style={{ height, aspectRatio: width ? undefined : String(aspect) }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
+      className={`group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${filling ? "h-full min-h-[220px]" : ""}`}
+      style={filling ? undefined : { height: width ? boxH : undefined, aspectRatio: width ? undefined : String(aspect) }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
       }}
     >
       <div
@@ -119,9 +106,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               aria-hidden
               className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
             />
-            {width > 0 && (
+            {picH > 0 && (
               <div
-                className="absolute left-1/2 top-0 -translate-x-1/2 overflow-hidden transition-[width,height] duration-500 ease-out"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
                 style={pic}
               >
                 {/* Only the stored rectangle shows; the whole picture is behind it. */}
@@ -129,13 +116,8 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
                 <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
               </div>
             )}
-            {/* The strip's bottom shade, which also carries the title. It
-                lightens once the banner opens so the picture reads whole. */}
-            <div
-              className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-5 pb-3 transition-opacity duration-500 ${
-                expanded ? "pt-12 opacity-80" : "top-0 pt-0 opacity-100"
-              } flex items-end`}
-            >
+            {/* A bottom shade that carries the title. */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent px-5 pb-3 pt-12 flex items-end">
               {b.title && (
                 <div className="font-bold text-white drop-shadow-sm text-base sm:text-xl">{b.title}</div>
               )}

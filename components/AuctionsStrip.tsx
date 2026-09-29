@@ -30,7 +30,10 @@ export async function AuctionsStrip() {
             {total != null && total > 0 ? t.auction.liveCount(total) : t.auction.subtitle}
           </span>
         </span>
-        <span className="hidden @md:inline-flex btn btn-outline btn-sm shrink-0">{t.auction.browse}</span>
+        {/* `.btn` is unlayered CSS and would beat `hidden`, so the wrapper toggles. */}
+        <span className="hidden @md:inline-flex shrink-0">
+          <span className="btn btn-outline btn-sm">{t.auction.browse}</span>
+        </span>
         <Chevron dir="right" size={18} className="@md:hidden shrink-0" />
       </div>
     </Link>

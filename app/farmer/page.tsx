@@ -1,5 +1,5 @@
 import { AiBanner } from "@/components/AiBanner";
-import { BannerCarousel } from "@/components/BannerCarousel";
+import { HomeHero } from "@/components/HomeHero";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
@@ -53,12 +53,11 @@ export default async function MemberHome({
       canOrder={canOrder}
       initialSegment={initialSegment}
       aiBanner={
-        <div className="space-y-3">
-          <BannerCarousel banners={banners} />
+        <HomeHero banners={banners}>
           <AiBanner href="/ai?new=1" blurb={t.home.aiSubtitle} />
           <WeatherStrip />
           <AuctionsStrip />
-        </div>
+        </HomeHero>
       }
     />
   );

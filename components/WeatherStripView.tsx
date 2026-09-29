@@ -62,8 +62,9 @@ export function WeatherStripView({ weather }: { weather: Weather }) {
         {/* Same pair as AuctionsStrip: a button once the card is wide enough,
             the chevron below that. Otherwise the two strips sat one above the
             other with their controls on different lines. */}
-        <span className="hidden @md:inline-flex btn btn-outline btn-sm shrink-0">
-          {t.weather.seeForecast}
+        {/* `.btn` is unlayered CSS and would beat `hidden`, so the wrapper toggles. */}
+        <span className="hidden @md:inline-flex shrink-0">
+          <span className="btn btn-outline btn-sm">{t.weather.seeForecast}</span>
         </span>
         <Chevron dir="right" size={18} className="@md:hidden shrink-0" />
       </div>
