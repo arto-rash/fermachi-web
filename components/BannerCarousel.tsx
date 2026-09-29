@@ -1,48 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { BANNER_MAX_HEIGHT, carouselAspect, cropStyle } from "@/lib/banner";
+import { BANNER_ASPECT, BANNER_MAX_HEIGHT, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
 /**
  * Promo banner carousel for the top of the dashboard.
  *
- * Banners are drawn for a phone, so they always show whole and never change
- * size under the reader. Below `lg` the box takes the banner's own shape. With
- * `fill` on a laptop it fills the cell its host gives it (the ⅔ column of the
- * home hero), and a blurred copy of the picture pads whatever the picture does
- * not cover.
+ * Every banner shows at one locked shape (BANNER_ASPECT), so the box is simply
+ * that shape: nothing is letterboxed, nothing resizes between slides, and the
+ * host decides only the width (the home hero gives it a column; stacked, it
+ * takes the full width up to BANNER_MAX_HEIGHT). A banner framed before the
+ * shape was locked fills the box, trimmed slightly at the edges.
  *
  * Auto-advances every 5s (paused while hovered or focused). A click opens the
  * banner's link: an in-app path via the router, an external URL in a new tab.
  */
-export function BannerCarousel({ banners, fill = false }: { banners: Banner[]; fill?: boolean }) {
+export function BannerCarousel({ banners, className = "" }: { banners: Banner[]; className?: string }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  const [wide, setWide] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
   const count = banners.length;
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [count]);
 
   // Auto-advance, wrapping back to the first slide; held while someone is
   // looking at it.
@@ -53,17 +34,6 @@ export function BannerCarousel({ banners, fill = false }: { banners: Banner[]; f
   }, [count, paused]);
 
   if (count === 0) return null;
-
-  // One shape for the whole carousel, set by the tallest banner, so rotating
-  // slides never resize the page.
-  const aspect = carouselAspect(banners);
-  const filling = fill && wide;
-  const width = size.w;
-  const boxH = filling ? size.h : width ? Math.min(width / aspect, BANNER_MAX_HEIGHT) : 0;
-
-  // The picture's own box: the largest rectangle of its proportions that fits.
-  const picH = width && boxH ? Math.min(boxH, width / aspect) : 0;
-  const pic = { width: picH * aspect, height: picH };
 
   const go = (next: number) => setIndex(((next % count) + count) % count);
 
@@ -76,9 +46,8 @@ export function BannerCarousel({ banners, fill = false }: { banners: Banner[]; f
 
   return (
     <div
-      ref={boxRef}
-      className={`group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${filling ? "h-full min-h-[220px]" : ""}`}
-      style={filling ? undefined : { height: width ? boxH : undefined, aspectRatio: width ? undefined : String(aspect) }}
+      className={`group relative w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${className}`}
+      style={{ aspectRatio: String(BANNER_ASPECT), maxWidth: Math.round(BANNER_MAX_HEIGHT * BANNER_ASPECT) }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -98,30 +67,15 @@ export function BannerCarousel({ banners, fill = false }: { banners: Banner[]; f
             className="relative block h-full overflow-hidden text-left"
             style={{ flex: "0 0 100%" }}
           >
-            {/* Fills the sides when the column is wider than the picture. */}
+            {/* Only the stored rectangle shows; the whole picture is behind it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={b.image_url}
-              alt=""
-              aria-hidden
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
-            />
-            {picH > 0 && (
-              <div
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
-                style={pic}
-              >
-                {/* Only the stored rectangle shows; the whole picture is behind it. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
+            <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
+            {/* Designed artwork carries its own headline, so the caption is optional. */}
+            {b.show_title !== false && b.title && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/60 via-black/20 to-transparent px-5 pb-3 pt-12">
+                <div className="font-bold text-white drop-shadow-sm text-base sm:text-xl">{b.title}</div>
               </div>
             )}
-            {/* A bottom shade that carries the title. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent px-5 pb-3 pt-12 flex items-end">
-              {b.title && (
-                <div className="font-bold text-white drop-shadow-sm text-base sm:text-xl">{b.title}</div>
-              )}
-            </div>
           </button>
         ))}
       </div>

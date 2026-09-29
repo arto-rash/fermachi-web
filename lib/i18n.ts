@@ -1044,6 +1044,9 @@ const az = {
       empty: "Hələ banner yoxdur. İlk bannerinizi əlavə edin.",
       imageRequired: "Əvvəlcə şəkil yükləyin.",
       inactiveTag: "Deaktiv",
+      showTitle: "Başlığı şəklin üzərində göstər",
+      showTitleHint: "Şəkildə öz yazısı varsa, söndürün. Başlıq şəklin təsviri kimi qalır.",
+      needsReframe: "16:9 ölçüsünə salın",
       saveFailed: "Yadda saxlanmadı",
     },
     legal: {
@@ -2729,6 +2732,9 @@ const en: typeof az = {
       empty: "No banners yet. Add your first one.",
       imageRequired: "Upload an image first.",
       inactiveTag: "Inactive",
+      showTitle: "Show the title over the picture",
+      showTitleHint: "Turn off when the picture has its own text. The title stays as the picture's description.",
+      needsReframe: "Reframe to 16:9",
       saveFailed: "Couldn't save",
     },
     legal: {
@@ -4412,6 +4418,9 @@ const ru: typeof az = {
       empty: "Баннеров пока нет. Добавьте первый.",
       imageRequired: "Сначала загрузите изображение.",
       inactiveTag: "Неактивен",
+      showTitle: "Показывать заголовок поверх картинки",
+      showTitleHint: "Выключите, если на картинке есть свой текст. Заголовок останется описанием картинки.",
+      needsReframe: "Перекадрируйте в 16:9",
       saveFailed: "Не удалось сохранить",
     },
     legal: {

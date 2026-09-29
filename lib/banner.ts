@@ -7,6 +7,14 @@
  * means the picture cannot degrade however many times it is adjusted.
  */
 
+/**
+ * Every banner is shown at this one shape, on every screen. Designed banners
+ * carry their headline in the artwork, so the slot follows the artwork rather
+ * than cropping it; one shared shape also means the carousel never changes
+ * size between slides. The admin crop tool frames new banners to it.
+ */
+export const BANNER_ASPECT = 16 / 9;
+
 /** Never taller than this (width / aspect). 16:9 passes through untouched. */
 export const BANNER_MIN_ASPECT = 1.7;
 /** Never flatter than this, so nothing becomes an unreadable sliver. */
@@ -14,14 +22,9 @@ export const BANNER_MAX_ASPECT = 4;
 /** Used when a banner has neither a crop nor stored dimensions. */
 export const BANNER_FALLBACK_ASPECT = 2.6;
 /**
- * A hard ceiling in pixels. Without it a tall picture on a wide screen would
- * push the whole catalogue below the fold.
- *
- * It is enforced by limiting the banner's *width*, not its height. Capping the
- * height meant the slot stopped matching the picture's proportions exactly
- * where the column is widest, so the same banner showed whole on a phone and
- * cropped by a third on a laptop. Bounding the width keeps one ratio on every
- * screen; a very wide column simply leaves the banner some room either side.
+ * A hard ceiling in pixels for a stacked banner (tablets), so a full-width
+ * 16:9 picture never pushes the catalogue below the fold. Enforced by
+ * limiting the width, which keeps the shape.
  */
 export const BANNER_MAX_HEIGHT = 400;
 
@@ -50,13 +53,11 @@ export function bannerAspect(b: Shown): number {
   return clampAspect(w / h);
 }
 
-/**
- * One box for the whole carousel, set by the tallest banner in it, so the page
- * does not jump as the slides rotate. A lone banner gets exactly its own shape.
- */
-export function carouselAspect(banners: Shown[]): number {
-  if (banners.length === 0) return BANNER_FALLBACK_ASPECT;
-  return Math.min(...banners.map(bannerAspect));
+/** Whether a banner was framed before the shape was locked and needs reframing. */
+export function bannerNeedsReframe(b: Shown): boolean {
+  // Without its size the editor cannot reopen it, so there is nothing to ask for.
+  if (!b.image_width || !b.image_height) return false;
+  return Math.abs(bannerAspect(b) - BANNER_ASPECT) > 0.05;
 }
 
 /**

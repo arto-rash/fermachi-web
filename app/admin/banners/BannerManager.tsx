@@ -6,10 +6,9 @@ import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
 import { ImageCropper, type AspectOption } from "@/components/ImageCropper";
 import {
-  BANNER_MAX_ASPECT,
+  BANNER_ASPECT,
   bannerMaxWidth,
-  BANNER_MIN_ASPECT,
-  bannerAspect,
+  bannerNeedsReframe,
   cropStyle,
   type Crop,
 } from "@/lib/banner";
@@ -25,6 +24,8 @@ import {
 type Draft = {
   id: number | null;
   title: string;
+  /** Lay the title over the picture; off for artwork with its own headline. */
+  show_title: boolean;
   image_url: string;
   image_width: number | null;
   image_height: number | null;
@@ -38,6 +39,7 @@ type Draft = {
 const emptyDraft = (): Draft => ({
   id: null,
   title: "",
+  show_title: true,
   image_url: "",
   image_width: null,
   image_height: null,
@@ -68,6 +70,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     setDraft({
       id: b.id,
       title: b.title ?? "",
+      show_title: b.show_title !== false,
       image_url: b.image_url,
       image_width: b.image_width ?? null,
       image_height: b.image_height ?? null,
@@ -101,7 +104,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
       setDraft((d) =>
         d ? { ...d, image_url: r.url, image_width: width, image_height: height, crop: null } : d,
       );
-      setEditing({ file, url: null, aspects: shapeOptions(width, height), crop: null });
+      setEditing({ file, url: null, aspects: shapeOptions(), crop: null });
     } catch {
       // Without this the rejection escapes to the error boundary and the whole
       // page reads "Səhifə yüklənmədi" over one oversized file.
@@ -117,22 +120,17 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     setEditing({
       file: null,
       url: draft.image_url,
-      aspects: shapeOptions(draft.image_width, draft.image_height),
+      aspects: shapeOptions(),
       crop: draft.crop,
     });
   }
 
-  /** The shapes on offer, the picture's own first (clamped to what fits). */
-  function shapeOptions(width: number, height: number): AspectOption[] {
-    const own = Math.min(BANNER_MAX_ASPECT, Math.max(BANNER_MIN_ASPECT, width / height));
-    const presets: AspectOption[] = [
-      { key: "auto", label: t.owner.fleet.cropShapeAuto, value: own },
-      { key: "wide", label: t.owner.fleet.cropShapeWide, value: 3.2 },
-      { key: "medium", label: t.owner.fleet.cropShapeMedium, value: 2.6 },
-      { key: "tall", label: t.owner.fleet.cropShapeTall, value: BANNER_MIN_ASPECT },
-    ];
-    // Drop a preset that only repeats the picture's own shape.
-    return presets.filter((p, i) => i === 0 || Math.abs(p.value - own) > 0.05);
+  /**
+   * Every banner is framed to one shape, so the carousel never letterboxes or
+   * resizes between slides. The shape is fixed; only the framing is chosen.
+   */
+  function shapeOptions(): AspectOption[] {
+    return [{ key: "standard", label: "16:9", value: BANNER_ASPECT }];
   }
 
   function save() {
@@ -143,6 +141,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
     }
     const input: BannerInput = {
       title: draft.title.trim() || null,
+      show_title: draft.show_title,
       image_url: draft.image_url,
       image_width: draft.image_width,
       image_height: draft.image_height,
@@ -210,7 +209,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                 onClick={reframe}
                 title={t.owner.fleet.cropTitle}
                 className="group relative block w-full max-w-md overflow-hidden rounded-xl border border-[var(--border)]"
-                style={{ aspectRatio: String(bannerAspect(draft)), maxWidth: bannerMaxWidth(bannerAspect(draft)) }}
+                style={{ aspectRatio: String(BANNER_ASPECT), maxWidth: bannerMaxWidth(BANNER_ASPECT) }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={draft.image_url} alt="" style={cropStyle(draft.crop)} />
@@ -250,6 +249,19 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
               placeholder={t.admin.banners.titlePlaceholder}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
+          </label>
+
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={draft.show_title}
+              onChange={(e) => setDraft({ ...draft, show_title: e.target.checked })}
+            />
+            <span>
+              <span className="block">{t.admin.banners.showTitle}</span>
+              <span className="block text-xs text-[var(--muted)]">{t.admin.banners.showTitleHint}</span>
+            </span>
           </label>
 
           <label className="block space-y-1">
@@ -322,6 +334,8 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                 <div className="text-xs text-[var(--muted)] truncate">{b.link_url || "–"}</div>
                 <div className="mt-1 flex items-center gap-2">
                   {!b.is_active && <span className="badge badge-gray">{t.admin.banners.inactiveTag}</span>}
+                  {/* Framed before the shape was locked: shown trimmed until reframed. */}
+                  {bannerNeedsReframe(b) && <span className="badge badge-amber">{t.admin.banners.needsReframe}</span>}
                   <span className="text-xs text-[var(--muted)]">
                     {t.admin.banners.order}: {b.sort_order}
                   </span>
