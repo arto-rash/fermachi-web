@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
 import { BANNER_ASPECT, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
+/** How far a swipe must travel to change slide. */
+const SWIPE_PX = 50;
 
 /**
  * Promo banner carousel for the top of the dashboard.
@@ -16,8 +18,13 @@ const AUTO_ADVANCE_MS = 5000;
  * takes the full width). A banner framed before the
  * shape was locked fills the box, trimmed slightly at the edges.
  *
- * Auto-advances every 5s (paused while hovered or focused). A click opens the
- * banner's link: an in-app path via the router, an external URL in a new tab.
+ * Swipe (or drag with a mouse) to change slides. The arrows appear only on
+ * hover, on devices with a mouse: on a touch screen they covered the artwork's
+ * own text, and swiping plus the dots already do the job there.
+ *
+ * Auto-advances every 5s (paused while hovered, focused or swiped). A click
+ * opens the banner's link: an in-app path via the router, an external URL in
+ * a new tab.
  */
 export function BannerCarousel({ banners, className = "" }: { banners: Banner[]; className?: string }) {
   const router = useRouter();
@@ -33,9 +40,53 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
     return () => clearInterval(id);
   }, [count, paused]);
 
+  // Swipe: the track follows the finger, and a flick past SWIPE_PX (or a
+  // quick one) changes slide. A drag must not also count as a click.
+  const drag = useRef<{ x: number; y: number; t: number; id: number; moved: boolean } | null>(null);
+  const [dx, setDx] = useState(0);
+  const suppressClick = useRef(false);
+
   if (count === 0) return null;
 
   const go = (next: number) => setIndex(((next % count) + count) % count);
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (count <= 1 || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag.current = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, moved: false };
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const mx = e.clientX - d.x;
+    const my = e.clientY - d.y;
+    // A mostly vertical move is the page scrolling: let it go.
+    if (!d.moved && Math.abs(my) > Math.abs(mx) && Math.abs(my) > 8) {
+      drag.current = null;
+      setDx(0);
+      return;
+    }
+    if (!d.moved && Math.abs(mx) > 8) {
+      d.moved = true;
+      setPaused(true);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    }
+    if (d.moved) setDx(mx);
+  }
+
+  function onPointerUp(e: React.PointerEvent) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.id !== e.pointerId) return;
+    if (d.moved) {
+      const mx = e.clientX - d.x;
+      const fast = Math.abs(mx) / Math.max(Date.now() - d.t, 1) > 0.5;
+      if (Math.abs(mx) > SWIPE_PX || (fast && Math.abs(mx) > 20)) go(index + (mx < 0 ? 1 : -1));
+      suppressClick.current = true;
+      if (e.pointerType !== "mouse") setPaused(false);
+    }
+    setDx(0);
+  }
 
   function follow(b: Banner) {
     const link = b.link_url?.trim();
@@ -56,8 +107,20 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
       }}
     >
       <div
-        className="flex h-full transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(-${index * 100}%)` }}
+        className={`flex h-full touch-pan-y select-none ${dx ? "" : "transition-transform duration-500 ease-out"}`}
+        style={{ transform: `translateX(calc(-${index * 100}% + ${dx}px))` }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onClickCapture={(e) => {
+          // The click that ends a drag is not a tap on the banner.
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
       >
         {banners.map((b) => (
           <button
@@ -69,7 +132,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
           >
             {/* Only the stored rectangle shows; the whole picture is behind it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={b.image_url} alt={b.title ?? ""} style={cropStyle(b.crop)} />
+            <img src={b.image_url} alt={b.title ?? ""} draggable={false} style={cropStyle(b.crop)} />
             {/* Designed artwork carries its own headline, so the caption is optional. */}
             {b.show_title !== false && b.title && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/60 via-black/20 to-transparent px-5 pb-3 pt-12">
@@ -86,7 +149,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
             type="button"
             aria-label="Previous"
             onClick={() => go(index - 1)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
+            className="banner-arrow absolute left-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
           >
             ‹
           </button>
@@ -94,7 +157,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
             type="button"
             aria-label="Next"
             onClick={() => go(index + 1)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
+            className="banner-arrow absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center h-9 w-9 rounded-full glass-strong text-[var(--foreground)] text-xl leading-none hover:scale-105 transition"
           >
             ›
           </button>

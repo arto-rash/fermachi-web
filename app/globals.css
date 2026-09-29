@@ -448,3 +448,11 @@ textarea.input { min-height: auto; }
   .home-hero-cards .rounded-3xl { padding-block: 0.75rem; overflow: hidden; }
   .home-hero-cards .line-clamp-2 { -webkit-line-clamp: 1; line-clamp: 1; }
 }
+
+/* Banner arrows: only for a mouse, only on hover or keyboard focus. On touch
+   screens they sat on the artwork's own text; swipe and the dots do the job. */
+.banner-arrow { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .banner-arrow { display: grid; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
+  .group:hover .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
+}
