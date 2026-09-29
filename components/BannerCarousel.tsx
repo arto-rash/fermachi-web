@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Banner } from "@/lib/api-types";
-import { BANNER_ASPECT, BANNER_MAX_HEIGHT, cropStyle } from "@/lib/banner";
+import { BANNER_ASPECT, cropStyle } from "@/lib/banner";
 
 const AUTO_ADVANCE_MS = 5000;
 
@@ -12,8 +12,8 @@ const AUTO_ADVANCE_MS = 5000;
  *
  * Every banner shows at one locked shape (BANNER_ASPECT), so the box is simply
  * that shape: nothing is letterboxed, nothing resizes between slides, and the
- * host decides only the width (the home hero gives it a column; stacked, it
- * takes the full width up to BANNER_MAX_HEIGHT). A banner framed before the
+ * host decides only the width (the home hero gives it a column; on a phone it
+ * takes the full width). A banner framed before the
  * shape was locked fills the box, trimmed slightly at the edges.
  *
  * Auto-advances every 5s (paused while hovered or focused). A click opens the
@@ -47,7 +47,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
   return (
     <div
       className={`group relative w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${className}`}
-      style={{ aspectRatio: String(BANNER_ASPECT), maxWidth: Math.round(BANNER_MAX_HEIGHT * BANNER_ASPECT) }}
+      style={{ aspectRatio: String(BANNER_ASPECT) }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

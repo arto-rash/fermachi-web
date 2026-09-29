@@ -430,15 +430,21 @@ textarea.input { min-height: auto; }
 .ai-markdown hr { border: none; border-top: 1px solid var(--border); margin: 0.8rem 0; }
 
 /* ---- Home hero: promo banner beside the side cards ------------------- */
-/* Stacked on phones and tablets. On a laptop the banner column is exactly as
-   wide as its 16:9 shape needs at --hero-h (capped at 60% of the row), and the
-   cards take the rest, so the picture fills its box with nothing to pad. */
+/* Stacked on phones. From 768px the banner's 16:9 box alone sets
+   the row height: its column is as wide as that shape needs at --hero-h
+   (capped at 60% of the row), and the cards sit absolutely inside their cell,
+   so they share exactly the banner's height instead of stretching the row. */
 .home-hero { display: grid; gap: 0.75rem; }
-@media (min-width: 1024px) {
+.home-hero-cards { display: grid; gap: 0.75rem; }
+@media (min-width: 768px) {
   .home-hero {
-    --hero-h: clamp(270px, 24vw, 380px);
+    --hero-h: clamp(280px, 26vw, 400px);
     grid-template-columns: minmax(0, min(calc(var(--hero-h) * 16 / 9), 60%)) minmax(0, 1fr);
   }
-  /* Centred when the cards are the taller side (only on the narrowest laptops). */
-  .home-hero-banner { align-self: center; max-width: none !important; }
+  .home-hero-side { position: relative; }
+  .home-hero-cards { position: absolute; inset: 0; grid-auto-rows: minmax(0, 1fr); }
+  .home-hero-cards > * { min-height: 0; }
+  /* Compact cards so three always fit the banner's height. */
+  .home-hero-cards .rounded-3xl { padding-block: 0.75rem; overflow: hidden; }
+  .home-hero-cards .line-clamp-2 { -webkit-line-clamp: 1; line-clamp: 1; }
 }
