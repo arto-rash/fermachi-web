@@ -20,7 +20,7 @@ export async function AuctionsStrip() {
     // the button next to the text in a 290px column and squeezed the subtitle
     // into a four-line sliver, so the card measures itself instead.
     <Link href="/auctions" className="block press @container">
-      <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
+      <div className="h-full rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
         <span className="flex h-11 w-11 @md:h-12 @md:w-12 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
           <Icon name="gavel" size={24} />
         </span>

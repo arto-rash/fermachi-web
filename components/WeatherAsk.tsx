@@ -107,7 +107,7 @@ export function WeatherAsk() {
     // @container so the spacing matches its neighbours, which size off the
     // card rather than the window.
     <div className="@container">
-      <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
+      <div className="h-full rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
           <Icon name="sun" size={24} />
         </span>

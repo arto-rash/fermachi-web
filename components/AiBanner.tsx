@@ -14,7 +14,7 @@ export async function AiBanner({ href, blurb }: { href: string; blurb?: string }
   return (
     <Link href={href} className="block press">
       <div
-        className="rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold"
+        className="h-full rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold"
         style={{ background: "var(--grad-gold)" }}
       >
         <MiniBot scale={0.72} className="shrink-0" />
