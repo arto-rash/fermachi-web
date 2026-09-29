@@ -97,7 +97,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
 
   return (
     <div
-      className={`group relative w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${className}`}
+      className={`banner-carousel group relative w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eef1ea] shadow-sm ${className}`}
       style={{ aspectRatio: String(BANNER_ASPECT) }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

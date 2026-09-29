@@ -127,7 +127,7 @@ export function ListingCard({
       ? tBillingUnit(t, listing.price_unit)
       : null;
 
-  const cls = `card card-hover text-left flex flex-col overflow-hidden w-full ${
+  const cls = `card card-hover card-listing text-left flex flex-col overflow-hidden w-full ${
     selected ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : ""
   }`;
 

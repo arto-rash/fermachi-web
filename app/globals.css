@@ -276,6 +276,10 @@ textarea.input { min-height: auto; }
 /* Gentle lift on tappable cards/rows. */
 .card-hover { transition: box-shadow 200ms ease, transform 200ms ease; }
 .card-hover:hover { box-shadow: 0 10px 22px -18px rgba(15, 26, 20, 0.14); transform: translateY(-2px); }
+/* Product cards sit a little higher than the rest of the UI: a soft, green-
+   tinted shadow in the same family as .glow-primary, stronger on hover. */
+.card-listing { box-shadow: 0 1px 3px rgba(15, 26, 20, 0.05), 0 16px 34px -18px rgba(31, 107, 58, 0.34); }
+.card-listing.card-hover:hover { box-shadow: 0 1px 3px rgba(15, 26, 20, 0.05), 0 22px 42px -18px rgba(31, 107, 58, 0.46); }
 
 /* ---- Premium surfaces & accents -------------------------------------- */
 /* Frosted top bar that floats over the gradient atmosphere. */
@@ -454,5 +458,5 @@ textarea.input { min-height: auto; }
 .banner-arrow { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .banner-arrow { display: grid; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
-  .group:hover .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
+  .banner-carousel:hover .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
 }
