@@ -32,7 +32,7 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
     return (
       <div>
         <PageHeader title={listing.title} subtitle={listing.provider?.name ?? undefined} />
-        <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4 text-sm text-[#8a5a14]">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[var(--amber-soft)] p-4 text-sm text-[var(--amber)]">
           <p className="font-medium">{t.moderation.withdrawn}</p>
           <p className="mt-1 text-xs">
             {t.moderation.withdrawnAt}: {new Date(listing.deleted_at).toLocaleString(locale)}

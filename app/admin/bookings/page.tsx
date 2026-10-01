@@ -67,7 +67,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
             </thead>
             <tbody className="divide-y">
               {bookings.map((b) => (
-                <tr key={b.id} className="hover:bg-[#f6f8f3]">
+                <tr key={b.id} className="hover:bg-[var(--background)]">
                   <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
                   <td className="px-4 py-3 text-xs">{b.customer.name}</td>
                   <td className="px-4 py-3">

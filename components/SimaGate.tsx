@@ -50,9 +50,9 @@ export function SimaGate({ onVerified }: { onVerified?: () => void }) {
   }
 
   return (
-    <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4 space-y-2.5">
-      <div className="text-sm font-semibold text-[#8a5a14]">{t.auction.simaTitle}</div>
-      <p className="text-xs text-[#8a5a14]">{t.auction.simaWhy}</p>
+    <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[var(--amber-soft)] p-4 space-y-2.5">
+      <div className="text-sm font-semibold text-[var(--amber)]">{t.auction.simaTitle}</div>
+      <p className="text-xs text-[var(--amber)]">{t.auction.simaWhy}</p>
 
       {challenge ? (
         <div className="space-y-2">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
-import { confirmPaymentAction } from "@/app/farmer/bookings/[id]/actions";
+import { confirmPaymentAction } from "@/app/bookings/[id]/actions";
 
 type Phase = "checking" | "funded" | "pending" | "cancelled" | "declined";
 
@@ -75,7 +75,7 @@ export function PayReturn() {
       <p className="mt-2 text-sm text-[var(--muted)]">{hint}</p>
       <div className="mt-6">
         <Link
-          href={bookingId ? `/farmer/bookings/${bookingId}` : "/farmer/bookings"}
+          href={bookingId ? `/bookings/${bookingId}` : "/bookings"}
           className="btn btn-primary inline-flex"
         >
           {pr.backToBooking}

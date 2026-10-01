@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
-import { Card } from "@/components/ui";
+import { Icon } from "@/components/ui";
+import { getLocale, getT } from "@/lib/locale";
+import { fmtDate } from "@/lib/format";
 import { abs } from "@/lib/site";
-import { findNews, getNews } from "@/lib/news-feed";
+import { findNews, getNews, relatedNews } from "@/lib/news-feed";
 
 export const revalidate = 21600;
 
@@ -54,65 +56,71 @@ export default async function NewsItemPage({ params }: { params: Promise<{ slug:
   const item = await findNews(slug);
   if (!item) notFound();
 
-  const others = (await getNews()).filter((n) => n.slug !== item.slug).slice(0, 3);
+  const [all, t, locale] = await Promise.all([getNews(), getT(), getLocale()]);
+  const others = relatedNews(item, all);
+  const meta = (source: string, iso: string) => (
+    <div className="truncate text-xs font-semibold text-[var(--primary)]">
+      {source} · {fmtDate(iso, locale)}
+    </div>
+  );
 
   return (
-    <div>
-      <div className="text-sm text-[var(--muted)] mb-2">
-        <Link href="/blog" className="hover:text-[var(--foreground)]">
-          Aqrar xəbərlər
-        </Link>
-      </div>
+    // A reading-width article, with the other stories beside it on a laptop
+    // (below it on a phone, as in the app).
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8">
+      <PageHeader title={t.nav.news} />
 
-      <PageHeader title={item.title} subtitle={`${item.source} · ${item.date}`} />
-
-      <Card className="overflow-hidden">
+      <article className="mx-auto max-w-[720px] lg:mx-0">
         {item.image && (
+          // The whole picture, never cropped: publishers put text in them.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.image} alt="" className="w-full max-h-[420px] object-cover" />
+          <img src={item.image} alt="" className="block h-auto w-full rounded-[20px] bg-[var(--border-soft)]" />
         )}
-        <div className="p-5 space-y-4">
+        <div className="mt-3">{meta(item.source, item.iso)}</div>
+        <h1 className="mt-2 text-[22px] font-extrabold leading-[1.25]">{item.title}</h1>
+        <div className="mt-3 space-y-3">
           {item.body.map((paragraph, i) => (
-            <p key={i} className="text-[15px] leading-relaxed">
+            <p key={i} className="text-[15px] leading-[1.6]">
               {paragraph}
             </p>
           ))}
-
-          {/* The story belongs to its publisher; we carry a lead and send the
-              reader on. nofollow because we are not vouching for the source. */}
-          <a
-            href={item.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="btn btn-outline btn-sm"
-          >
-            Mənbə: {item.source}
-          </a>
         </div>
-      </Card>
+
+        {/* The story belongs to its publisher; we carry a lead and send the
+            reader on. nofollow because we are not vouching for the source. */}
+        <a
+          href={item.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="btn btn-outline mt-4 w-full justify-center"
+        >
+          <Icon name="share" size={18} />
+          Mənbə: {item.source}
+        </a>
+      </article>
 
       {others.length > 0 && (
-        <div className="mt-6">
-          <div className="mb-3 text-sm font-semibold">Digər xəbərlər</div>
-          <div className="grid gap-4 sm:grid-cols-3">
+        <aside className="mx-auto mt-8 max-w-[720px] lg:sticky lg:top-4 lg:mx-0 lg:mt-0">
+          <h2 className="mb-2 text-[15px] font-bold">Digər xəbərlər</h2>
+          <div className="space-y-3">
             {others.map((n) => (
-              <Link key={n.slug} href={`/blog/${n.slug}`} className="group block">
-                <Card className="overflow-hidden h-full">
-                  <div className="h-28 bg-[var(--border-soft)] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={n.image} alt="" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="p-3">
-                    <div className="text-[11px] text-[var(--muted)]">{n.date}</div>
-                    <h3 className="mt-1 text-sm font-semibold leading-snug group-hover:text-[var(--primary)]">
-                      {n.title}
-                    </h3>
-                  </div>
-                </Card>
+              <Link
+                key={n.slug}
+                href={`/blog/${n.slug}`}
+                className="flex h-[88px] items-start gap-3 overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-2 transition-transform duration-150 active:scale-[0.98]"
+              >
+                <span className="h-[72px] w-24 shrink-0 overflow-hidden rounded-[10px] bg-[var(--primary-soft)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={n.image} alt="" className="h-full w-full object-cover" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  {meta(n.sourceShort, n.iso)}
+                  <span className="mt-1 line-clamp-3 text-[13px] font-bold leading-[1.3]">{n.title}</span>
+                </span>
               </Link>
             ))}
           </div>
-        </div>
+        </aside>
       )}
     </div>
   );

@@ -3,10 +3,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { ContactReveal } from "./ContactReveal";
-import { Avatar, Badge, Card, CardHeader, Chevron, StatusBadge } from "@/components/ui";
+import { Avatar, Card, Icon, SectionHeader, Stars, StatusBadge } from "@/components/ui";
+import { ListingCard } from "@/components/ListingCard";
+import { ListingGallery } from "@/components/ListingGallery";
+import { sceneFor } from "@/components/placeholder-art";
+import { BottomActionBar } from "@/components/BottomActionBar";
 import { ApiError } from "@/lib/api";
 import { GuestBar } from "@/components/GuestBar";
-import { getListing } from "@/lib/services";
+import { getListing, searchListings } from "@/lib/services";
 import { abs } from "@/lib/site";
 import type { Listing } from "@/lib/api-types";
 import { getCurrentUser } from "@/lib/session";
@@ -92,210 +96,239 @@ export default async function ListingDetailPage({
 
   const isGuest = !user;
   const canOrder = !!user && !user.roles.includes("admin");
-  const photos = listing.photos?.length
-    ? listing.photos
-    : listing.photo_url
-      ? [listing.photo_url]
-      : [];
-  const attrEntries = Object.entries(listing.attributes ?? {});
-  // Imported listings carry what the price buys ("0.25 litr"); ours bill by the
-  // hour, hectare and so on.
-  const priceSuffix = listing.is_external
-    ? listing.unit
-    : listing.price_unit
-      ? tBillingUnit(t, listing.price_unit)
-      : null;
+  const l = listing;
+  const photos = l.photos?.length ? l.photos : l.photo_url ? [l.photo_url] : [];
+  const attrs = Object.entries(l.attributes ?? {}).filter(([, v]) => v != null && String(v) !== "");
+  // Imported listings carry what the price buys ("0.25 litr"); ours the billing unit.
+  const suffix = l.is_external ? (l.unit ? `/${l.unit}` : "") : l.price_unit ? `/${tBillingUnit(t, l.price_unit)}` : "";
+  const price = l.price != null ? `${fmtMoney(l.price, l.currency, locale)}${suffix}` : t.listingView.priceOnRequest;
+  const category = l.category_path?.length
+    ? l.category_path.map((n) => tService(t, n.slug, n.name)).join(" › ")
+    : l.category
+      ? tService(t, l.category.slug, l.category.name)
+      : tListingType(t, l.type);
+  const sellerName = l.provider?.name ?? l.external_store_name ?? null;
 
-  return (
+  // A few more from the same category (the leaf, else its root), so a sparse
+  // listing doesn't end the page. Best-effort: the page stands without them.
+  const similar = await findSimilar(l);
+
+  // The title block: green category path, title, the big price, stars.
+  const head = (
     <div>
-      <div className="text-sm text-[var(--muted)] mb-2">
-        <Link href="/marketplace" className="inline-flex items-center gap-1 hover:text-[var(--foreground)]">
-          <Chevron dir="left" size={13} /> {t.listingView.back}
-        </Link>
+      <div className="line-clamp-2 text-[11px] font-bold uppercase tracking-[0.5px] text-[var(--primary)]">
+        {category.toLocaleUpperCase(locale)}
       </div>
-      <PageHeader
-        title={listing.title}
-        subtitle={`${tListingType(t, listing.type)}${
-          listing.category_path?.length
-            ? ` · ${listing.category_path.map((n) => tService(t, n.slug, n.name)).join(" › ")}`
-            : listing.category
-              ? ` · ${tService(t, listing.category.slug, listing.category.name)}`
-              : ""
-        }`}
-      />
-      {isGuest && <GuestBar next={`/marketplace/${listing.id}`} reason="order" />}
-
-      <div className="grid lg:grid-cols-[1fr_360px] gap-4">
-        <div className="space-y-4">
-          {photos.length > 0 && (
-            <Card className="overflow-hidden p-0">
-              {photos.length === 1 ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photos[0]} alt={listing.title} className="w-full h-80 object-contain bg-[var(--background)]" />
-              ) : (
-                <div className="grid grid-cols-2 gap-1">
-                  {photos.map((p, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={p} alt={listing.title} className="h-44 w-full object-contain bg-[var(--background)]" />
-                  ))}
-                </div>
-              )}
-            </Card>
-          )}
-
-          {listing.video_url && (
-            <Card className="overflow-hidden p-0">
-              <video
-                src={listing.video_url}
-                controls
-                playsInline
-                preload="metadata"
-                className="max-h-[420px] w-full bg-black"
-              />
-            </Card>
-          )}
-
-          {listing.description && (
-            <Card>
-              <CardHeader title={t.listingView.about} />
-              <div className="p-5 text-sm whitespace-pre-wrap">{listing.description}</div>
-            </Card>
-          )}
-
-          {attrEntries.length > 0 && (
-            <Card>
-              <CardHeader title={t.listingView.specs} />
-              {/* A labelled list, not a pile of chips reading "production
-                  country: AZƏRBAYCAN". Keys are localized where we know them
-                  and title-cased otherwise. */}
-              <dl className="px-5 py-1 divide-y divide-[var(--border)]">
-                {attrEntries.map(([k, v]) => (
-                  <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
-                    <dt className="text-xs uppercase tracking-wide text-[var(--muted)] shrink-0">
-                      {tAttribute(t, k)}
-                    </dt>
-                    <dd className="text-sm font-medium text-right">{String(v)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          )}
+      <div className="mt-1.5 flex items-start gap-2">
+        <h2 className="min-w-0 flex-1 text-[22px] font-extrabold leading-tight">{l.title}</h2>
+        {l.is_premium && (
+          <span className="mt-1 inline-flex shrink-0 items-center gap-[3px] rounded-full bg-[var(--accent)] px-2 py-[3px] text-xs font-extrabold text-white">
+            <Icon name="star" filled size={11} />
+            {t.premium.badge}
+          </span>
+        )}
+        {l.status !== "available" && (
+          <span className="mt-1 shrink-0">
+            <StatusBadge status={l.status} />
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 text-[26px] font-extrabold text-[var(--primary)]">{price}</div>
+      {/* A rating only once someone left one: "0.0" reads as bad. */}
+      {l.rating_count > 0 && (
+        <div className="mt-1.5">
+          <Stars value={l.rating_avg} count={l.rating_count} />
         </div>
+      )}
+    </div>
+  );
 
-        <div className="space-y-4">
-          {/* Sticky on desktop: the price and the one action you came for stay
-              in view while you read the description and specs. */}
-          <Card className="p-5 space-y-4 lg:sticky lg:top-4">
-            {/* Only badges that say something. The type was always shown and
-                the status read "Mövcud" on every available listing. */}
-            {(listing.is_premium || listing.status !== "available") && (
-              <div className="flex items-center justify-between gap-2">
-                {listing.is_premium ? (
-                  <span className="badge text-white" style={{ background: "var(--accent)" }}>
-                    ★ {t.premium.badge}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                {listing.status !== "available" && <StatusBadge status={listing.status} />}
-              </div>
-            )}
+  // The one action: order / request, contact for imported rows, sign-in for guests.
+  const action = l.is_external ? (
+    // Fetched on the click, never rendered with the page, so crawlers don't
+    // collect the partner's contacts.
+    <ContactReveal listingId={l.id} />
+  ) : l.status !== "available" ? null : canOrder ? (
+    <Link href={`/book?listing_id=${l.id}`} className="btn btn-primary w-full justify-center">
+      <Icon name={l.type === "goods" ? "cart" : "calendar"} filled size={18} />
+      {l.type === "goods" ? t.listingView.orderThis : t.listingView.requestThis}
+    </Link>
+  ) : isGuest ? (
+    <div>
+      <Link href={loginHref(`/marketplace/${l.id}`, "order")} className="btn btn-primary w-full justify-center">
+        <Icon name={l.type === "goods" ? "cart" : "calendar"} filled size={18} />
+        {l.type === "goods" ? t.listingView.orderThis : t.listingView.requestThis}
+      </Link>
+      <p className="mt-2 text-center text-xs text-[var(--muted)]">{t.guest.orderNeedsAccount}</p>
+    </div>
+  ) : (
+    <p className="text-center text-[13px] text-[var(--muted)]">{t.discover.adminBrowseOnly}</p>
+  );
 
-            <div>
-              {listing.price != null ? (
-                <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="text-[28px] leading-none font-bold text-[var(--primary)]">
-                    {fmtMoney(listing.price, listing.currency, locale)}
-                  </span>
-                  {priceSuffix ? (
-                    <span className="text-sm font-medium text-[var(--muted)]">/ {priceSuffix}</span>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="text-lg font-semibold text-[var(--muted)]">
-                  {t.listingView.priceOnRequest}
-                </div>
-              )}
-              {/* Ratings only once someone has left one: "★ 0.0 · 0 reviews"
-                  reads as a bad score rather than as no data. */}
-              {listing.rating_count > 0 && (
-                <div className="text-sm text-[var(--muted)] mt-1.5">
-                  ★ {listing.rating_avg.toFixed(1)} · {listing.rating_count} {t.common.reviews}
-                </div>
-              )}
-              {listing.type === "goods" && listing.quantity_available != null && (
-                <div className="text-sm text-[var(--muted)] mt-1.5">
-                  {listing.quantity_available} {listing.unit ?? ""}
-                </div>
-              )}
-            </div>
+  const seller = sellerName && (
+    <div className="flex items-center gap-3">
+      <Avatar name={sellerName} src={l.provider?.avatar_url} size={44} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-bold">{sellerName}</div>
+        {l.provider?.region && <div className="truncate text-[13px] text-[var(--muted)]">{l.provider.region}</div>}
+      </div>
+      {l.provider && (l.provider.rating_count ?? 0) > 0 && (
+        <Stars value={l.provider.rating_avg ?? 0} count={l.provider.rating_count ?? undefined} size={12} />
+      )}
+    </div>
+  );
 
-            {/* Imported listings have no Fermachi member behind them; the
-                partner shop stands in as the seller. */}
-            {(listing.provider || listing.external_store_name) && (
-              <div className="flex items-center gap-2 pt-3 border-t border-[var(--border)]">
-                <Avatar
-                  name={listing.provider?.name ?? listing.external_store_name ?? ""}
-                  color="#1f6b3a"
-                  size={32}
-                />
-                <div className="text-sm min-w-0">
-                  <div className="text-xs text-[var(--muted)]">{t.listingView.provider}</div>
-                  <div className="font-medium truncate">
-                    {listing.provider?.name ?? listing.external_store_name}
-                  </div>
-                </div>
-              </div>
-            )}
+  // Every fact as a tile: small label, the value under it.
+  const facts: [string, string][] = [
+    ...(l.quantity_available != null
+      ? [[t.listingView.available, `${l.quantity_available}${l.unit ? ` ${l.unit}` : ""}`] as [string, string]]
+      : []),
+    ...(l.location.city_name ? [[t.listingView.city, l.location.city_name] as [string, string]] : []),
+    ...(l.location.service_radius_km != null
+      ? [[t.listingView.serviceRadius, `${l.location.service_radius_km} km`] as [string, string]]
+      : []),
+    ...(l.distance_km != null ? [[t.listingView.distance, `${l.distance_km.toFixed(1)} km`] as [string, string]] : []),
+    ...attrs.map(([k, v]) => [tAttribute(t, k), String(v)] as [string, string]),
+  ];
 
-            {listing.is_external ? (
-              // Imported listings can't be ordered here, so the action is to
-              // reach the seller. Their details are fetched on the click, not
-              // rendered with the page, so they stay out of crawler reach.
-              <ContactReveal listingId={listing.id} />
-            ) : canOrder ? (
-              <Link
-                href={`/farmer/book?listing_id=${listing.id}`}
-                className="btn btn-primary w-full justify-center"
-              >
-                {t.listingView.order}
-              </Link>
-            ) : isGuest ? (
-              // The CTA stays exactly where a member sees it — same words,
-              // same weight — and explains the one step in between.
-              <div>
-                <Link
-                  href={loginHref(`/marketplace/${listing.id}`, "order")}
-                  className="btn btn-primary w-full justify-center"
-                >
-                  {t.listingView.order}
-                </Link>
-                <p className="text-xs text-[var(--muted)] mt-2 text-center">{t.guest.orderNeedsAccount}</p>
-              </div>
-            ) : (
-              <div className="text-xs text-[var(--muted)]">{t.discover.adminBrowseOnly}</div>
-            )}
-          </Card>
+  // The side card's tiles: the first real facts, topped up to four with what
+  // every listing has (deal type, exact category, the seller's region), so a
+  // listing with one or two facts still fills the card.
+  const leaf = l.category_path?.length ? l.category_path[l.category_path.length - 1] : l.category;
+  const region = l.provider?.region?.trim();
+  const keyFacts: [string, string][] = [
+    ...facts,
+    [t.listingView.dealType, tListingType(t, l.type)] as [string, string],
+    ...(leaf ? [[t.listingView.category, tService(t, leaf.slug, leaf.name)] as [string, string]] : []),
+    ...(region && region !== l.location.city_name ? [[t.listingView.region, region] as [string, string]] : []),
+  ].slice(0, 4);
 
-          {listing.location.city_name && (
-            <Card className="p-5">
-              <div className="text-xs uppercase tracking-wide text-[var(--muted)]">
-                {t.cityPicker.label.replace(" *", "")}
-              </div>
-              <div className="font-medium mt-1">📍 {listing.location.city_name}</div>
-            </Card>
-          )}
-
-          {listing.location.service_radius_km != null && (
-            <Card className="p-5">
-              <div className="text-xs uppercase tracking-wide text-[var(--muted)]">
-                {t.listingView.serviceRadius}
-              </div>
-              <div className="font-medium mt-1">{listing.location.service_radius_km} km</div>
-            </Card>
-          )}
-        </div>
+  // A fact tile; in the side card (compact) a long value stays on one line.
+  const factTile = (label: string, value: string, compact = false) => (
+    <div key={label} className="min-w-0 rounded-[12px] bg-[var(--border-soft)] px-3 py-2.5">
+      <div className="truncate text-xs text-[var(--muted)]">{label}</div>
+      <div className={`mt-0.5 text-[15px] font-bold leading-snug ${compact ? "truncate" : "break-words"}`} title={value}>
+        {value}
       </div>
     </div>
   );
+
+  return (
+    <div>
+      <PageHeader title={l.title} />
+      {isGuest && <GuestBar next={`/marketplace/${l.id}`} reason="order" />}
+
+      {/* Phone: the app's screen, top to bottom, with the action in a fixed
+          bar. Laptop: a product header (the picture beside the title, price,
+          action and seller, the two the same height), then the facts and the rest at full width. A
+          drawing gets a modest box; real photos get more room. */}
+      <div
+        className={`lg:grid lg:items-stretch lg:gap-6 ${
+          photos.length ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "lg:grid-cols-[400px_minmax(0,1fr)]"
+        }`}
+      >
+        {/* On a laptop the card sets the row's height and the picture fills
+            it (absolutely placed, so a tall photo can't stretch the row). */}
+        <div className={`lg:relative ${photos.length ? "lg:min-h-[340px]" : "lg:min-h-[280px]"}`}>
+          <ListingGallery
+            photos={photos}
+            type={l.type}
+            scene={sceneFor(l.type, l.category_path)}
+            alt={l.title}
+            noPhotoLabel={t.card.noPhoto}
+            className="-mx-4 -mt-2 h-60 min-[600px]:mx-0 min-[600px]:mt-0 min-[600px]:h-80 min-[600px]:rounded-[20px] lg:absolute lg:inset-0 lg:h-full"
+          />
+        </div>
+        {/* As tall as the picture: the seller sits on the card's floor. */}
+        <Card className="hidden gap-4 p-5 lg:flex lg:flex-col">
+          {head}
+          {action}
+          {/* The first few facts at a glance; the full list is below. */}
+          {keyFacts.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {/* An odd last tile takes the whole row, so the grid stays even. */}
+              {keyFacts.map(([label, value], i) => (
+                <div key={label} className={keyFacts.length % 2 === 1 && i === keyFacts.length - 1 ? "col-span-2" : ""}>
+                  {factTile(label, value, true)}
+                </div>
+              ))}
+            </div>
+          )}
+          {seller && <div className="mt-auto border-t border-[var(--border)] pt-4">{seller}</div>}
+        </Card>
+      </div>
+
+      <div className="mt-3 space-y-3 lg:mt-6">
+        <div className="pt-1 lg:hidden">{head}</div>
+
+        {facts.length > 0 && (
+          <Card className="p-4">
+            <SectionHeader title={attrs.length ? t.listingView.specs : t.listingView.details} />
+            <div className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3 lg:grid-cols-4">
+              {facts.map(([label, value]) => factTile(label, value))}
+            </div>
+          </Card>
+        )}
+
+        {l.description && (
+          <Card className="p-4">
+            <SectionHeader title={t.listingView.about} />
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--muted)]">{l.description}</p>
+          </Card>
+        )}
+
+        {l.video_url && (
+          <video
+            src={l.video_url}
+            controls
+            playsInline
+            preload="metadata"
+            className="max-h-[420px] w-full rounded-[20px] bg-black"
+          />
+        )}
+
+        {seller && (
+          <Card className="p-4 lg:hidden">
+            <SectionHeader title={t.listingView.provider} />
+            {seller}
+          </Card>
+        )}
+
+        {similar.length > 0 && (
+          <section className="pt-3">
+            <SectionHeader title={t.listingView.similar} />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {similar.map((s) => (
+                <ListingCard key={s.id} listing={s} href={`/marketplace/${s.id}`} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {action && <BottomActionBar>{action}</BottomActionBar>}
+    </div>
+  );
+}
+
+/** Up to four other listings from the same leaf category, else its root. */
+async function findSimilar(l: Listing): Promise<Listing[]> {
+  const ids = [l.category?.id, l.category_path?.[0]?.id].filter((x): x is number => x != null);
+  const seen = new Set([l.id]);
+  const out: Listing[] = [];
+  for (const category_id of [...new Set(ids)]) {
+    try {
+      const res = await searchListings({ category_id, per_page: 9 });
+      for (const s of res.data) {
+        if (!seen.has(s.id) && s.sale_mode !== "auction") {
+          seen.add(s.id);
+          out.push(s);
+        }
+      }
+    } catch {
+      // A failed lookup only drops the row.
+    }
+    if (out.length >= 4) break;
+  }
+  return out.slice(0, 4);
 }

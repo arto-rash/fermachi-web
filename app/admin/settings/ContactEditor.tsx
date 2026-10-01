@@ -74,7 +74,7 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
     <div className="space-y-4">
       <div className="flex h-4 items-center justify-end text-xs">
         {status === "saving" && <span className="text-[var(--muted)]">{t.admin.settings.saving}</span>}
-        {status === "saved" && <span className="text-green-600">{t.admin.settings.saved}</span>}
+        {status === "saved" && <span className="text-[var(--green)]">{t.admin.settings.saved}</span>}
         {status === "error" && <span className="text-[var(--danger)]">{t.admin.settings.error}</span>}
       </div>
 
@@ -139,7 +139,7 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
                   onClick={() => removeLink(i)}
                   title={t.admin.settings.remove}
                   aria-label={t.admin.settings.remove}
-                  className="flex h-9 w-9 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[#f0f3ec] hover:text-[var(--danger)]"
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--border-soft)] hover:text-[var(--danger)]"
                 >
                   <svg
                     width="15"

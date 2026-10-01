@@ -11,7 +11,7 @@ export function LocaleToggle() {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <div className="flex items-center gap-0.5 p-0.5 border rounded-lg bg-white text-xs">
+    <div className="flex items-center gap-0.5 p-0.5 border rounded-lg bg-[var(--card)] text-xs">
       {LOCALES.map((l) => (
         <button
           key={l}
@@ -24,8 +24,8 @@ export function LocaleToggle() {
           disabled={pending}
           className={`px-2 py-1 rounded-md font-semibold transition-colors ${
             l === locale
-              ? "bg-[var(--primary)] text-white"
-              : "text-[var(--muted)] hover:bg-[#f0f3ec]"
+              ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+              : "text-[var(--muted)] hover:bg-[var(--border-soft)]"
           }`}
         >
           {LOCALE_LABEL[l]}

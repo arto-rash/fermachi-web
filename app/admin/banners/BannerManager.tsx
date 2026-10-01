@@ -325,7 +325,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
         <div className="space-y-3">
           {banners.map((b) => (
             <div key={b.id} className="card p-3 flex items-center gap-4">
-              <div className="relative h-16 w-28 shrink-0 rounded-lg overflow-hidden bg-[#eef1ea]">
+              <div className="relative h-16 w-28 shrink-0 rounded-lg overflow-hidden bg-[var(--border-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={b.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
               </div>

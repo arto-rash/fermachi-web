@@ -12,12 +12,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Avatar } from "@/components/ui";
-import { MiniBot } from "@/components/MiniBot";
+import { Icon, type IconName } from "@/components/ui";
 import { resolveAiLink } from "@/lib/aiLinks";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { fmtDate, fmtTime, relative } from "@/lib/format";
+import { fmtDate, fmtTime } from "@/lib/format";
 import type { AiConversation, AiMessage } from "@/lib/api-types";
+import type { AiIntro } from "./intro";
 import {
   createConversationAction,
   deleteConversationAction,
@@ -56,9 +56,12 @@ type Bubble = {
 export function AiChat({
   conversations,
   active,
+  intro,
 }: {
   conversations: AiConversation[];
   active: Thread | null;
+  /** The empty chat's greeting: first name, first farm, today's weather. */
+  intro?: AiIntro;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -168,11 +171,18 @@ export function AiChat({
   // Drop any pending fallback timer on unmount.
   useEffect(() => clearFallback, [clearFallback]);
 
+  // A new chat is just the empty welcome: the conversation is created by the
+  // first message (send), so clicking "new" never leaves empty chats behind.
   function newChat() {
-    startNav(async () => {
-      const res = await createConversationAction();
-      if (res.ok) router.push(`/ai/${res.id}`);
-    });
+    clearFallback();
+    activeIdRef.current = null;
+    streamRef.current = null;
+    setBubbles([]);
+    setDraft("");
+    setAttachment(null);
+    setError(null);
+    setStreaming(false);
+    router.push("/ai");
   }
 
   function remove(id: number) {
@@ -279,96 +289,122 @@ export function AiChat({
     }
   }
 
-  const sorted = [...conversations].sort(
-    (a, b) =>
-      (b.last_message_at ? +new Date(b.last_message_at) : +new Date(b.created_at)) -
-      (a.last_message_at ? +new Date(a.last_message_at) : +new Date(a.created_at)),
+  // Chats that never got a message aren't worth listing (older clients made
+  // one per "new chat" click). The rest, newest first, grouped by last activity.
+  const groups = groupByDay(
+    conversations.filter((c) => c.last_message_at),
+    { today: t.ai.historyToday, yesterday: t.ai.historyYesterday, week: t.ai.historyWeek, earlier: t.ai.historyEarlier },
   );
+  const empty = bubbles.length === 0;
 
   return (
-    <div className="card overflow-hidden flex h-[calc(100dvh-6.5rem)] min-h-[24rem]">
-      {/* Sidebar */}
-      <aside className="hidden md:flex w-72 shrink-0 flex-col border-r border-[var(--border)] bg-[#fafbf8]">
-        <div className="p-3 border-b border-[var(--border)]">
+    // Full screen on a phone (the tab bar steps aside, see .hide-tab-bar). On a
+    // laptop: the history in a soft panel on the left, the chat on the page.
+    // Same frame as the Messages split view: two cards of equal height.
+    <div className="hide-tab-bar -mx-4 -mb-28 flex h-[calc(100dvh-64px)] min-h-[24rem] overflow-hidden min-[600px]:mx-0 min-[600px]:-mb-8 lg:mb-0 lg:grid lg:h-[calc(100dvh-112px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-5 lg:overflow-visible">
+      {/* History */}
+      <aside className="hidden min-h-0 flex-col overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)] lg:flex">
+        <div className="border-b border-[var(--border)] p-3">
+          {/* Soft, not the solid glowing primary: send is the screen's main action. */}
           <button
             type="button"
             onClick={newChat}
-            disabled={pendingNav}
-            className="btn btn-primary btn-block disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--primary-soft)] text-[15px] font-bold text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_16%,var(--primary-soft))] active:scale-[0.99]"
           >
-            <span className="text-base leading-none">+</span> {t.ai.newChat}
+            <Icon name="plus" size={18} /> {t.ai.newChat}
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
-          <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-[var(--muted)]">
-            {t.ai.chatsTitle}
-          </div>
-          {sorted.length === 0 ? (
-            <div className="px-2 py-6 text-sm text-[var(--muted)] text-center">
-              {t.ai.sidebarEmpty}
-            </div>
+        <nav className="flex-1 overflow-y-auto px-2 pb-3 pt-1" aria-label={t.ai.chatsTitle}>
+          {groups.length === 0 ? (
+            <div className="px-2 py-6 text-center text-sm text-[var(--muted)]">{t.ai.sidebarEmpty}</div>
           ) : (
-            <ul className="space-y-0.5">
-              {sorted.map((c) => {
-                const isActive = c.id === active?.id;
-                return (
-                  <li key={c.id} className="group relative">
-                    <Link
-                      href={`/ai/${c.id}`}
-                      className={`block rounded-lg px-3 py-2 pr-9 transition-colors ${
-                        isActive
-                          ? "bg-[#eaf2e6] text-[var(--primary)]"
-                          : "hover:bg-[#f0f3ec]"
-                      }`}
-                    >
-                      <div className="text-sm font-medium truncate">
-                        {c.title || t.ai.untitled}
-                      </div>
-                      <div className="text-[11px] text-[var(--muted)]">
-                        {relative(c.last_message_at ?? c.created_at, locale)}
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => remove(c.id)}
-                      aria-label={t.ai.delete}
-                      title={t.ai.delete}
-                      className="absolute top-1/2 -translate-y-1/2 right-2 w-7 h-7 rounded-md flex items-center justify-center text-[var(--muted)] opacity-0 group-hover:opacity-100 hover:bg-[#fbe1de] hover:text-[var(--danger)] transition"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6" />
-                      </svg>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            groups.map((g) => (
+              <div key={g.label} className="mt-2 first:mt-0">
+                <div className="px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.5px] text-[var(--muted-soft)]">
+                  {g.label}
+                </div>
+                <ul>
+                  {g.items.map((c) => {
+                    const isActive = c.id === active?.id;
+                    return (
+                      <li key={c.id} className="group relative">
+                        <Link
+                          href={`/ai/${c.id}`}
+                          aria-current={isActive ? "page" : undefined}
+                          className={`block truncate rounded-[10px] px-2.5 py-2 pr-9 text-sm transition-colors ${
+                            isActive
+                              ? "bg-[var(--primary-soft)] font-bold text-[var(--primary)]"
+                              : "text-[var(--foreground)] hover:bg-[var(--border-soft)]"
+                          }`}
+                        >
+                          {c.title || t.ai.untitled}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => remove(c.id)}
+                          aria-label={t.ai.delete}
+                          title={t.ai.delete}
+                          className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[var(--muted)] opacity-0 transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] focus:opacity-100 group-hover:opacity-100"
+                        >
+                          <Icon name="trash" size={15} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
           )}
-        </div>
+        </nav>
       </aside>
 
       {/* Thread */}
-      <section className="flex-1 flex flex-col min-w-0">
-        {/* Mobile: new-chat / list shortcut */}
-        <div className="md:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
-          <Link href="/ai" className="text-sm text-[var(--muted)] hover:text-[var(--foreground)]">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:rounded-[20px] lg:border lg:border-[var(--border)] lg:bg-[var(--card)] lg:shadow-[var(--shadow-card)]">
+        {/* Laptop: the chat's own header, as in Messages. */}
+        <div className="hidden min-h-12 shrink-0 items-center gap-2.5 border-b border-[var(--border)] px-4 lg:flex">
+          <AiMark size={28} />
+          <span className="min-w-0 truncate text-[15px] font-bold">
+            {active ? active.title || t.ai.untitled : t.ai.title}
+          </span>
+        </div>
+        {/* Phone: new-chat / list shortcut */}
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 lg:hidden">
+          <Link href="/ai" className="flex min-h-11 items-center text-sm font-semibold text-[var(--muted)]">
             {t.ai.chatsTitle}
           </Link>
           <button
             type="button"
             onClick={newChat}
             disabled={pendingNav}
-            className="btn btn-outline btn-sm disabled:opacity-50"
+            className="flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--primary)] disabled:opacity-50"
           >
-            + {t.ai.newChat}
+            <Icon name="plus" size={18} /> {t.ai.newChat}
           </button>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 bg-[#fafbf8]">
-          {bubbles.length === 0 ? (
-            <EmptyState onPick={(text) => void send(text)} />
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[var(--background)] p-4">
+          {empty ? (
+            <Welcome intro={intro} onPick={(text) => void send(text)}>
+              <Composer
+                ref={inputRef}
+                value={draft}
+                onChange={setDraft}
+                onSend={() => void send(draft)}
+                disabled={streaming}
+                placeholder={t.ai.composerPlaceholder}
+                sendLabel={t.ai.send}
+                sendingLabel={t.ai.sending}
+                streaming={streaming}
+                attachment={attachment}
+                uploading={uploading}
+                onPickFile={pickImage}
+                onRemoveImage={() => setAttachment(null)}
+                attachLabel={t.ai.attachImage}
+                floating={empty}
+              />
+            </Welcome>
           ) : (
-            <div className="max-w-3xl mx-auto space-y-4">
+            <div className="mx-auto max-w-3xl space-y-2">
               {(() => {
                 // Interleave day separators before the first bubble of each day (#9).
                 const todayK = new Date().toDateString();
@@ -381,8 +417,8 @@ export function AiChat({
                     if (k !== lastDay) {
                       const label = k === todayK ? t.messages.today : k === yesterdayK ? t.messages.yesterday : fmtDate(b.created_at, locale);
                       out.push(
-                        <div key={`day-${k}`} className="flex justify-center">
-                          <span className="rounded-full bg-[#ecedea] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--muted)]">{label}</span>
+                        <div key={`day-${k}`} className="flex justify-center py-1">
+                          <span className="rounded-full bg-[var(--border-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--muted)]">{label}</span>
                         </div>,
                       );
                       lastDay = k;
@@ -398,37 +434,43 @@ export function AiChat({
 
         {error && (
           <div className="px-4 pt-2 max-w-3xl mx-auto w-full">
-            <div className="text-xs text-[var(--danger)] bg-[#fbe1de] rounded-lg px-3 py-2">
+            <div className="text-xs text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2">
               {error}
             </div>
           </div>
         )}
 
-        <Composer
-          ref={inputRef}
-          value={draft}
-          onChange={setDraft}
-          onSend={() => void send(draft)}
-          disabled={streaming}
-          placeholder={t.ai.composerPlaceholder}
-          sendLabel={t.ai.send}
-          sendingLabel={t.ai.sending}
-          streaming={streaming}
-          attachment={attachment}
-          uploading={uploading}
-          onPickFile={pickImage}
-          onRemoveImage={() => setAttachment(null)}
-          attachLabel={t.ai.attachImage}
-        />
-        {/* AI answers can be wrong — a quiet reminder under the composer (#8). */}
-        <div className="px-4 pb-2 text-center text-xs text-[var(--muted)]">{t.ai.disclaimer}</div>
+        {/* Once the chat has started, the input sits at the bottom. */}
+        {!empty && (
+          <>
+            <Composer
+              ref={inputRef}
+              value={draft}
+              onChange={setDraft}
+              onSend={() => void send(draft)}
+              disabled={streaming}
+              placeholder={t.ai.composerPlaceholder}
+              sendLabel={t.ai.send}
+              sendingLabel={t.ai.sending}
+              streaming={streaming}
+              attachment={attachment}
+              uploading={uploading}
+              onPickFile={pickImage}
+              onRemoveImage={() => setAttachment(null)}
+              attachLabel={t.ai.attachImage}
+              floating={false}
+            />
+            {/* AI answers can be wrong — a quiet reminder under the composer (#8). */}
+            <div className="bg-[var(--card)] px-4 pb-2 text-center text-xs text-[var(--muted)]">{t.ai.disclaimer}</div>
+          </>
+        )}
       </section>
 
       {/* Paywall once the free monthly quota is spent (#32). */}
       {paywall && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#eaf2e6]">
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--card)] p-6 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary-soft)]">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" />
               </svg>
@@ -478,13 +520,15 @@ function MessageBubble({
   const mine = bubble.role === "user";
   const empty = !mine && bubble.content.length === 0;
   return (
-    <div className={`flex items-start gap-2.5 ${mine ? "justify-end" : "justify-start"}`}>
-      {!mine && <Avatar name="AI" color="var(--primary)" size={30} />}
+    // The Messages bubble: green and mine on the right, card-coloured on the
+    // left beside the FermachiAI mark; the corner on the speaker's side is tight.
+    <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
+      {!mine && <AiMark size={28} />}
       <div
-        className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm ${
+        className={`max-w-[78%] rounded-[14px] px-[13px] py-[9px] text-[15px] ${
           mine
-            ? "bg-[var(--primary)] text-[var(--primary-foreground)] rounded-br-sm"
-            : "bg-white border border-[var(--border)] rounded-bl-sm"
+            ? "rounded-br-[4px] bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "rounded-bl-[4px] border border-[var(--border)] bg-[var(--card)]"
         }`}
       >
         {mine ? (
@@ -516,9 +560,7 @@ function MessageBubble({
         )}
         {!empty && (
           <div
-            className={`text-[10px] mt-1 text-right ${
-              mine ? "text-white/70" : "text-[var(--muted)]"
-            }`}
+            className={`mt-0.5 text-right text-[10px] ${mine ? "opacity-70" : "text-[var(--muted)]"}`}
           >
             {mine ? `${youLabel} · ` : `${assistantLabel} · `}
             {bubble.created_at ? fmtTime(bubble.created_at, locale) : ""}
@@ -571,36 +613,104 @@ function Dot({ delay }: { delay: string }) {
   );
 }
 
-function EmptyState({ onPick }: { onPick: (text: string) => void }) {
-  const t = useT();
-  const examples = [t.ai.example1, t.ai.example2, t.ai.example3, t.ai.example4];
+/** FermachiAI's mark: a green sparkles circle (not a person's avatar). */
+function AiMark({ size }: { size: number }) {
   return (
-    <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto px-2">
-      <div
-        className="rounded-3xl flex items-center justify-center mb-4 px-5 py-3.5"
-        style={{ background: "var(--grad-gold)" }}
-      >
-        <MiniBot scale={0.9} />
+    <span
+      className="grid shrink-0 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <Icon name="sparkles" filled size={Math.round(size * 0.55)} />
+    </span>
+  );
+}
+
+/** Bucket chats by last activity: today, yesterday, the past week, earlier. */
+function groupByDay(
+  items: AiConversation[],
+  labels: { today: string; yesterday: string; week: string; earlier: string },
+): { label: string; items: AiConversation[] }[] {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const day = 86_400_000;
+  const order = [labels.today, labels.yesterday, labels.week, labels.earlier];
+  const buckets = new Map<string, AiConversation[]>(order.map((l) => [l, []]));
+  const at = (c: AiConversation) => +new Date(c.last_message_at ?? c.created_at);
+  for (const c of [...items].sort((x, y) => at(y) - at(x))) {
+    const ts = at(c);
+    const label =
+      ts >= +start ? labels.today : ts >= +start - day ? labels.yesterday : ts >= +start - 6 * day ? labels.week : labels.earlier;
+    buckets.get(label)!.push(c);
+  }
+  return order.filter((l) => buckets.get(l)!.length > 0).map((l) => ({ label: l, items: buckets.get(l)! }));
+}
+
+const WEATHER_ICON: Record<NonNullable<AiIntro["weather"]>["condition"], IconName> = {
+  clear: "sun",
+  partly_cloudy: "partlySunny",
+  cloudy: "cloud",
+  rain: "rain",
+  storm: "storm",
+  snow: "snow",
+  fog: "cloud",
+};
+
+/**
+ * The empty chat: a personal greeting with the farm under it, the input right
+ * there, and four topic cards. When today's forecast carries advice, one card
+ * asks about it.
+ */
+function Welcome({ intro, onPick, children }: { intro?: AiIntro; onPick: (text: string) => void; children: React.ReactNode }) {
+  const t = useT();
+  const cards: { icon: IconName; label: string; text: string; ask: string; tone: string }[] = [
+    { icon: "leaf", label: t.ai.topicFertilizer, text: t.ai.example1, ask: t.ai.example1, tone: "green" },
+    { icon: "bug", label: t.ai.topicDisease, text: t.ai.example2, ask: t.ai.example2, tone: "amber" },
+    { icon: "water", label: t.ai.topicIrrigation, text: t.ai.example4, ask: t.ai.example4, tone: "blue" },
+    intro?.weather
+      ? {
+          icon: WEATHER_ICON[intro.weather.condition] ?? "cloud",
+          label: t.ai.topicToday,
+          text: intro.weather.advice,
+          ask: t.ai.weatherPrompt(intro.weather.advice),
+          tone: "blue",
+        }
+      : { icon: "calendar", label: t.ai.topicPlanting, text: t.ai.example3, ask: t.ai.example3, tone: "green" },
+  ];
+  return (
+    <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center py-4">
+      <div className="text-center">
+        <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+          <Icon name="sparkles" filled size={24} />
+        </span>
+        <h2 className="text-[26px] font-extrabold leading-tight lg:text-[30px]">
+          {intro?.name ? t.ai.greeting(intro.name) : t.ai.greetingAnon}
+        </h2>
+        <p className="mt-1.5 text-[15px] text-[var(--muted)]">{intro?.farmLine || t.ai.introShort}</p>
       </div>
-      <h2 className="text-xl font-semibold tracking-tight">{t.ai.emptyTitle}</h2>
-      <p className="text-sm text-[var(--muted)] mt-2">{t.ai.emptyIntro}</p>
-      <div className="mt-6 w-full">
-        <div className="text-[11px] uppercase tracking-wider text-[var(--muted)] mb-2">
-          {t.ai.examplesTitle}
-        </div>
-        <div className="grid sm:grid-cols-2 gap-2">
-          {examples.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => onPick(ex)}
-              className="text-left text-sm rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 hover:border-[var(--primary)] hover:bg-[#f3f8f1] transition-colors"
+      <div className="mt-6">{children}</div>
+      <div className="mt-4 grid gap-2.5 min-[480px]:grid-cols-2">
+        {cards.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => onPick(c.ask)}
+            className="group flex items-start gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--card)] p-3.5 text-left transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
+          >
+            <span
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"
+              style={{ background: `var(--${c.tone}-soft)`, color: `var(--${c.tone})` }}
             >
-              {ex}
-            </button>
-          ))}
-        </div>
+              <Icon name={c.icon} size={18} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold">{c.label}</span>
+              <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{c.text}</span>
+            </span>
+          </button>
+        ))}
       </div>
+      <p className="mt-4 text-center text-xs text-[var(--muted)]">{t.ai.disclaimer}</p>
     </div>
   );
 }
@@ -620,6 +730,7 @@ function Composer({
   onPickFile,
   onRemoveImage,
   attachLabel,
+  floating = false,
 }: {
   ref: React.RefObject<HTMLTextAreaElement | null>;
   value: string;
@@ -635,14 +746,22 @@ function Composer({
   onPickFile: (file: File) => void;
   onRemoveImage: () => void;
   attachLabel: string;
+  /** The empty chat's big centred input instead of the bottom bar. */
+  floating?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="border-t border-[var(--border)] p-3">
+    <div
+      className={
+        floating
+          ? "rounded-[24px] border border-[var(--border)] bg-[var(--card)] p-2 shadow-[var(--shadow-card)] focus-within:border-[var(--primary)]"
+          : "border-t border-[var(--border)] bg-[var(--card)] px-3 pt-3 pb-1"
+      }
+    >
       <div className="max-w-3xl mx-auto">
         {(attachment || uploading) && (
           <div className="mb-2 relative inline-block">
-            <div className="w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)] bg-[#f0f3ec] flex items-center justify-center">
+            <div className="w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--border-soft)] flex items-center justify-center">
               {attachment ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={attachment} alt="" className="w-full h-full object-cover" />
@@ -686,13 +805,9 @@ function Composer({
             disabled={disabled || uploading}
             aria-label={attachLabel}
             title={attachLabel}
-            className="btn btn-outline shrink-0 disabled:opacity-50 px-3"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted)] disabled:opacity-50"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
-            </svg>
+            <Icon name="image" size={20} />
           </button>
           <textarea
             ref={ref}
@@ -706,14 +821,23 @@ function Composer({
             }}
             rows={1}
             placeholder={placeholder}
-            className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-40"
+            className={`max-h-40 min-h-11 flex-1 resize-none px-4 py-2.5 text-base focus:outline-none sm:text-sm ${
+              floating
+                ? "bg-transparent"
+                : "rounded-[22px] border border-[var(--border)] bg-[var(--background)] focus:border-[var(--primary)]"
+            }`}
           />
           <button
             type="submit"
             disabled={!value.trim() || disabled || uploading}
-            className="btn btn-primary disabled:opacity-50 shrink-0"
+            aria-label={streaming ? sendingLabel : sendLabel}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40"
           >
-            {streaming ? sendingLabel : sendLabel}
+            {streaming ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <Icon name="send" size={18} />
+            )}
           </button>
         </form>
       </div>

@@ -51,7 +51,7 @@ export default async function BillingPage({
             {payments.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#f6f8f3] sm:px-5"
+                className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--background)] sm:px-5"
               >
                 <div className="min-w-0">
                   <div className="truncate font-medium">{chargeLabel(p, t)}</div>

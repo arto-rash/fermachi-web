@@ -122,7 +122,7 @@ export function LotEditor({
   return (
     <div className="space-y-4">
       {frozen && (
-        <div className="rounded-xl border border-[#f4b9b1] bg-[#fbe1de] px-4 py-3 text-sm text-[#8a2418]">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--red)]">
           {t.auction.form.frozen}
         </div>
       )}
@@ -188,7 +188,7 @@ export function LotEditor({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {photos.map((url, i) => (
               <div key={`${url}-${i}`} className="overflow-hidden rounded-xl border border-[var(--border)]">
-                <div className="aspect-[4/3] bg-[#eef1ea]">
+                <div className="aspect-[4/3] bg-[var(--border-soft)]">
                   {/* Plain <img> on purpose – avoids next/image remote-host config. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt="" className="h-full w-full object-cover" />
@@ -246,10 +246,10 @@ export function LotEditor({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#f4b9b1] bg-[#fbe1de] px-4 py-3 text-sm text-[#8a2418]">{error}</div>
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--red)]">{error}</div>
       )}
       {saved && !error && (
-        <div className="rounded-xl border border-[#bfe0c6] bg-[#e3f1e6] px-4 py-3 text-sm text-[var(--primary)]">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)] px-4 py-3 text-sm text-[var(--primary)]">
           {t.auction.form.saved}
         </div>
       )}

@@ -238,7 +238,7 @@ export async function createOnboardingFarmAction(input: {
       region: input.region ?? null,
       sector_ids: input.sector_ids,
     });
-    revalidatePath("/farmer");
+    revalidatePath("/");
     return { ok: true };
   } catch {
     return { ok: false };

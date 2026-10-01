@@ -30,7 +30,7 @@ export default function AdminError({
   }, [error]);
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-white p-6">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
       <h2 className="text-base font-semibold">{t.errorBoundary.title}</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">{t.errorBoundary.body}</p>
       {error.digest && <p className="mt-2 font-mono text-xs text-[var(--muted)]">{error.digest}</p>}

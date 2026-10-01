@@ -5,7 +5,7 @@
 // The cream shell reads on gold/green/dark surfaces; keep it off white.
 const SHELL = "#fffdf6";
 const DARK = "#33240a";
-const ACCENT = "#d8a23b";
+const ACCENT = "var(--accent)";
 
 export function MiniBot({ scale = 1, className }: { scale?: number; className?: string }) {
   const s = (n: number) => `${n * scale}px`;

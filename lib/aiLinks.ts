@@ -16,19 +16,19 @@ export function resolveAiLink(url: string | null | undefined): string | null {
 
   switch (segs[0]) {
     case "discover":
-      return type ? `/marketplace?type=${encodeURIComponent(type)}` : "/marketplace";
+      return type ? `/?type=${encodeURIComponent(type)}` : "/";
     case "listing":
       return segs[1] ? `/marketplace/${encodeURIComponent(segs[1])}` : null;
     case "orders":
-      return "/farmer/bookings";
+      return "/bookings";
     case "requests":
-      return "/farmer/requests";
+      return "/requests";
     case "farms":
-      return "/farmer/farms";
+      return "/farms";
     case "equipment":
-      return "/farmer/listings";
+      return "/listings";
     case "sell":
-      return "/farmer/listings";
+      return "/listings";
     case "support":
       return "/support";
     case "ai":

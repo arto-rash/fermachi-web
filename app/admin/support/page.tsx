@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
-import { Avatar, Card } from "@/components/ui";
+import { Avatar, Card, pillClass } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
 import { getLocale, getT } from "@/lib/locale";
 import { adminListSupport, pickArray } from "@/lib/services";
@@ -49,11 +49,7 @@ export default async function AdminSupportList({
             <Link
               key={tab}
               href={tab === "open" ? "/admin/support" : `/admin/support?status=${tab}`}
-              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-[var(--primary)] border-[var(--primary)] text-white"
-                  : "bg-white border-[var(--border)] text-[var(--foreground)] hover:bg-[#f0f3ec]"
-              }`}
+              className={pillClass(active)}
             >
               {tabLabel[tab]}
             </Link>
@@ -68,7 +64,7 @@ export default async function AdminSupportList({
           <ul className="divide-y">
             {threads.map((th) => (
               <li key={th.id}>
-                <Link href={`/admin/support/${th.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#f6f8f3]">
+                <Link href={`/admin/support/${th.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--background)]">
                   <Avatar name={th.user?.name ?? "?"} src={th.user?.avatar_url} color="#1f6b3a" />
                   <div className="min-w-0 flex-1">
                     <div className="font-medium flex items-center gap-2">

@@ -23,7 +23,7 @@ function err(e: unknown): { ok: false; message: string } {
 
 function revalidate() {
   revalidatePath("/admin/banners");
-  revalidatePath("/farmer");
+  revalidatePath("/");
 }
 
 export async function createBannerAction(input: BannerInput): Promise<Result> {

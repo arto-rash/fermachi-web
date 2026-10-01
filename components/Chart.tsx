@@ -85,7 +85,7 @@ export function BarChart({ data, height = 180, color = "#1f6b3a", showValues }: 
             {d.label || " "}
           </span>
           {/* Exact value on hover (the axis only labels every few buckets). */}
-          <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 hidden group-hover:block whitespace-nowrap rounded-md bg-[#22301f] px-2 py-1 text-[11px] font-semibold text-white shadow-md">
+          <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 hidden group-hover:block whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] font-semibold text-[var(--background)] shadow-md">
             {(d.title || d.label) ? `${d.title || d.label}: ` : ""}
             {d.value}
           </span>

@@ -1,29 +1,150 @@
 @import "tailwindcss";
 
+/* The mobile app's palette (lib/core/theme/tokens.dart: AppColors /
+   AppColorsDark), light and dark. Pages follow the device by default;
+   Profile > Appearance pins one via data-theme on <html> (hf_theme cookie). */
 :root {
-  --background: #f4f7f1;
+  --background: #f6f7f3;
   --foreground: #0f1a14;
   --card: #ffffff;
   --muted: #6b7167;
+  --muted-soft: #9aa094;
   --border: #e3e6dd;
+  --border-soft: #eef1ea;
   --primary: #1f6b3a;
+  --primary-dark: #19582f;
   --primary-foreground: #f4fbf3;
+  --primary-soft: #e3f3e7;
   --accent: #d8a23b;
+  --accent-soft: #fbedd2;
+  --on-accent: #0f1a14;
   --danger: #c0392b;
+  --danger-soft: #fbe1de;
   --info: #2c6fb0;
+  --info-soft: #dfeaf8;
+  --amber: #8a5a14;
+  --amber-soft: #fbedd2;
+  --green: #19582f;
+  --green-soft: #e3f3e7;
+  --red: #8a2418;
+  --red-soft: #fbe1de;
+  --blue: #194d80;
+  --blue-soft: #dfeaf8;
+  --gray: #4b5048;
+  --gray-soft: #ecedea;
+  /* Extra avatar shades (the photoless farmer). */
+  --cyan: #11605c;
+  --cyan-soft: #dcf1ef;
+  --rose: #8a2f3c;
+  --rose-soft: #f8e1e4;
+  --purple: #5a3d8a;
+  --purple-soft: #ebe4f6;
+  --star: #e0a92e;
+  --whatsapp: #25d366;
+  --scrim: rgba(12, 23, 16, 0.45);
+  /* Mobile's shadows (AppShadow): soft card, green-tinted listing, raised sheets, the primary glow. */
+  --shadow-card: 0 3px 10px rgba(16, 35, 26, 0.05);
+  --shadow-listing: 0 1px 3px rgba(16, 35, 26, 0.05), 0 12px 24px -8px rgba(31, 107, 58, 0.22);
+  --shadow-raised: 0 10px 22px rgba(16, 35, 26, 0.12);
+  --shadow-primary: 0 6px 14px rgba(31, 107, 58, 0.3);
+  /* Kept so older markup still resolves; all on-brand now. */
+  --lime: var(--primary);
+  --teal: var(--primary);
+  --sky: var(--info);
+  --gold: var(--accent);
+  color-scheme: light;
+}
 
-  /* Vibrant accents layered on the green — energy without losing the brand. */
-  --lime: #5fb83d;
-  --teal: #199e7e;
-  --sky: #2f9ed6;
-  --gold: #f0a92e;
+:root[data-theme="dark"] {
+  --background: #0f1512;
+  --foreground: #e6ede7;
+  --card: #172019;
+  --muted: #9aaa9f;
+  --muted-soft: #6f7f74;
+  --border: #2b3a31;
+  --border-soft: #1f2a23;
+  --primary: #6fcb8c;
+  --primary-dark: #8fd3a5;
+  --primary-foreground: #0b2614;
+  --primary-soft: #1e3527;
+  --accent: #e0ad4f;
+  --accent-soft: #3a2e17;
+  --on-accent: #1a1305;
+  --danger: #ef8274;
+  --danger-soft: #3a1f1b;
+  --info: #8db8e8;
+  --info-soft: #1b2a3a;
+  --amber: #e8b561;
+  --amber-soft: #3a2e17;
+  --green: #8fd3a5;
+  --green-soft: #1e3527;
+  --red: #f0978b;
+  --red-soft: #3a1f1b;
+  --blue: #8db8e8;
+  --blue-soft: #1b2a3a;
+  --gray: #b7bfb4;
+  --gray-soft: #262e28;
+  --cyan: #86d4cc;
+  --cyan-soft: #163330;
+  --rose: #eba3ad;
+  --rose-soft: #3a1e23;
+  --purple: #c3aeea;
+  --purple-soft: #2a2238;
+  --star: #e8b84a;
+  --whatsapp: #25d366;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.25);
+  --shadow-listing: 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.45);
+  --shadow-raised: 0 10px 22px rgba(0, 0, 0, 0.45);
+  --shadow-primary: 0 6px 14px rgba(111, 203, 140, 0.22);
+  color-scheme: dark;
+}
 
-  /* Signature gradients reused across heroes, buttons, marks. Refined to clean
-     two-stop emerald (no dated lime third stop) for a more modern feel. */
-  --grad-brand: linear-gradient(140deg, #1c6f3d 0%, #2a9259 100%);
-  --grad-brand-soft: linear-gradient(140deg, #1f6b3a, #199e7e);
-  --grad-gold: linear-gradient(140deg, #f0a92e, #d8843b);
-  --grad-sky: linear-gradient(140deg, #199e7e, #2f9ed6);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1512;
+    --foreground: #e6ede7;
+    --card: #172019;
+    --muted: #9aaa9f;
+    --muted-soft: #6f7f74;
+    --border: #2b3a31;
+    --border-soft: #1f2a23;
+    --primary: #6fcb8c;
+    --primary-dark: #8fd3a5;
+    --primary-foreground: #0b2614;
+    --primary-soft: #1e3527;
+    --accent: #e0ad4f;
+    --accent-soft: #3a2e17;
+    --on-accent: #1a1305;
+    --danger: #ef8274;
+    --danger-soft: #3a1f1b;
+    --info: #8db8e8;
+    --info-soft: #1b2a3a;
+    --amber: #e8b561;
+    --amber-soft: #3a2e17;
+    --green: #8fd3a5;
+    --green-soft: #1e3527;
+    --red: #f0978b;
+    --red-soft: #3a1f1b;
+    --blue: #8db8e8;
+    --blue-soft: #1b2a3a;
+    --gray: #b7bfb4;
+    --gray-soft: #262e28;
+    --cyan: #86d4cc;
+    --cyan-soft: #163330;
+    --rose: #eba3ad;
+    --rose-soft: #3a1e23;
+    --purple: #c3aeea;
+    --purple-soft: #2a2238;
+    --star: #e8b84a;
+    --whatsapp: #25d366;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.25);
+    --shadow-listing: 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.45);
+    --shadow-raised: 0 10px 22px rgba(0, 0, 0, 0.45);
+    --shadow-primary: 0 6px 14px rgba(111, 203, 140, 0.22);
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
@@ -31,24 +152,45 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-muted: var(--muted);
+  --color-muted-soft: var(--muted-soft);
   --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
   --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-gray: var(--gray);
+  --color-gray-soft: var(--gray-soft);
+  --color-star: var(--star);
+  --color-whatsapp: var(--whatsapp);
   --color-lime: var(--lime);
   --color-teal: var(--teal);
   --color-sky: var(--sky);
   --color-gold: var(--gold);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* The device's own font, like the app (SF on Apple, Roboto on Android). */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html, body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   /* Safety net: no stray child should ever cause sideways scrolling on a phone. */
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
@@ -77,8 +219,8 @@ a, button, summary, [role="button"] {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(15, 26, 20, 0.03), 0 6px 16px -14px rgba(15, 26, 20, 0.12);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
   transition: box-shadow 220ms ease, border-color 200ms ease, transform 200ms ease;
 }
 
@@ -104,49 +246,27 @@ a, button, summary, [role="button"] {
 .btn:active { transform: translateY(1px) scale(0.99); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(31,107,58,0.25); }
 .btn-primary {
-  background: var(--grad-brand);
-  background-size: 140% 140%;
+  background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 2px 7px -3px rgba(31, 107, 58, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: var(--shadow-primary);
 }
-.btn-primary:hover {
-  box-shadow: 0 6px 14px -7px rgba(47, 158, 90, 0.4);
-  transform: translateY(-1px);
-}
-/* A light streak sweeps across on hover. */
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.38) 50%, transparent 64%);
-  transform: translateX(-130%);
-  transition: transform 620ms ease;
-  pointer-events: none;
-}
-.btn-primary:hover::after { transform: translateX(130%); }
-.btn-outline { background: #fff; border-color: var(--border); color: var(--foreground); }
-.btn-outline:hover { background: #eef1ea; border-color: #cdd4c5; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:disabled, .btn-primary[aria-disabled="true"] { opacity: 0.5; box-shadow: none; }
+.btn-outline { background: var(--card); border-color: var(--border); color: var(--foreground); }
+.btn-outline:hover { background: var(--border-soft); }
 .btn-ghost { background: transparent; color: var(--foreground); }
-.btn-ghost:hover { background: #eef1ea; }
-.btn-danger { background: var(--danger); color: #fff; }
-.btn-danger:hover { background: #a93226; }
+.btn-ghost:hover { background: var(--border-soft); }
+.btn-danger { background: var(--danger); color: var(--card); }
+.btn-danger:hover { filter: brightness(0.92); }
 .btn-sm { min-height: 38px; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
 .btn-lg { min-height: 54px; padding: 0.85rem 1.4rem; font-size: 1.05rem; border-radius: 14px; }
 .btn-block { width: 100%; }
 
-/* Buttons that land inside a green hero panel flip to light-on-dark so page
-   header actions stay readable. */
-.hero-panel .btn-primary { background: #fff; color: var(--primary); box-shadow: none; }
-.hero-panel .btn-primary:hover { box-shadow: 0 6px 14px -7px rgba(0, 0, 0, 0.35); }
-.hero-panel .btn-outline { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
-.hero-panel .btn-outline:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.5); }
-.hero-panel .btn-ghost { color: #fff; }
-.hero-panel .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
-
 .input, .select, textarea.input {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  /* Mobile's field: card fill, 1px border, radius 10. */
+  border-radius: 10px;
   padding: 0.7rem 0.85rem;
   width: 100%;
   /* 16px keeps iOS from zooming in when a field is focused. */
@@ -157,45 +277,44 @@ a, button, summary, [role="button"] {
   color: var(--foreground);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.input::placeholder, textarea.input::placeholder { color: #9aa094; }
+.input::placeholder, textarea.input::placeholder { color: var(--muted-soft); }
 textarea.input { min-height: auto; }
 .input:focus, .select:focus, textarea.input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(31,107,58,0.14);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.15rem 0.55rem;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
   border: 1px solid transparent;
 }
-.badge-green { background: #e3f3e7; color: #19582f; }
-.badge-amber { background: #fbedd2; color: #8a5a14; }
-.badge-red { background: #fbe1de; color: #8a2418; }
-.badge-blue { background: #dfeaf8; color: #194d80; }
-.badge-gray { background: #ecedea; color: #4b5048; }
+.badge-green { background: var(--green-soft); color: var(--green); }
+.badge-amber { background: var(--amber-soft); color: var(--amber); }
+.badge-red { background: var(--red-soft); color: var(--red); }
+.badge-blue { background: var(--blue-soft); color: var(--blue); }
+.badge-gray { background: var(--gray-soft); color: var(--gray); }
 
 .dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; }
 
 .divide-soft > * + * { border-top: 1px solid var(--border); }
 
 .kbd {
-  font-family: var(--font-geist-mono), monospace;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  background: #ecedea;
+  background: var(--gray-soft);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
   border: 1px solid var(--border);
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #d4d8cf; border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* Inline text links (forgot password, "create an account") are read as words
@@ -264,8 +383,8 @@ textarea.input { min-height: auto; }
   height: 3.5rem;
   border-radius: 9999px;
   background: var(--primary);
-  color: #fff;
-  box-shadow: 0 10px 24px -8px rgba(47, 106, 58, 0.55);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-primary);
 }
 /* Phones only. This lives here rather than as `lg:hidden` on the element
    because .fab sets display, which would override Tailwind's `hidden`. */
@@ -275,84 +394,51 @@ textarea.input { min-height: auto; }
 
 /* Gentle lift on tappable cards/rows. */
 .card-hover { transition: box-shadow 200ms ease, transform 200ms ease; }
-.card-hover:hover { box-shadow: 0 10px 22px -18px rgba(15, 26, 20, 0.14); transform: translateY(-2px); }
+.card-hover:hover { box-shadow: var(--shadow-raised); transform: translateY(-2px); }
 /* Product cards sit a little higher than the rest of the UI: a soft, green-
    tinted shadow in the same family as .glow-primary, stronger on hover. */
-.card-listing { box-shadow: 0 1px 3px rgba(15, 26, 20, 0.05), 0 16px 34px -18px rgba(31, 107, 58, 0.34); }
-.card-listing.card-hover:hover { box-shadow: 0 1px 3px rgba(15, 26, 20, 0.05), 0 22px 42px -18px rgba(31, 107, 58, 0.46); }
+.card-listing { box-shadow: var(--shadow-listing); }
+.card-listing.card-hover:hover { box-shadow: var(--shadow-listing), var(--shadow-raised); }
 
-/* ---- Premium surfaces & accents -------------------------------------- */
-/* Frosted top bar that floats over the gradient atmosphere. */
-.glass {
-  background: rgba(248, 250, 246, 0.72);
-  backdrop-filter: saturate(1.1) blur(10px);
-  -webkit-backdrop-filter: saturate(1.1) blur(10px);
-}
+/* ---- Surfaces --------------------------------------------------------- */
+/* The app has no frosted glass or gradients: these older class names now draw
+   the same flat surfaces as everything else. */
+.glass { background: var(--card); }
 
-/* Sidebar links: quiet by default, tinted pill on hover, on-brand active state
-   with a gold->green accent bar. Pairs with data-active on the link. */
+/* Sidebar links: quiet by default, the active one a soft green pill. */
 .nav-link { position: relative; border-radius: 12px; }
-.nav-link:hover { background: rgba(31, 107, 58, 0.06); }
-/* One clean treatment for the active item: a soft solid pill, no accent bar. */
+.nav-link:hover { background: var(--border-soft); }
 .nav-link[data-active="true"] {
-  background: rgba(31, 107, 58, 0.1);
+  background: var(--primary-soft);
   color: var(--primary);
 }
 
-/* Large figures: a crisp solid deep green reads cleaner/more modern than a
-   gradient fill. */
-.stat-num {
-  color: #17502b;
-  letter-spacing: -0.02em;
-}
+.stat-num { color: var(--primary-dark); letter-spacing: -0.02em; }
 
-/* Cool green->teal hairline used under section labels. */
-.accent-rule {
-  height: 2px; width: 26px; border-radius: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--teal));
-}
+.accent-rule { height: 2px; width: 26px; border-radius: 2px; background: var(--primary); }
 
-/* Logo mark with depth + an inner highlight. */
-.logo-mark {
-  background: linear-gradient(145deg, #2c8049, #18512e);
-  box-shadow: 0 2px 7px -4px rgba(31, 107, 58, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
+.logo-mark { background: var(--primary); }
 
 /* Staggered content reveal on load. */
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .animate-rise { animation: rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
-/* ---- Vibrant gradients, glass & playful motion ----------------------- */
-.grad-text { background: var(--grad-brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.grad-text-gold { background: var(--grad-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-text { color: var(--primary); }
+.grad-text-gold { color: var(--accent); }
+.glass-strong { background: var(--card); border: 1px solid var(--border); }
+.glow-primary, .glow-gold { box-shadow: var(--shadow-card); }
 
-.glass-strong {
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: saturate(1.4) blur(16px);
-  -webkit-backdrop-filter: saturate(1.4) blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-}
+/* Was a green gradient band; page titles are plain rows now (PageHeader). */
+.hero-panel { background: var(--card); color: var(--foreground); }
 
-.glow-primary { box-shadow: 0 10px 28px -22px rgba(31, 107, 58, 0.32); }
-.glow-gold { box-shadow: 0 10px 28px -22px rgba(240, 169, 46, 0.3); }
-
-/* Hero / feature panel: brand gradient with a soft top sheen. */
-.hero-panel { position: relative; overflow: hidden; background: var(--grad-brand); color: #f3fbef; }
-.hero-panel::before {
-  content: "";
-  position: absolute; inset: 0;
-  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 55%);
-  pointer-events: none;
-}
-
-/* Gradient icon tiles. */
-.tile { display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--grad-brand); color: #fff; box-shadow: 0 3px 9px -5px rgba(31, 107, 58, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-.tile-gold { background: var(--grad-gold); box-shadow: 0 3px 9px -5px rgba(240, 169, 46, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
-.tile-sky { background: var(--grad-sky); box-shadow: 0 3px 9px -5px rgba(47, 158, 214, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+/* Icon tiles, as on mobile: a soft tint with the icon in the brand colour. */
+.tile { display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--primary-soft); color: var(--primary); }
+.tile-gold { background: var(--accent-soft); color: var(--amber); }
+.tile-sky { background: var(--info-soft); color: var(--info); }
 
 /* Springy press for interactive tiles/cards. */
 .press { transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease; }
-.press:hover { transform: translateY(-3px); }
+.press:hover { transform: translateY(-2px); }
 .press:active { transform: scale(0.97); }
 
 /* Gentle float for accents/icons. */
@@ -416,8 +502,8 @@ textarea.input { min-height: auto; }
 .ai-markdown a { color: var(--primary); text-decoration: underline; }
 .ai-markdown strong { font-weight: 600; }
 .ai-markdown code {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.85em; background: #eef1ea; padding: 0.1rem 0.3rem; border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.85em; background: var(--border-soft); padding: 0.1rem 0.3rem; border-radius: 4px;
 }
 .ai-markdown pre {
   background: #0f1a14; color: #eaf2e6; padding: 0.75rem 0.9rem; border-radius: 10px;
@@ -430,7 +516,7 @@ textarea.input { min-height: auto; }
 }
 .ai-markdown table { border-collapse: collapse; margin: 0.6rem 0; font-size: 0.85rem; }
 .ai-markdown th, .ai-markdown td { border: 1px solid var(--border); padding: 0.3rem 0.55rem; text-align: left; }
-.ai-markdown th { background: #f0f3ec; font-weight: 600; }
+.ai-markdown th { background: var(--border-soft); font-weight: 600; }
 .ai-markdown hr { border: none; border-top: 1px solid var(--border); margin: 0.8rem 0; }
 
 /* ---- Home hero: promo banner beside the side cards ------------------- */
@@ -438,19 +524,13 @@ textarea.input { min-height: auto; }
    the row height: its column is as wide as that shape needs at --hero-h
    (capped at 60% of the row), and the cards sit absolutely inside their cell,
    so they share exactly the banner's height instead of stretching the row. */
-.home-hero { display: grid; gap: 0.75rem; }
-.home-hero-cards { display: grid; gap: 0.75rem; }
-@media (min-width: 768px) {
-  .home-hero {
-    --hero-h: clamp(280px, 26vw, 400px);
-    grid-template-columns: minmax(0, min(calc(var(--hero-h) * 16 / 9), 60%)) minmax(0, 1fr);
-  }
-  .home-hero-side { position: relative; }
-  .home-hero-cards { position: absolute; inset: 0; grid-auto-rows: minmax(0, 1fr); }
-  .home-hero-cards > * { min-height: 0; }
-  /* Compact cards so three always fit the banner's height. */
-  .home-hero-cards .rounded-3xl { padding-block: 0.75rem; overflow: hidden; }
-  .home-hero-cards .line-clamp-2 { -webkit-line-clamp: 1; line-clamp: 1; }
+/* Home hero (HomeHero.tsx). The banner keeps the app's 260px ceiling on a
+   phone or tablet (width capped, shape kept); on a laptop a lone banner may
+   grow to 340px, and two side by side simply fill their halves. */
+.home-hero .banner-slide { max-width: calc(260px * 16 / 9); }
+@container (min-width: 900px) {
+  .home-hero .banner-slide { max-width: calc(340px * 16 / 9); }
+  .home-hero .banner-carousel[data-per-view="2"] .banner-slide { max-width: none; }
 }
 
 /* Banner arrows: only for a mouse, only on hover or keyboard focus. On touch
@@ -458,5 +538,23 @@ textarea.input { min-height: auto; }
 .banner-arrow { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .banner-arrow { display: grid; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
-  .banner-carousel:hover .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
+  .banner-carousel:hover .banner-arrow, .group:hover > .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
 }
+
+/* A softly pulsing dot: the lot is live right now (AuctionCard). */
+@keyframes live-dot { from { opacity: 0.35; } to { opacity: 1; } }
+.live-dot { animation: live-dot 1.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* A pushed screen with its own bottom action (listing detail, order forms)
+   hides the tab bar, as the app's pushed screens do. */
+body:has(.bottom-action-bar) .tab-bar { display: none; }
+
+
+/* Chat screens hide the tab bar too, as the app does. */
+body:has(.hide-tab-bar) .tab-bar { display: none; }
+
+
+
+
+

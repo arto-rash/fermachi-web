@@ -59,7 +59,7 @@ export default async function AdminAuctionsPage({
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {res.data.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#f7f9f5]">
+                  <tr key={a.id} className="hover:bg-[var(--background)]">
                     <td className="px-4 py-3">
                       <Link href={`/auctions/${a.id}`} className="font-medium hover:underline">
                         {a.listing?.title ?? `#${a.id}`}

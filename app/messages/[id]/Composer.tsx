@@ -3,6 +3,7 @@
 import { type ChangeEvent, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
+import { Icon } from "@/components/ui";
 import { sendMessageAction, uploadMessageImageAction } from "../actions";
 
 export function Composer({ conversationId }: { conversationId: number }) {
@@ -50,7 +51,7 @@ export function Composer({ conversationId }: { conversationId: number }) {
   }
 
   return (
-    <div className="border-t border-[var(--border)] p-3">
+    <div className="shrink-0 border-t border-[var(--border)] bg-[var(--card)] px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-3">
       {error && <div className="text-xs text-[var(--danger)] mb-2 px-1">{error}</div>}
       {(attachment || uploading) && (
         <div className="mb-2 flex">
@@ -59,14 +60,14 @@ export function Composer({ conversationId }: { conversationId: number }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={attachment} alt="" className="h-20 w-20 rounded-lg object-cover" />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-[#eef1ea] text-xs text-[var(--muted)]">…</div>
+              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-[var(--border-soft)] text-xs text-[var(--muted)]">…</div>
             )}
             {attachment && (
               <button
                 type="button"
                 onClick={() => setAttachment(null)}
                 aria-label="Remove"
-                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)] text-xs text-white"
+                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)] text-xs text-[var(--background)]"
               >
                 ×
               </button>
@@ -87,13 +88,9 @@ export function Composer({ conversationId }: { conversationId: number }) {
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
           aria-label={t.messages.attachImage}
-          className="btn btn-outline shrink-0 disabled:opacity-50"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted)] disabled:opacity-50"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <path d="M21 15l-5-5L5 21" />
-          </svg>
+          <Icon name="image" size={20} />
         </button>
         {/* text-base on small screens: below 16px iOS Safari auto-zooms on
             focus, which is what shoves the input under the keyboard. */}
@@ -109,14 +106,19 @@ export function Composer({ conversationId }: { conversationId: number }) {
           }}
           rows={1}
           placeholder={t.messages.composerPlaceholder}
-          className="flex-1 resize-none rounded-xl border border-[var(--border)] bg-white px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] max-h-32"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-[22px] border border-[var(--border)] bg-[var(--background)] px-4 py-2.5 text-base focus:border-[var(--primary)] focus:outline-none sm:text-sm"
         />
         <button
           type="submit"
           disabled={(!draft.trim() && !attachment) || pending || uploading}
-          className="btn btn-primary disabled:opacity-50 shrink-0"
+          aria-label={t.messages.send}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40"
         >
-          {pending ? t.messages.sending : t.messages.send}
+          {pending ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Icon name="send" size={18} />
+          )}
         </button>
       </form>
     </div>

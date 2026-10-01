@@ -24,7 +24,7 @@ import {
   LotGradeField,
 } from "@/components/listing-form/fields";
 import { createAdminListingAction } from "../actions";
-import { uploadImageAction } from "@/app/farmer/listings/actions";
+import { uploadImageAction } from "@/app/listings/actions";
 import { tListingType, tPriceUnitOption } from "@/lib/i18n";
 import type { AuctionEvent, Category, ListingType, LotGrade, PriceUnit, SaleMode, User } from "@/lib/api-types";
 import type { City } from "@/lib/cities";
@@ -110,8 +110,8 @@ export function AdminListingForm({
                 onClick={() => setType(lt)}
                 className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                   type === lt
-                    ? "border-[var(--primary)] bg-[#eaf2e6]"
-                    : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                    ? "border-[var(--primary)] bg-[var(--primary-soft)]"
+                    : "border-[var(--border)] hover:bg-[var(--border-soft)]"
                 }`}
               >
                 {tListingType(t, lt)}
@@ -157,8 +157,8 @@ export function AdminListingForm({
                   onClick={() => setSaleMode(m)}
                   className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
                     saleMode === m
-                      ? "border-[var(--primary)] bg-[#eaf2e6]"
-                      : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                      ? "border-[var(--primary)] bg-[var(--primary-soft)]"
+                      : "border-[var(--border)] hover:bg-[var(--border-soft)]"
                   }`}
                 >
                   {m === "fixed" ? t.auction.form.fixed : t.auction.form.auction}

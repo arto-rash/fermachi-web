@@ -69,7 +69,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
             </thead>
             <tbody className="divide-y">
               {payments.map((p) => (
-                <tr key={p.id} className="hover:bg-[#f6f8f3]">
+                <tr key={p.id} className="hover:bg-[var(--background)]">
                   <td className="px-4 py-3 text-xs">{fmtDateTime(p.created_at, locale)}</td>
                   <td className="px-4 py-3 font-mono text-xs">{p.id}</td>
                   <td className="px-4 py-3 font-mono text-xs">{p.booking_id}</td>

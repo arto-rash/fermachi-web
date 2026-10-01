@@ -1,42 +1,27 @@
-import Link from "next/link";
-import { BrandMark } from "./BrandMark";
-import { LocaleToggle } from "./LocaleToggle";
+import { LegalShell } from "./LegalShell";
 import type { LegalDoc } from "@/lib/legal";
 
-/** Shared public layout for /privacy and /terms. */
-export function LegalPage({ doc, brand }: { doc: LegalDoc; brand: string }) {
+/** /privacy and /terms from the bundled copy (the fallback when the API is down). */
+export function LegalPage({ doc, brand, contentsLabel }: { doc: LegalDoc; brand: string; contentsLabel: string }) {
+  const toc = doc.sections.map((s, i) => ({ id: `s-${i + 1}`, heading: s.heading }));
   return (
-    <div className="min-h-screen bg-[var(--background)]">
-      <header className="border-b border-[var(--border)] bg-white">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
-            <BrandMark size={28} />
-            {brand}
-          </Link>
-          <LocaleToggle />
-        </div>
-      </header>
+    <LegalShell brand={brand} title={doc.title} updated={doc.updated} contentsLabel={contentsLabel} toc={toc}>
+      <p className="mt-6 leading-relaxed text-[var(--foreground)]">{doc.intro}</p>
 
-      <main className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold text-[var(--foreground)]">{doc.title}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{doc.updated}</p>
-        <p className="mt-6 leading-relaxed text-[var(--foreground)]">{doc.intro}</p>
-
-        <div className="mt-8 space-y-8">
-          {doc.sections.map((s) => (
-            <section key={s.heading}>
-              <h2 className="text-lg font-semibold text-[var(--foreground)]">{s.heading}</h2>
-              <div className="mt-2 space-y-2">
-                {s.paragraphs.map((p, i) => (
-                  <p key={i} className="leading-relaxed text-[15px] text-[var(--foreground)]/90">
-                    {p}
-                  </p>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-    </div>
+      <div className="mt-8 space-y-8">
+        {doc.sections.map((s, i) => (
+          <section key={s.heading} id={toc[i].id} className="scroll-mt-6">
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">{s.heading}</h2>
+            <div className="mt-2 space-y-2">
+              {s.paragraphs.map((p, j) => (
+                <p key={j} className="leading-relaxed text-[15px] text-[var(--foreground)]/90">
+                  {p}
+                </p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </LegalShell>
   );
 }

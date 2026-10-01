@@ -13,8 +13,7 @@
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
-import { Icon } from "@/components/ui";
+import { HomeCard } from "@/components/HomeCard";
 import { useT } from "@/components/LocaleProvider";
 import { weatherAtAction } from "@/app/weather/actions";
 import type { Weather } from "@/lib/api-types";
@@ -101,32 +100,16 @@ export function WeatherAsk() {
   if (weather) return <WeatherStripView weather={weather} />;
   // A browser that already answered shows nothing until its forecast lands,
   // rather than flashing an invitation at someone who has accepted already.
-  if (remembered) return null;
+  // Refused: the card steps aside, as in the app.
+  if (remembered || denied) return null;
 
   return (
-    // @container so the spacing matches its neighbours, which size off the
-    // card rather than the window.
-    <div className="@container">
-      <div className="h-full rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 flex items-center gap-3 @md:gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
-          <Icon name="sun" size={24} />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-base font-extrabold truncate">{t.weather.askTitle}</span>
-          <span className="block text-sm text-[var(--muted)] line-clamp-2">
-            {denied ? t.weather.askDenied : t.weather.askBlurb}
-          </span>
-        </span>
-        {denied ? (
-          <Link href="/farmer/farms" className="btn btn-outline btn-sm shrink-0">
-            {t.nav.myFarms}
-          </Link>
-        ) : (
-          <button type="button" onClick={ask} disabled={asking} className="btn btn-outline btn-sm shrink-0">
-            {t.weather.askAction}
-          </button>
-        )}
-      </div>
-    </div>
+    <HomeCard
+      onClick={asking ? undefined : ask}
+      icon="navigate"
+      title={t.weather.askTitle}
+      subtitle={t.weather.askBlurb}
+      lines={2}
+    />
   );
 }

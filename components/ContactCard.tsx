@@ -45,14 +45,14 @@ export function ContactCard({
         {rows.map((r, i) =>
           r.href ? (
             <a key={i} href={r.href} className="flex items-center gap-3 py-1.5 hover:text-[var(--primary)]">
-              <span className="w-9 h-9 rounded-xl bg-[#e3f3e7] text-[var(--primary)] flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center">
                 <Icon name={r.icon} size={18} />
               </span>
               <span className="text-sm">{r.label}</span>
             </a>
           ) : (
             <div key={i} className="flex items-center gap-3 py-1.5">
-              <span className="w-9 h-9 rounded-xl bg-[#e3f3e7] text-[var(--primary)] flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center">
                 <Icon name={r.icon} size={18} />
               </span>
               <span className="text-sm text-[var(--muted)]">{r.label}</span>
@@ -68,7 +68,7 @@ export function ContactCard({
               href={s.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-sm font-medium hover:bg-[#f0f3ec]"
+              className="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-sm font-medium hover:bg-[var(--border-soft)]"
             >
               {PLATFORM_LABEL[s.platform] ?? s.platform}
             </a>

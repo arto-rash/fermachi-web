@@ -95,7 +95,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   {u.sectors.map((sec) => (
                     <span
                       key={sec.slug}
-                      className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
                     >
                       <SectorIcon name={sec.icon} size={12} />
                       {tSector(t, sec.slug, sec.name)}
@@ -146,7 +146,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                         {f.sectors.map((sec) => (
                           <span
                             key={sec.slug}
-                            className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
+                            className="inline-flex items-center gap-1 rounded bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]"
                           >
                             <SectorIcon name={sec.icon} size={12} />
                             {tSector(t, sec.slug, sec.name)}

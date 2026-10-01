@@ -109,7 +109,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${
-          from && to ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+          from && to ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border text-[var(--muted)] hover:bg-[var(--background)]"
         }`}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -122,7 +122,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
       {open && (
         // Right-anchored: the trigger sits at the end of the control row, so a
         // left-anchored panel would hang off the viewport.
-        <div className="absolute right-0 z-30 mt-2 w-[300px] rounded-xl border bg-white p-3 shadow-lg">
+        <div className="absolute right-0 z-30 mt-2 w-[300px] rounded-xl border bg-[var(--card)] p-3 shadow-lg">
           {/* Presets first: nobody wants to fight a grid for "last 30 days". */}
           <div className="flex flex-wrap gap-1.5 pb-3 mb-3 border-b">
             {(
@@ -136,7 +136,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
                 key={d}
                 type="button"
                 onClick={() => preset(d)}
-                className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:bg-[#f6f8f3]"
+                className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:bg-[var(--background)]"
               >
                 {lbl}
               </button>
@@ -148,7 +148,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
               type="button"
               aria-label={s.prev}
               onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-              className="w-7 h-7 rounded-md hover:bg-[#f6f8f3] flex items-center justify-center"
+              className="w-7 h-7 rounded-md hover:bg-[var(--background)] flex items-center justify-center"
             >
               <Chevron dir="left" size={14} />
             </button>
@@ -157,7 +157,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
               type="button"
               aria-label={s.next}
               onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-              className="w-7 h-7 rounded-md hover:bg-[#f6f8f3] flex items-center justify-center"
+              className="w-7 h-7 rounded-md hover:bg-[var(--background)] flex items-center justify-center"
             >
               <Chevron dir="right" size={14} />
             </button>
@@ -186,12 +186,12 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
                   onClick={() => pick(day)}
                   className={`h-8 rounded-md text-xs tabular-nums transition-colors ${
                     edge
-                      ? "bg-[var(--primary)] text-white font-bold"
+                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-bold"
                       : inRange
-                        ? "bg-[#eaf2e6] text-[var(--foreground)]"
+                        ? "bg-[var(--primary-soft)] text-[var(--foreground)]"
                         : future
                           ? "text-[var(--border)] cursor-not-allowed"
-                          : "hover:bg-[#f6f8f3]"
+                          : "hover:bg-[var(--background)]"
                   }`}
                 >
                   {Number(day.slice(8))}

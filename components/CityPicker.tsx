@@ -125,7 +125,7 @@ export function CityPicker({
             aria-autocomplete="list"
             aria-invalid={invalid || undefined}
             autoComplete="off"
-            className={`input pr-9 ${invalid ? "!border-[#e0685a]" : ""}`}
+            className={`input pr-9 ${invalid ? "!border-[var(--danger)]" : ""}`}
             placeholder={selected ? selected.name[locale] : tc.placeholder}
             value={open ? query : selected ? selected.name[locale] : ""}
             onFocus={() => {
@@ -171,7 +171,7 @@ export function CityPicker({
           id={listId}
           ref={listRef}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-xl border border-[var(--border)] bg-white py-1 shadow-lg"
+          className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-xl border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2 text-sm text-[var(--muted)]">{tc.noMatch}</li>
@@ -200,7 +200,7 @@ export function CityPicker({
       )}
 
       {note ? (
-        <p className="text-xs text-[#8a2418]">{note}</p>
+        <p className="text-xs text-[var(--red)]">{note}</p>
       ) : value?.exact ? (
         <p className="text-xs text-[var(--muted)]">{tc.exactPoint}</p>
       ) : null}

@@ -29,7 +29,7 @@ export function MapView({
   return (
     <div
       className="relative w-full overflow-hidden rounded-xl border"
-      style={{ height, background: "linear-gradient(160deg,#eaf0e3 0%,#dde7d2 100%)" }}
+      style={{ height, background: "var(--border-soft)" }}
     >
       {/* faux roads / fields */}
       <svg
@@ -85,7 +85,7 @@ export function MapView({
               />
             )}
             <span
-              className="rounded-full border-2 border-white shadow"
+              className="rounded-full border-2 border-[var(--card)] shadow"
               style={{
                 width: 20,
                 height: 20,

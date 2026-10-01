@@ -4,7 +4,13 @@ import { NextRequest, NextResponse } from "next/server";
 // /privacy, the auth screens) is deliberately absent: guests are welcome
 // there — /ai shows them a preview of the assistant instead of a wall.
 const PROTECTED_PREFIXES = [
-  "/farmer",
+  "/bookings",
+  "/book",
+  "/listings",
+  "/farms",
+  "/equipment",
+  "/requests",
+  "/auctions/mine",
   "/admin",
   "/messages",
   "/profile",
@@ -32,7 +38,13 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/farmer/:path*",
+    "/bookings/:path*",
+    "/book/:path*",
+    "/listings/:path*",
+    "/farms/:path*",
+    "/equipment/:path*",
+    "/requests/:path*",
+    "/auctions/mine/:path*",
     "/admin/:path*",
     "/messages/:path*",
     "/profile/:path*",

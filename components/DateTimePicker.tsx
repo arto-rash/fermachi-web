@@ -143,13 +143,13 @@ export function DateTimePicker({
   }
 
   const navBtn =
-    "w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--primary)] hover:bg-[#eef1ea]";
+    "w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--primary)] hover:bg-[var(--border-soft)]";
 
   const popover = (
     <div
       ref={popRef}
       role="dialog"
-      className="animate-pop fixed z-[100] rounded-2xl border border-[var(--border)] bg-white p-3"
+      className="animate-pop fixed z-[100] rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3"
       style={{
         top: coords?.top ?? -9999,
         left: coords?.left ?? -9999,
@@ -189,12 +189,12 @@ export function DateTimePicker({
               onClick={() => pickDay(day)}
               className={`h-9 rounded-lg text-sm flex items-center justify-center transition-colors ${
                 isSel
-                  ? "bg-[var(--primary)] text-white font-medium"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-medium"
                   : disabled
-                    ? "text-[#c4c9bd] cursor-not-allowed"
+                    ? "text-[var(--muted-soft)] cursor-not-allowed"
                     : isToday
-                      ? "border border-[var(--primary)] text-[var(--primary)] font-medium hover:bg-[#eef1ea]"
-                      : "text-[var(--foreground)] hover:bg-[#eef1ea]"
+                      ? "border border-[var(--primary)] text-[var(--primary)] font-medium hover:bg-[var(--border-soft)]"
+                      : "text-[var(--foreground)] hover:bg-[var(--border-soft)]"
               }`}
             >
               {day}
@@ -221,8 +221,8 @@ export function DateTimePicker({
                 onClick={() => setTime(h, 0)}
                 className={`flex-1 text-center py-2 rounded-lg text-[13px] transition-colors ${
                   active
-                    ? "bg-[var(--primary)] text-white font-medium"
-                    : "border border-[var(--border)] text-[var(--foreground)] hover:bg-[#eef1ea]"
+                    ? "bg-[var(--primary)] text-[var(--primary-foreground)] font-medium"
+                    : "border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--border-soft)]"
                 }`}
               >
                 {pad(h)}:00
@@ -243,7 +243,7 @@ export function DateTimePicker({
 
       {/* Footer */}
       <div className="mt-3 flex items-center justify-between">
-        <button type="button" onClick={goToday} className="text-[13px] text-[var(--primary)] font-medium px-2 py-1 rounded-lg hover:bg-[#eef1ea]">
+        <button type="button" onClick={goToday} className="text-[13px] text-[var(--primary)] font-medium px-2 py-1 rounded-lg hover:bg-[var(--border-soft)]">
           {t.common.today}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="btn btn-primary btn-sm">

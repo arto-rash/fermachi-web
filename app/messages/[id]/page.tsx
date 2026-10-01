@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, Avatar, Chevron } from "@/components/ui";
+import { Avatar, Empty, Icon } from "@/components/ui";
+import { PageHeader } from "@/components/AppShell";
 import {
   getConversation,
   listMessages,
@@ -16,14 +17,9 @@ import type { Locale } from "@/lib/i18n";
 import type { Conversation, Message, User } from "@/lib/api-types";
 import { Composer } from "./Composer";
 import { ThreadScroll } from "./ThreadScroll";
+import { threadTitle } from "../conversations";
 
 export const dynamic = "force-dynamic";
-
-function threadTitle(c: Conversation, meId: number, fallback: string): string {
-  const others = (c.participants ?? []).filter((p) => p.id !== meId);
-  if (others.length) return others.map((p) => p.name).join(", ");
-  return c.subject || fallback;
-}
 
 export default async function ConversationThread({
   params,
@@ -53,7 +49,6 @@ export default async function ConversationThread({
   // Backend returns newest-first; show oldest at top, newest at the bottom.
   const ordered = [...messages].reverse();
   const title = threadTitle(conversation, user.id, t.messages.conversation);
-  const others = (conversation.participants ?? []).filter((p) => p.id !== user.id);
 
   // WhatsApp-style day separators: Today / Yesterday / the date.
   const todayKey = bakuDayKey(new Date().toISOString());
@@ -66,47 +61,26 @@ export default async function ConversationThread({
   };
 
   return (
-    // Fill the dynamic viewport (dvh tracks the mobile keyboard/URL-bar) so the
-    // composer is always on screen instead of being pushed below the fold.
-    <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-6.5rem)] min-h-[24rem]">
-      <div className="text-sm text-[var(--muted)] mb-2 shrink-0">
-        <Link
-          href="/messages"
-          className="inline-flex items-center gap-1 hover:text-[var(--foreground)]"
-        >
-          <Chevron dir="left" size={15} /> {t.messages.back}
-        </Link>
-      </div>
-
-      <Card className="flex flex-col flex-1 min-h-0">
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)]">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar name={others[0]?.name ?? title} color="#1f6b3a" size={40} />
-            <div className="min-w-0">
-              <div className="font-semibold leading-tight truncate">{title}</div>
-              <div className="text-xs text-[var(--muted)] truncate">
-                {others.map((p) => p.name).join(", ") || "–"}
-              </div>
-            </div>
-          </div>
-          {conversation.booking_id && (
-            <Link
-              href={`/farmer/bookings/${conversation.booking_id}`}
-              className="btn btn-outline btn-sm shrink-0"
-            >
+    // Full screen on a phone, as in the app (the tab bar steps aside, see
+    // .hide-tab-bar). On a laptop it is the right pane of the split view and
+    // fills it (the layout sets the height). The heights keep the composer on
+    // screen (dvh tracks the keyboard and URL bar).
+    <div className="hide-tab-bar -mx-4 -mb-28 flex h-[calc(100dvh-64px)] min-h-[24rem] max-w-3xl flex-col min-[600px]:mx-auto min-[600px]:-mb-8 lg:mb-0 lg:h-full lg:min-h-0 lg:max-w-none">
+      <PageHeader title={title} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:rounded-[20px] lg:border lg:border-[var(--border)] lg:bg-[var(--card)] lg:shadow-[var(--shadow-card)]">
+        {/* A chat about an order links back to it. */}
+        {conversation.booking_id && (
+          <div className="flex shrink-0 justify-end border-b border-[var(--border)] px-4">
+            <Link href={`/bookings/${conversation.booking_id}`} className="flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--primary)]">
+              <Icon name="receipt" size={16} />
               {t.messages.viewBooking}
             </Link>
-          )}
-        </div>
+          </div>
+        )}
 
-        <ThreadScroll
-          className="flex-1 min-h-0 overflow-y-auto px-4 py-5 space-y-3 bg-[#fafbf8]"
-          bottomKey={ordered.length}
-        >
+        <ThreadScroll className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[var(--background)] p-4" bottomKey={ordered.length}>
           {ordered.length === 0 ? (
-            <div className="text-center text-sm text-[var(--muted)] py-12">
-              {t.messages.emptyThread}
-            </div>
+            <Empty icon="chat" title={t.messages.emptyThread} />
           ) : (
             ordered.map((m, i) => {
               const prev = ordered[i - 1];
@@ -114,13 +88,7 @@ export default async function ConversationThread({
               return (
                 <Fragment key={m.id}>
                   {newDay && <DaySeparator label={dayLabel(m.created_at)} />}
-                  <Bubble
-                    message={m}
-                    mine={m.sender_id === user.id}
-                    sender={m.sender}
-                    youLabel={t.messages.you}
-                    locale={locale}
-                  />
+                  <Bubble message={m} mine={m.sender_id === user.id} sender={m.sender} locale={locale} />
                 </Fragment>
               );
             })
@@ -128,7 +96,7 @@ export default async function ConversationThread({
         </ThreadScroll>
 
         <Composer conversationId={conversationId} />
-      </Card>
+      </div>
     </div>
   );
 }
@@ -136,56 +104,30 @@ export default async function ConversationThread({
 function DaySeparator({ label }: { label: string }) {
   return (
     <div className="flex justify-center py-1">
-      <span className="text-[11px] font-medium text-[var(--muted)] bg-white border border-[var(--border)] rounded-full px-3 py-1">
-        {label}
-      </span>
+      <span className="rounded-full bg-[var(--border-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--muted)]">{label}</span>
     </div>
   );
 }
 
-function Bubble({
-  message,
-  mine,
-  sender,
-  youLabel,
-  locale,
-}: {
-  message: Message;
-  mine: boolean;
-  sender?: User;
-  youLabel: string;
-  locale: Locale;
-}) {
+/** The app's ChatBubble: green and mine on the right, card-coloured on the
+ *  left with the sender's photo; the corner on the speaker's side is tight. */
+function Bubble({ message, mine, sender, locale }: { message: Message; mine: boolean; sender?: User; locale: Locale }) {
   return (
     <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
-      {!mine && <Avatar name={sender?.name ?? "?"} color="#86927e" size={28} />}
+      {!mine && <Avatar name={sender?.name ?? "?"} src={sender?.avatar_url} size={28} />}
       <div
-        className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
+        className={`max-w-[78%] rounded-[14px] px-[13px] py-[9px] text-[15px] ${
           mine
-            ? "bg-[var(--primary)] text-[var(--primary-foreground)] rounded-br-sm"
-            : "bg-white border border-[var(--border)] rounded-bl-sm"
+            ? "rounded-br-[4px] bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "rounded-bl-[4px] border border-[var(--border)] bg-[var(--card)]"
         }`}
       >
-        {!mine && sender && (
-          <div className="text-[11px] font-semibold text-[var(--primary)] mb-0.5">
-            {sender.name}
-          </div>
-        )}
         {message.attachment_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={message.attachment_url}
-            alt=""
-            className={`max-w-[220px] rounded-lg ${message.body ? "mb-1.5" : ""}`}
-          />
+          <img src={message.attachment_url} alt="" className={`max-w-[220px] rounded-[10px] ${message.body ? "mb-1.5" : ""}`} />
         )}
         {message.body && <div className="whitespace-pre-wrap break-words">{message.body}</div>}
-        <div
-          className={`text-[10px] mt-1 text-right ${
-            mine ? "text-white/70" : "text-[var(--muted)]"
-          }`}
-        >
-          {mine ? `${youLabel} · ` : ""}
+        <div className={`mt-0.5 text-right text-[10px] ${mine ? "opacity-70" : "text-[var(--muted)]"}`}>
           {fmtTime(message.created_at, locale)}
         </div>
       </div>

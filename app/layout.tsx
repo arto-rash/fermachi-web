@@ -1,25 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { cookies } from "next/headers";
 import { getLocale } from "@/lib/locale";
+import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { VisitTracker } from "@/components/VisitTracker";
+import { ThemeSync } from "@/components/ThemeSync";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 // resizes-content: the Android keyboard shrinks the layout viewport, so dvh-based
 // layouts (chat) keep their composer visible instead of being covered.
 export const viewport: Viewport = {
   width: "device-width",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1512" },
+  ],
   initialScale: 1,
   interactiveWidget: "resizes-content",
 };
@@ -65,12 +61,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // "system" sets no attribute, so prefers-color-scheme decides.
+      data-theme={theme === "system" ? undefined : theme}
+      className="h-full antialiased"
+      // ThemeSync may correct data-theme in the browser before React compares.
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
         <VisitTracker />
       </body>

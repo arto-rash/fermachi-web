@@ -10,7 +10,7 @@ import { loginHref, registerHref, type GuestReason } from "@/lib/guest";
 export async function GuestBar({ next, reason }: { next?: string; reason?: GuestReason }) {
   const t = await getT();
   return (
-    <div className="hidden lg:flex mb-4 rounded-2xl border border-[var(--border)] bg-white px-4 py-3 flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="hidden lg:flex mb-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 flex-wrap items-center gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">{t.guest.barTitle}</div>
         <p className="text-xs text-[var(--muted)]">{t.guest.barBlurb}</p>

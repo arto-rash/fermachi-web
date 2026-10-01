@@ -37,7 +37,7 @@ export function DeleteAccountPanel({ labels, name }: { labels: DeleteLabels; nam
         <div className="space-y-2">
           <p className="text-sm font-medium text-[var(--danger)]">{labels.confirm}</p>
           {error && (
-            <div className="rounded-lg bg-[#fbe1de] px-3 py-2 text-sm text-[#8a2418]">{error}</div>
+            <div className="rounded-lg bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--red)]">{error}</div>
           )}
           <div className="flex gap-2">
             <button

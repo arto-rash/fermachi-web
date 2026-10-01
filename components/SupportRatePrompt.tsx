@@ -43,7 +43,7 @@ export function SupportRatePrompt() {
               onMouseLeave={() => setHover(0)}
               aria-label={`${n}`}
               className="text-3xl leading-none"
-              style={{ color: n <= (hover || rating) ? "#f5a623" : "var(--border)" }}
+              style={{ color: n <= (hover || rating) ? "var(--star)" : "var(--border)" }}
             >
               {n <= (hover || rating) ? "★" : "☆"}
             </button>

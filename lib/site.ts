@@ -15,6 +15,13 @@ export const SITE_NAME = "Fermachi";
  */
 export const PRIVATE_PATHS = [
   "/farmer",
+  "/bookings",
+  "/book",
+  "/listings",
+  "/farms",
+  "/equipment",
+  "/requests",
+  "/auctions/mine",
   "/admin",
   "/messages",
   "/profile",

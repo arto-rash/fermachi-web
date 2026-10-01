@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 
 const CONDITION_ICON: Record<WeatherCondition, IconName> = {
   clear: "sun",
-  partly_cloudy: "cloud",
+  partly_cloudy: "partlySunny",
   cloudy: "cloud",
   rain: "rain",
-  storm: "rain",
+  storm: "storm",
   snow: "snow",
   fog: "cloud",
 };
@@ -37,18 +37,16 @@ export default async function WeatherPage() {
     return (
       <div>
         <PageHeader title={t.weather.title} />
-        <Card className="p-4">
-          <Empty
+        <Empty
             icon="cloud"
             title={t.weather.unavailable}
             hint={t.weather.noLocation}
             action={
-              <Link href="/farmer/farms" className="btn btn-primary">
+              <Link href="/farms" className="btn btn-primary">
                 {t.nav.myFarms}
               </Link>
             }
           />
-        </Card>
       </div>
     );
   }
@@ -60,70 +58,67 @@ export default async function WeatherPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={t.weather.title}
-        subtitle={weather.place ? t.weather.forFarm(weather.place) : t.weather.nearYou}
-      />
+    <div className="space-y-3">
+      <PageHeader title={t.weather.title} />
+      <p className="text-[13px] text-[var(--muted)]">{weather.place ? t.weather.forFarm(weather.place) : t.weather.nearYou}</p>
 
-      {/* The advice first, because it is the reason to open this page. */}
-      <Card className="p-5 flex items-center gap-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#eaf2e6] text-[var(--primary)]">
-          <Icon name={CONDITION_ICON[weather.condition] ?? "cloud"} size={30} />
-        </span>
-        <div className="min-w-0">
-          <div className="text-3xl font-extrabold leading-none">{weather.temperature_c}°</div>
-          <div className="mt-1 text-sm text-[var(--muted)]">
-            {tCondition(t, weather.condition)} · {t.weather.feelsLike(weather.feels_like_c)}
-          </div>
-        </div>
-      </Card>
-
-      <Card className="p-4 text-sm font-semibold">{weather.advice.message}</Card>
-
-      <Card className="p-5 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-        <div>
-          <div className="text-[var(--muted)] text-xs">{t.weather.wind(weather.wind_kmh)}</div>
-        </div>
-        <div>
-          <div className="text-[var(--muted)] text-xs">{t.weather.humidity(weather.humidity)}</div>
-        </div>
-        {weather.days[0] && (
-          <div>
-            <div className="text-[var(--muted)] text-xs">
-              {t.weather.nightLow(weather.days[0].min_c)}
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {weather.days.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="px-5 pt-4 pb-2 text-sm font-semibold">{t.weather.outlook}</div>
-          <div className="divide-y divide-[var(--border)]">
-            {weather.days.map((d, i) => (
-              <div key={d.date} className="flex items-center gap-3 px-5 py-3">
-                <span className="w-20 shrink-0 text-sm font-semibold">{dayName(d.date, i)}</span>
-                <Icon
-                  name={CONDITION_ICON[d.condition] ?? "cloud"}
-                  size={20}
-                  className="shrink-0 text-[var(--primary)]"
-                />
-                <span className="flex-1 min-w-0 truncate text-sm text-[var(--muted)]">
-                  {d.rain_chance > 0 ? t.weather.rainChance(d.rain_chance) : tCondition(t, d.condition)}
-                </span>
-                <span className="shrink-0 tabular-nums text-sm">
-                  <span className="font-semibold">{d.max_c}°</span>{" "}
-                  <span className="text-[var(--muted)]">{d.min_c}°</span>
-                </span>
+      {/* Phone: one column. Laptop: today and the advice on the left, the
+          days ahead on the right, tops aligned. */}
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        <div className="space-y-3">
+          {/* The advice first, because it is the reason to open this page. */}
+          <Card className="flex items-center gap-3 p-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Icon name={CONDITION_ICON[weather.condition] ?? "cloud"} size={28} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[28px] font-extrabold leading-tight">{Math.round(weather.temperature_c)}°</div>
+              <div className="text-[13px] text-[var(--muted)]">
+                {tCondition(t, weather.condition)} · {t.weather.feelsLike(weather.feels_like_c)}
               </div>
-            ))}
-          </div>
-        </Card>
-      )}
+            </div>
+          </Card>
+
+          <Card className="flex items-center gap-2 p-4">
+            <Icon name="info" size={18} className="shrink-0 text-[var(--primary)]" />
+            <span className="text-[15px] font-bold">{weather.advice.message}</span>
+          </Card>
+
+          <Card className="flex flex-wrap gap-x-4 gap-y-2 p-4 text-[13px] text-[var(--muted)]">
+            <span>{t.weather.wind(weather.wind_kmh)}</span>
+            <span>{t.weather.humidity(weather.humidity)}</span>
+            {weather.days[0] && <span>{t.weather.nightLow(weather.days[0].min_c)}</span>}
+          </Card>
+        </div>
+
+        {weather.days.length > 0 && (
+          <Card className="overflow-hidden">
+            <div className="px-4 pb-2 pt-4 text-[13px] font-bold">{t.weather.outlook}</div>
+            <div className="divide-y divide-[var(--border-soft)] border-t border-[var(--border-soft)]">
+              {weather.days.map((d, i) => (
+                <div key={d.date} className="flex items-center gap-3 px-4 py-2">
+                  <span className="w-[72px] shrink-0 text-[13px] font-bold">{dayName(d.date, i)}</span>
+                  <Icon
+                    name={CONDITION_ICON[d.condition] ?? "cloud"}
+                    size={18}
+                    className="shrink-0 text-[var(--primary)]"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--muted)]">
+                    {d.rain_chance > 0 ? t.weather.rainChance(d.rain_chance) : tCondition(t, d.condition)}
+                  </span>
+                  <span className="shrink-0 text-[13px] tabular-nums">
+                    <span className="font-bold">{Math.round(d.max_c)}°</span>
+                    <span className="ml-3 text-[var(--muted)]">{Math.round(d.min_c)}°</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+      </div>
 
       {/* Their free tier is free on condition we say where it came from. */}
-      <p className="px-1 text-[11px] text-[var(--muted)]">{t.weather.attribution}</p>
+      <p className="text-xs text-[var(--muted-soft)]">{t.weather.attribution}</p>
     </div>
   );
 }

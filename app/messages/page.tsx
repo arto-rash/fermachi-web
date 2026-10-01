@@ -1,91 +1,54 @@
-import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
-import { Card, Avatar, Empty } from "@/components/ui";
-import { listConversations, pickArray } from "@/lib/services";
+import { Empty, Icon } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { relative } from "@/lib/format";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
-import type { Conversation, User } from "@/lib/api-types";
+import { ConversationRows } from "./ConversationRows";
+import { getConversations, toRows } from "./conversations";
 
 export const dynamic = "force-dynamic";
-
-/** Title for a thread: the other participants' names (messaging is person-to-person). */
-function threadTitle(c: Conversation, meId: number, fallback: string): string {
-  const others = (c.participants ?? []).filter((p) => p.id !== meId);
-  if (others.length) return others.map((p) => p.name).join(", ");
-  return c.subject || fallback;
-}
-
-function counterparty(c: Conversation, meId: number): User | undefined {
-  return (c.participants ?? []).find((p) => p.id !== meId);
-}
 
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams;
   const page = toPage(pageParam);
-  const [user, t, locale, res] = await Promise.all([
-    requireUser(),
-    getT(),
-    getLocale(),
-    listConversations({ page, per_page: PAGE_SIZE }),
-  ]);
-  const conversations = pickArray(res).sort(
-    (a, b) =>
-      (b.last_message_at ? +new Date(b.last_message_at) : 0) -
-      (a.last_message_at ? +new Date(a.last_message_at) : 0),
-  );
+  const [user, t, locale, list] = await Promise.all([requireUser(), getT(), getLocale(), getConversations(page, PAGE_SIZE)]);
+  const rows = toRows(list.items, user.id, t.messages.conversation, locale);
 
   return (
-    <div>
-      <PageHeader
-        title={t.messages.title}
-        subtitle={
-          res.meta.total ? t.messages.countN(res.meta.total) : t.messages.subtitle
-        }
-      />
+    <div className="mx-auto max-w-[720px] lg:h-full lg:max-w-none">
+      <PageHeader title={t.messages.title} />
 
-      {conversations.length === 0 ? (
-        <Card className="p-12">
-          <Empty title={t.messages.emptyList} hint={t.messages.emptyListHint} />
-        </Card>
-      ) : (
-        <Card className="overflow-hidden">
-          <ul className="divide-y">
-            {conversations.map((c) => {
-              const other = counterparty(c, user.id);
-              const title = threadTitle(c, user.id, t.messages.conversation);
-              return (
-                <li key={c.id}>
-                  <Link
-                    href={`/messages/${c.id}`}
-                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-[#f6f8f3] transition-colors"
-                  >
-                    <Avatar name={other?.name ?? title} color="#1f6b3a" size={40} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-medium truncate">{title}</div>
-                        <div className="text-[11px] text-[var(--muted)] shrink-0">
-                          {c.last_message_at ? relative(c.last_message_at, locale) : ""}
-                        </div>
-                      </div>
-                      <div className="text-xs text-[var(--muted)] truncate mt-0.5">
-                        {other?.phone ?? t.messages.lastMessageNone}
-                      </div>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <Pagination
-            meta={res.meta}
-            basePath="/messages"
-            labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
-          />
-        </Card>
-      )}
+      {/* Phone: the list. A laptop has it on the left already (layout), so the
+          right side asks to pick a conversation. */}
+      <div className="lg:hidden">
+        {rows.length === 0 ? (
+          <Empty icon="chat" title={t.messages.emptyList} hint={t.messages.emptyListHint} />
+        ) : (
+          <>
+            <ConversationRows rows={rows} variant="page" />
+            <Pagination
+              meta={list.meta}
+              basePath="/messages"
+              labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+            />
+          </>
+        )}
+      </div>
+
+      <div className="hidden h-full flex-col items-center justify-center rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-8 text-center shadow-[var(--shadow-card)] lg:flex">
+        {rows.length === 0 ? (
+          <Empty icon="chat" title={t.messages.emptyList} hint={t.messages.emptyListHint} />
+        ) : (
+          <>
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Icon name="chat" size={28} />
+            </span>
+            <div className="mt-4 text-base font-extrabold">{t.messages.pickChat}</div>
+            <p className="mt-1 max-w-[280px] text-sm text-[var(--muted)]">{t.messages.pickChatHint}</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

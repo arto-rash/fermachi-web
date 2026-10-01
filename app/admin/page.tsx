@@ -204,7 +204,7 @@ export default async function AdminOverview() {
           {manage.map((m) => (
             <Link key={m.href} href={m.href} className="block press">
               <Card className="p-4 flex items-center gap-3 card-hover">
-                <span className="w-10 h-10 rounded-xl bg-[#e3f3e7] text-[var(--primary)] flex items-center justify-center">
+                <span className="w-10 h-10 rounded-xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center">
                   <Icon name={m.icon} size={20} />
                 </span>
                 <span className="flex-1 font-medium text-sm">{m.label}</span>

@@ -73,8 +73,8 @@ export default async function AdminUsers({
               href={`/admin/users?status=${tab.key}`}
               className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
                 status === tab.key
-                  ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
-                  : "border-[var(--border)] text-[var(--muted)] hover:bg-[#f0f3ec]"
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                  : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--border-soft)]"
               }`}
             >
               {tab.label}
@@ -97,7 +97,7 @@ export default async function AdminUsers({
             </thead>
             <tbody className="divide-y">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#f6f8f3]">
+                <tr key={u.id} className="hover:bg-[var(--background)]">
                   <td className="px-4 py-3">
                     <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3 group">
                       <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" />
@@ -126,7 +126,7 @@ export default async function AdminUsers({
                           <span
                             key={s.slug}
                             title={tSector(t, s.slug, s.name)}
-                            className="inline-flex items-center gap-1 rounded bg-[#e8f3ea] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]"
+                            className="inline-flex items-center gap-1 rounded bg-[var(--primary-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]"
                           >
                             <SectorIcon name={s.icon} size={12} />
                             {tSector(t, s.slug, s.name)}

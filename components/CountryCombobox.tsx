@@ -67,7 +67,7 @@ export function CountryCombobox({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {open && matches.length > 0 && (
-        <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-[var(--border)] bg-white shadow-lg">
+        <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-lg">
           {matches.map((c) => (
             <li key={c.code}>
               <button
@@ -78,7 +78,7 @@ export function CountryCombobox({
                   setQuery(c.name);
                   setOpen(false);
                 }}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-[#f0f3ec] ${
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-[var(--border-soft)] ${
                   c.code === code ? "text-[var(--primary)] font-medium" : ""
                 }`}
               >

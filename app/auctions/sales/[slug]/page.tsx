@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { abs } from "@/lib/site";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { AuctionCard } from "@/components/AuctionCard";
-import { Card, Chevron, Icon } from "@/components/ui";
+import { Card, Empty, Icon } from "@/components/ui";
 import { Countdown } from "@/components/Countdown";
 import { GuestBar } from "@/components/GuestBar";
 import { ApiError } from "@/lib/api";
@@ -65,77 +64,60 @@ export default async function SalePage({ params }: { params: Promise<{ slug: str
 
   return (
     <div>
-      <div className="text-sm text-[var(--muted)] mb-2">
-        <Link href="/auctions" className="inline-flex items-center gap-1 hover:text-[var(--foreground)]">
-          <Chevron dir="left" size={13} /> {t.auction.title}
-        </Link>
-      </div>
-      <PageHeader title={sale.title} subtitle={sale.location ?? undefined} />
+      <PageHeader title={sale.title} />
       {!user && <GuestBar next={`/auctions/sales/${sale.slug}`} reason="bid" />}
 
-      <div className="grid lg:grid-cols-[1fr_320px] gap-4 mb-6">
-        <Card className="p-5 space-y-3">
-          {sale.description && <p className="text-sm whitespace-pre-wrap">{sale.description}</p>}
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            {sale.location && (
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">{t.auction.saleLocation}</dt>
-                <dd className="font-medium mt-0.5">{sale.location}</dd>
-              </div>
-            )}
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">{t.auction.endsAt}</dt>
-              <dd className="font-medium mt-0.5">{fmtDateTime(sale.ends_at, locale)}</dd>
-            </div>
-            {sale.inspection_note && (
-              <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">{t.auction.saleInspection}</dt>
-                <dd className="font-medium mt-0.5">{sale.inspection_note}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="text-xs text-[var(--muted)]">{t.auction.closesInOrder}</p>
-        </Card>
-
-        {/* The countdown is the point of the page. */}
-        <Card className="p-5 space-y-2 lg:sticky lg:top-4">
+      {/* As in the app: the countdown card leads (it's the point of the page),
+          then the description. Side by side on a laptop. */}
+      <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <Card className="space-y-2 p-4 lg:sticky lg:top-4 lg:order-last">
           <div className="flex items-center gap-2">
             <Icon name="gavel" size={18} className="text-[var(--primary)]" />
-            <span className="text-sm font-semibold">
+            <span className="text-[15px] font-extrabold">
               {open ? (sale.status === "live" ? t.auction.saleOpen : t.auction.upcomingSale) : t.auction.saleClosed}
             </span>
           </div>
-          {open ? (
-            <>
-              <div className="text-xs text-[var(--muted)]">
+          {open && (
+            <div>
+              <div className="text-[13px] text-[var(--muted)]">
                 {sale.status === "scheduled" ? t.auction.saleStartsIn : t.auction.saleEndsIn}
               </div>
               <Countdown
                 to={counting}
                 serverNow={sale.server_time}
-                initialSecondsLeft={
-                  sale.status === "scheduled" ? sale.seconds_until_start : sale.seconds_until_end
-                }
-                className="text-2xl font-bold"
+                initialSecondsLeft={sale.status === "scheduled" ? sale.seconds_until_start : sale.seconds_until_end}
+                className="text-[28px] font-extrabold leading-tight"
               />
-              <div className="text-xs text-[var(--muted)]">{fmtDateTime(counting, locale)}</div>
-            </>
-          ) : (
-            <div className="text-sm text-[var(--muted)]">{fmtDateTime(sale.ends_at, locale)}</div>
-          )}
-          {sale.lot_count != null && (
-            <div className="pt-2 border-t border-[var(--border)] text-sm font-medium">
-              {t.auction.saleLots(sale.lot_count)}
             </div>
           )}
+          <div className="text-[13px] text-[var(--muted)]">
+            <div>{fmtDateTime(open ? counting : sale.ends_at, locale)}</div>
+            {sale.location && <div>{sale.location}</div>}
+          </div>
+          {sale.lot_count != null && (
+            <div className="text-[13px] font-bold text-[var(--primary)]">{t.auction.saleLots(sale.lot_count)}</div>
+          )}
         </Card>
+
+        {sale.description && (
+          <Card className="space-y-2 p-4">
+            <p className="whitespace-pre-wrap text-sm text-[var(--muted)]">{sale.description}</p>
+            {sale.inspection_note && (
+              <div>
+                <div className="text-sm font-bold">{t.auction.saleInspection}</div>
+                <p className="mt-0.5 text-sm text-[var(--muted)]">{sale.inspection_note}</p>
+              </div>
+            )}
+            <p className="text-[13px] text-[var(--muted)]">{t.auction.closesInOrder}</p>
+          </Card>
+        )}
       </div>
 
-      <h2 className="text-lg font-bold mb-3">{t.auction.saleCatalogue}</h2>
+      <h2 className="mb-3 text-base font-bold">{t.auction.saleCatalogue}</h2>
       {lots.data.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-[var(--muted)]">{t.auction.nothingFound}</Card>
+        <Empty icon="gavel" title={t.auction.nothingFound} />
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
           {lots.data.map((a) => (
             <AuctionCard key={a.id} auction={a} href={`/auctions/${a.id}`} />
           ))}

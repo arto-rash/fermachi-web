@@ -40,10 +40,10 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
       />
 
       {thread.rating ? (
-        <div className="mb-3 rounded-xl bg-[#eaf2e6] px-4 py-2.5 text-sm">
+        <div className="mb-3 rounded-xl bg-[var(--primary-soft)] px-4 py-2.5 text-sm">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-[var(--primary)]">{t.support.ratingLabel}</span>
-            <span className="text-[#f5a623]" aria-hidden>
+            <span className="text-[var(--accent)]" aria-hidden>
               {"★".repeat(thread.rating)}
               {"☆".repeat(5 - thread.rating)}
             </span>

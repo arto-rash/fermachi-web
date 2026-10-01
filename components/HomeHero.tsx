@@ -3,20 +3,21 @@ import type { Banner } from "@/lib/api-types";
 import { BannerCarousel } from "@/components/BannerCarousel";
 
 /**
- * The top of the marketplace. On a laptop the promo carousel sits at its own
- * locked shape, sized from a row height that grows with the screen (see
- * `.home-hero` in globals.css), and the side cards (FermachiAI, weather,
- * auctions) take the rest of the row, shrinking to share exactly its height. No
- * letterboxing, no cropping. On phones, or with no banners, everything stacks.
+ * The top of Home, as in the app: the promo carousel, then the cards
+ * (FermachiAI, weather, auctions, news).
+ * - Phone: everything stacks.
+ * - Tablet width: the banner keeps the app's 260px ceiling and the cards sit
+ *   two by two.
+ * - Laptop: the carousel across the column (two slides side by side, see
+ *   BannerCarousel), then the four cards in one row at their natural height.
+ * Sized off the column (container queries), not the window.
  */
 export function HomeHero({ banners, children }: { banners: Banner[]; children: ReactNode }) {
-  if (banners.length === 0) return <div className="space-y-3">{children}</div>;
   return (
-    <div className="home-hero">
-      <BannerCarousel banners={banners} className="home-hero-banner" />
-      {/* The banner sets the row height; the cards share it (see globals.css). */}
-      <div className="home-hero-side">
-        <div className="home-hero-cards">{children}</div>
+    <div className="home-hero @container">
+      <div className="grid gap-3 @min-[900px]:gap-4">
+        {banners.length > 0 && <BannerCarousel banners={banners} />}
+        <div className="grid auto-rows-fr gap-3 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-4">{children}</div>
       </div>
     </div>
   );

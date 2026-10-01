@@ -6,7 +6,7 @@ import { ListingCard } from "@/components/ListingCard";
 import { CategoryField } from "@/components/CategoryField";
 import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
-import { Icon } from "@/components/ui";
+import { Empty, Icon, pillClass } from "@/components/ui";
 import { categoryInSegment, machinerySaleIds, type Category, type Listing, type Segment } from "@/lib/api-types";
 import { loginHref } from "@/lib/guest";
 import { searchMarket, type MarketFilters } from "./actions";
@@ -55,11 +55,7 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-        active
-          ? "bg-[var(--primary)] border-[var(--primary)] text-white"
-          : "bg-white border-[var(--border)] text-[var(--foreground)] hover:bg-[#f0f3ec]"
-      }`}
+      className={pillClass(active)}
     >
       {label}
     </button>
@@ -224,6 +220,22 @@ export function MarketplaceBrowser({
     }
   }
 
+  // Load the next page ~600px before the end, as the app does.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef(loadMore);
+  useEffect(() => {
+    loadMoreRef.current = loadMore;
+  });
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((es) => es[0]?.isIntersecting && void loadMoreRef.current(), {
+      rootMargin: "600px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, items.length]);
+
   const types: { value: Segment | null; label: string }[] = [
     { value: null, label: t.discover.all },
     { value: "machinery", label: t.discover.equipment },
@@ -232,10 +244,10 @@ export function MarketplaceBrowser({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Admins browse read-only; guests get their invitation from GuestBar. */}
       {!canOrder && !isGuest && (
-        <div className="rounded-xl bg-[#f0f3ec] text-[var(--muted)] text-sm px-4 py-2.5">
+        <div className="rounded-xl bg-[var(--border-soft)] text-[var(--muted)] text-sm px-4 py-2.5">
           {t.discover.adminBrowseOnly}
         </div>
       )}
@@ -256,33 +268,38 @@ export function MarketplaceBrowser({
             <input
               className="input w-full"
               // Inline: the unlayered .input padding outranks a Tailwind pr-*.
-              style={{ paddingRight: "9rem" }}
+              style={{ paddingRight: "9rem", fontSize: 15 }}
               placeholder={t.discover.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            {/* Quiet on purpose: off it's muted text with a pin, on it's a soft
+                green pill with a filled pin. A solid chip read as a second
+                selected shelf. */}
             <button
               type="button"
               onClick={toggleNearMe}
               disabled={locating}
               aria-pressed={nearMe}
-              className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                nearMe
-                  ? "border-primary/25 bg-primary/10 text-[var(--primary)]"
-                  : "border-transparent text-[var(--muted)] hover:bg-[#f0f3ec] hover:text-[var(--foreground)]"
+              className={`absolute right-1.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-[5px] rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                nearMe ? "bg-[var(--primary-soft)] text-[var(--primary)]" : "text-[var(--muted)] hover:bg-[var(--border-soft)]"
               }`}
             >
-              <Icon name="pin" size={14} />
+              {locating ? (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <Icon name="pin" filled={nearMe} size={14} />
+              )}
               {locating ? t.discover.locating : t.discover.nearMe}
             </button>
           </div>
-          {nearNote && <p className="mt-1.5 text-xs text-[#8a2418]">{nearNote}</p>}
+          {nearNote && <p className="mt-1.5 text-xs text-[var(--danger)]">{nearNote}</p>}
         </div>
 
         {/* One rail that scrolls: four chips wrapping onto a second line at
           phone width looked broken. Negative margins let it bleed to the
           screen edges like the app's rails. */}
-      <div className="-mx-4 sm:mx-0 px-4 sm:px-0 lg:flex-1 flex gap-2 overflow-x-auto no-scrollbar flex-nowrap">
+      <div className="-mx-4 min-[600px]:mx-0 px-4 min-[600px]:px-0 lg:flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap py-1.5 -my-1.5">
         {types.map((ty) => (
           <Chip
             key={ty.label}
@@ -313,18 +330,14 @@ export function MarketplaceBrowser({
 
       <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {items.length === 0 ? (
-          <div className="card p-10 text-center">
-            <div className="font-semibold">
-              {loading ? t.common.loading : t.discover.nothingFound}
-            </div>
-            {!loading && (
-              <div className="text-sm text-[var(--muted)] mt-1">
-                {t.discover.tryDifferentSearch}
-              </div>
-            )}
-          </div>
+          loading ? (
+            <div className="py-16 text-center text-sm text-[var(--muted)]">{t.common.loading}</div>
+          ) : (
+            <Empty icon="search" title={t.discover.nothingFound} hint={t.discover.tryDifferentSearch} />
+          )
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
+          // Two columns on a phone; as many ~220px cards as fit above that.
+          <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
             {items.map((l) => (
               <ListingCard
                 key={l.id}
@@ -332,7 +345,7 @@ export function MarketplaceBrowser({
                 href={`/marketplace/${l.id}`}
                 onSelect={
                   canOrder
-                    ? (id) => router.push(`/farmer/book?listing_id=${id}`)
+                    ? (id) => router.push(`/book?listing_id=${id}`)
                     : isGuest
                       ? // Same button, honest destination: sign in, then come
                         // back to this listing to order it.
@@ -345,19 +358,14 @@ export function MarketplaceBrowser({
         )}
       </div>
 
+      {/* Infinite scroll: the next page loads as this comes into view. */}
       {hasMore && (
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={loadingMore}
-            className="btn btn-outline disabled:opacity-60"
-          >
-            {loadingMore ? t.common.loading : t.discover.loadMore}
-          </button>
+        <div ref={sentinel} className="flex justify-center py-4" aria-live="polite">
+          {loadingMore && (
+            <span className="h-6 w-6 animate-spin rounded-full border-[2.4px] border-[var(--primary)] border-t-transparent" />
+          )}
         </div>
       )}
-
     </div>
   );
 }

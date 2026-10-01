@@ -693,6 +693,8 @@ export interface Conversation {
   booking_id: number | null;
   subject: string | null;
   last_message_at: string | null;
+  /** Messages the signed-in user hasn't read yet. */
+  unread_count?: number;
   /** Present when participants are eager-loaded (list + show). */
   participants?: User[];
   /** Present only on the show endpoint (full thread). */

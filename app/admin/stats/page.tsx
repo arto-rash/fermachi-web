@@ -76,10 +76,10 @@ function Delta({ cur, prev, title }: { cur: number; prev: number; title: string 
   const pct = Math.round(((cur - prev) / prev) * 100);
   const cls =
     pct > 0
-      ? "bg-[#eaf2e6] text-[#1f6b3a]"
+      ? "bg-[var(--primary-soft)] text-[var(--primary)]"
       : pct < 0
-        ? "bg-[#fbe4e0] text-[#c0392b]"
-        : "bg-[#eef1ea] text-[var(--muted)]";
+        ? "bg-[var(--danger-soft)] text-[var(--danger)]"
+        : "bg-[var(--border-soft)] text-[var(--muted)]";
   return (
     <span title={title} className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${cls}`}>
       {pct > 0 ? "+" : ""}
@@ -207,7 +207,7 @@ export default async function AdminStatsPage({
             <Link
               href={query({ date: traffic?.period.prev_date })}
               aria-label={s.prev}
-              className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
+              className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[var(--background)]"
             >
               <Chevron dir="left" size={16} />
             </Link>
@@ -220,7 +220,7 @@ export default async function AdminStatsPage({
               <Link
                 href={query({ date: traffic.period.next_date })}
                 aria-label={s.next}
-                className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[#f6f8f3]"
+                className="w-9 h-9 rounded-lg border flex items-center justify-center hover:bg-[var(--background)]"
               >
                 <Chevron dir="right" size={16} />
               </Link>
@@ -250,8 +250,8 @@ export default async function AdminStatsPage({
               })}
               className={`rounded-lg px-3 py-1.5 text-sm ${
                 granularity === g && !custom
-                  ? "bg-[var(--primary)] text-white"
-                  : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                  : "border text-[var(--muted)] hover:bg-[var(--background)]"
               }`}
             >
               {gLabel[g]}
@@ -266,8 +266,8 @@ export default async function AdminStatsPage({
         <Card className="p-5">
           <div className="text-sm text-[var(--muted)] flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2f9e44] opacity-60" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2f9e44]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--primary)] opacity-60" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--primary)]" />
             </span>
             {s.live}
           </div>
@@ -335,7 +335,7 @@ export default async function AdminStatsPage({
           hint={s.visitorLogHint}
           defaultOpen={!!sp.vpage}
           badge={
-            <span className="ml-2 shrink-0 rounded-full bg-[#eef1ea] px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+            <span className="ml-2 shrink-0 rounded-full bg-[var(--border-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums">
               {visitors?.meta?.total ?? 0}
             </span>
           }
@@ -360,7 +360,7 @@ export default async function AdminStatsPage({
                   </thead>
                   <tbody className="divide-y">
                     {visitorRows.map((v) => (
-                      <tr key={v.id} className="hover:bg-[#f6f8f3]">
+                      <tr key={v.id} className="hover:bg-[var(--background)]">
                         <td className="px-4 py-3 whitespace-nowrap tabular-nums">{fmtDateTime(v.at, locale)}</td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
@@ -425,7 +425,7 @@ export default async function AdminStatsPage({
               key={w}
               href={query({ days: w || undefined, page: undefined })}
               className={`rounded-lg px-3 py-1.5 text-sm ${
-                days === w ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+                days === w ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border text-[var(--muted)] hover:bg-[var(--background)]"
               }`}
             >
               {wLabel(w)}
@@ -470,14 +470,14 @@ export default async function AdminStatsPage({
               </thead>
               <tbody className="divide-y">
                 {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#f6f8f3]">
+                  <tr key={r.id} className="hover:bg-[var(--background)]">
                     <td className="px-4 py-3">
                       <Link href={`/marketplace/${r.id}`} className="flex items-center gap-3 min-w-0">
                         {r.photo_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={r.photo_url} alt="" className="h-10 w-10 rounded object-cover shrink-0" />
                         ) : (
-                          <span className="h-10 w-10 rounded bg-[#eef1ea] shrink-0" />
+                          <span className="h-10 w-10 rounded bg-[var(--border-soft)] shrink-0" />
                         )}
                         <span className="min-w-0">
                           <span className="block font-semibold truncate max-w-[320px]">{r.title}</span>

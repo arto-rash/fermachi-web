@@ -50,7 +50,7 @@ export interface PolygonResult {
 
 const FALLBACK_CENTER: [number, number] = [49.8671, 40.4093]; // Baku, AZ (lng, lat)
 
-function buildStyle(): unknown {
+export function buildStyle(): unknown {
   const key = process.env.NEXT_PUBLIC_MAPTILER_KEY;
   if (key) {
     // MapTiler satellite/hybrid – best for tracing fields.
@@ -477,13 +477,13 @@ export function FarmMap({
               className="input shadow-md"
             />
             {results.length > 0 && (
-              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-white shadow-lg">
+              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg">
                 {results.map((r, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => selectResult(r)}
-                    className="block w-full border-b border-[#eef1ea] px-3 py-2 text-left text-sm last:border-0 hover:bg-[#eef4ea]"
+                    className="block w-full border-b border-[var(--border-soft)] px-3 py-2 text-left text-sm last:border-0 hover:bg-[var(--border-soft)]"
                   >
                     {r.name}
                   </button>

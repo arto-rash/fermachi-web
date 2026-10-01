@@ -88,7 +88,7 @@ export function ForgotPasswordForm() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-[#f4b9b1] bg-[#fbe1de] p-3 text-sm text-[#8a2418]">{error}</div>
+        <div className="mb-4 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)] p-3 text-sm text-[var(--red)]">{error}</div>
       )}
 
       {pane === "phone" && (

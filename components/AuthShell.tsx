@@ -3,47 +3,56 @@ import { LocaleToggle } from "@/components/LocaleToggle";
 import { getT } from "@/lib/locale";
 import type { ReactNode } from "react";
 
+// The app's brand green, fixed in both appearances (auth_hero.dart uses
+// AppColors.primary, not the theme's primary).
+export const AUTH_GREEN = "#1f6b3a";
+
 /**
- * The split screen behind /login and /register: brand panel on the left (desktop
- * only), the card on the right. Both pages share it so the two flows feel like
- * one door.
+ * The frame behind /login and /register, as in the app.
+ * - Phone and tablet: a green hero with a rounded bottom (logo, "Fermachi",
+ *   the intro), the form card overlapping it. The register wizard draws its
+ *   own green step header instead (`hero={false}`).
+ * - Laptop: a split screen, the green brand panel left and the form right.
  */
-export async function AuthShell({ children }: { children: ReactNode }) {
+export async function AuthShell({ children, hero = true }: { children: ReactNode; hero?: boolean }) {
   const t = await getT();
   return (
-    <div className="min-h-screen flex">
-      {/* Brand panel: same green hero language as the app's page headers. */}
-      <div className="hero-panel flex-1 hidden lg:flex flex-col justify-between p-12">
-        <div className="relative z-10 flex items-center gap-2.5">
+    <div className="flex min-h-dvh bg-[var(--background)]">
+      <div className="hidden flex-1 flex-col justify-between p-12 text-white lg:flex" style={{ background: AUTH_GREEN }}>
+        <div className="flex items-center gap-2.5">
           <BrandMark size={38} reversed />
-          <span className="font-bold text-lg tracking-tight">{t.brand.name}</span>
+          <span className="text-lg font-bold tracking-tight">{t.brand.name}</span>
         </div>
-        <div className="relative z-10">
-          <h1 className="text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight max-w-md">
-            {t.landing.promoTitle}
-          </h1>
-          <p className="mt-4 text-white/80 max-w-md">{t.landing.promoBlurb}</p>
+        <div>
+          <h1 className="max-w-md text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">{t.landing.promoTitle}</h1>
+          <p className="mt-4 max-w-md text-white/80">{t.login.intro}</p>
           <div className="mt-8 flex flex-wrap gap-2">
             {["0 ₼", "0%", "24/7"].map((v, i) => (
-              <span
-                key={v}
-                className="rounded-full bg-white/12 ring-1 ring-white/20 px-4 py-1.5 text-sm font-semibold"
-              >
+              <span key={v} className="rounded-full bg-white/[0.12] px-4 py-1.5 text-sm font-semibold">
                 {v}{" "}
-                <span className="font-normal text-white/75">
-                  {[t.landing.factFree, t.landing.factCommission, t.landing.factAi][i]}
-                </span>
+                <span className="font-normal text-white/75">{[t.landing.factFree, t.landing.factCommission, t.landing.factAi][i]}</span>
               </span>
             ))}
           </div>
         </div>
-        <div className="relative z-10 text-xs text-white/70">{t.landing.demoFooter}</div>
+        <div className="text-xs text-white/70">{t.landing.demoFooter}</div>
       </div>
-      <div className="flex-1 flex items-center justify-center p-6 relative">
-        <div className="absolute top-4 right-4">
+
+      <div className="relative flex min-w-0 flex-1 flex-col lg:items-center lg:justify-center lg:p-6">
+        <div className="absolute right-4 top-4 z-10">
           <LocaleToggle />
         </div>
-        <div className="w-full max-w-md">{children}</div>
+        {hero && (
+          <div
+            className="rounded-b-[30px] px-6 pb-[68px] pt-14 text-center text-white lg:hidden"
+            style={{ background: AUTH_GREEN }}
+          >
+            <BrandMark size={52} reversed className="mx-auto" />
+            <div className="mt-3 text-[28px] font-extrabold tracking-[-0.4px]">{t.brand.name}</div>
+            <p className="mx-auto mt-1 max-w-[300px] text-[13px] text-white/80">{t.login.intro}</p>
+          </div>
+        )}
+        <div className={`mx-auto w-full max-w-md ${hero ? "-mt-11 px-6 pb-8 lg:mt-0 lg:px-0 lg:pb-0" : ""}`}>{children}</div>
       </div>
     </div>
   );

@@ -32,7 +32,7 @@ export default async function RegisterPage({
     listCategories("goods").catch(() => []),
   ]);
   return (
-    <AuthShell>
+    <AuthShell hero={false}>
       <RegisterWizard sectors={sectors} goodsCategories={goodsCategories} next={next} reason={reason} />
     </AuthShell>
   );

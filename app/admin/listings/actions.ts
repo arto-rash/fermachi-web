@@ -70,7 +70,7 @@ export async function createAdminListingAction(formData: FormData): Promise<Resu
     await adminCreateListing({ ...body, provider_id: providerId });
     revalidatePath("/admin/listings");
     revalidatePath("/admin/auctions");
-    revalidatePath("/marketplace");
+    revalidatePath("/");
     revalidatePath("/auctions");
     return { ok: true };
   } catch (e) {

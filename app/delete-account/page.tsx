@@ -75,7 +75,7 @@ export default async function DeleteAccountPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[var(--bg,#f6f8f3)] px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
+      <div className="w-full max-w-md rounded-3xl bg-[var(--card)] p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
         <div className="mb-5 flex items-center gap-2.5">
           <BrandMark size={34} />
           <span className="font-semibold">Fermachi</span>
@@ -84,7 +84,7 @@ export default async function DeleteAccountPage() {
         <h1 className="text-2xl font-extrabold tracking-tight">{c.title}</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">{c.intro}</p>
 
-        <div className="mt-5 rounded-2xl bg-[#f7f4ee] p-4 text-sm">
+        <div className="mt-5 rounded-2xl bg-[var(--background)] p-4 text-sm">
           <div className="mb-1 font-semibold">{c.whatTitle}</div>
           <p className="text-[var(--muted)]">{c.what}</p>
         </div>

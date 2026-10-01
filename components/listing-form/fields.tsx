@@ -59,7 +59,7 @@ export function LotGradeField({ t, value, onChange }: { t: T; value: LotGrade; o
             type="button"
             onClick={() => onChange(g)}
             className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-              value === g ? "border-[var(--primary)] bg-[#eaf2e6]" : "border-[var(--border)] hover:bg-[#f0f3ec]"
+              value === g ? "border-[var(--primary)] bg-[var(--primary-soft)]" : "border-[var(--border)] hover:bg-[var(--border-soft)]"
             }`}
           >
             <span className="block text-sm font-semibold">{tLotGrade(t, g)}</span>
@@ -280,7 +280,7 @@ export function ImageField({
         {t.owner.fleet.photoLabel}
       </span>
       <div className="flex items-start gap-3">
-        <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[#eef1ea] flex items-center justify-center">
+        <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[var(--border-soft)] flex items-center justify-center">
           {value ? (
             // Plain <img> on purpose – avoids next/image remote-host config.
             // eslint-disable-next-line @next/next/no-img-element

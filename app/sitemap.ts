@@ -20,10 +20,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
-    // The apex is deliberately absent: it redirects by role (a guest lands on
-    // the marketplace, a member on their dashboard), and a sitemap should not
-    // list a URL that redirects. /marketplace is the front door for a crawler.
-    { url: abs("/marketplace"), lastModified: now, changeFrequency: "daily", priority: 1 },
+    // The apex is the marketplace for guests and members (only admins are
+    // sent to their console), so it is the front door for a crawler too.
+    { url: abs("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: abs("/auctions"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: abs("/blog"), lastModified: now, changeFrequency: "daily", priority: 0.6 },
     { url: abs("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },

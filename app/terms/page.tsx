@@ -26,8 +26,8 @@ export default async function TermsPage() {
   }
 
   // Resilient fallback to the bundled static copy if the API is unreachable.
-  if (!doc) return <LegalPage doc={TERMS[locale]} brand={t.brand.name} />;
+  if (!doc) return <LegalPage doc={TERMS[locale]} brand={t.brand.name} contentsLabel={t.legal.contents} />;
 
   const updatedLabel = doc.updated_at ? `${t.legal.updated}: ${fmtDate(doc.updated_at, locale)}` : "";
-  return <LegalView title={doc.title} updatedLabel={updatedLabel} html={doc.body} brand={t.brand.name} />;
+  return <LegalView title={doc.title} updatedLabel={updatedLabel} html={doc.body} brand={t.brand.name} contentsLabel={t.legal.contents} />;
 }

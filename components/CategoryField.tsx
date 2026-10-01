@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CategoryPicker } from "@/components/CategoryPicker";
+import { Icon, pillClass } from "@/components/ui";
 import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
 import type { Category } from "@/lib/api-types";
@@ -33,6 +34,7 @@ export function CategoryField({
   allowAll = false,
   clearable = false,
   placeholder,
+  variant = "field",
 }: {
   categories: Category[];
   value: number | null;
@@ -42,14 +44,43 @@ export function CategoryField({
   /** Show an inline ✕ to clear the selection next to the pill. */
   clearable?: boolean;
   placeholder?: string;
+  /** "pill": a small filter pill in a row (auctions), named after the pick. */
+  variant?: "field" | "pill";
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const path = useMemo(() => findCategoryPath(categories, value), [categories, value]);
+  const picked = value != null;
   const label =
     value != null && path.length
       ? path.map((c) => tService(t, c.slug, c.name)).join(" › ")
       : placeholder ?? t.discover.allCategories;
+
+  const sheet = open && (
+    <CategorySheet
+      categories={categories}
+      selectedId={value}
+      allowAll={allowAll}
+      allLabel={t.discover.allCategories}
+      onPick={(id) => {
+        onChange(id);
+        setOpen(false);
+      }}
+      onClose={() => setOpen(false)}
+    />
+  );
+
+  if (variant === "pill") {
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)} className={pillClass(picked, true)}>
+          <Icon name="options" size={13} className={picked ? "" : "text-[var(--muted)]"} />
+          {picked && path.length ? tService(t, path[path.length - 1].slug, path[path.length - 1].name) : placeholder}
+        </button>
+        {sheet}
+      </>
+    );
+  }
 
   return (
     <>
@@ -57,35 +88,26 @@ export function CategoryField({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border)] bg-white px-4 py-2 text-sm hover:bg-[#f0f3ec]"
+          className={`flex min-w-0 flex-1 items-center gap-2 rounded-full border bg-[var(--card)] px-4 py-[11px] text-[13px] font-semibold hover:bg-[var(--border-soft)] ${
+            picked ? "border-[var(--primary)] text-[var(--primary)]" : "border-[var(--border)] text-[var(--muted)]"
+          }`}
         >
-          <FunnelIcon />
-          <span className="truncate text-left">{label}</span>
+          <Icon name="funnel" size={15} />
+          <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+          <Icon name="chevronDown" size={16} className="text-[var(--muted)]" />
         </button>
-        {clearable && value != null && (
+        {clearable && picked && (
           <button
             type="button"
             onClick={() => onChange(null)}
             aria-label={t.map.clear}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-[#f0f3ec]"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:bg-[var(--border-soft)]"
           >
-            ✕
+            <Icon name="close" size={18} />
           </button>
         )}
       </div>
-      {open && (
-        <CategorySheet
-          categories={categories}
-          selectedId={value}
-          allowAll={allowAll}
-          allLabel={t.discover.allCategories}
-          onPick={(id) => {
-            onChange(id);
-            setOpen(false);
-          }}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {sheet}
     </>
   );
 }
@@ -112,7 +134,7 @@ function CategorySheet({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 sm:rounded-3xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[var(--card)] shadow-2xl ring-1 ring-black/5 sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
@@ -121,7 +143,7 @@ function CategorySheet({
             type="button"
             onClick={onClose}
             aria-label="✕"
-            className="grid h-9 w-9 place-items-center rounded-full text-[var(--muted)] hover:bg-[#f0f3ec]"
+            className="grid h-9 w-9 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--border-soft)]"
           >
             ✕
           </button>
@@ -133,8 +155,8 @@ function CategorySheet({
               onClick={() => onPick(null)}
               className={`mb-2 flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left text-sm font-semibold transition-colors ${
                 selectedId == null
-                  ? "border-[var(--primary)] bg-[#e3f3e7] text-[var(--primary)]"
-                  : "border-[var(--border)] bg-white hover:bg-[#f0f3ec]"
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                  : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--border-soft)]"
               }`}
             >
               {allLabel}
@@ -148,24 +170,5 @@ function CategorySheet({
         </div>
       </div>
     </div>
-  );
-}
-
-function FunnelIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0 text-[var(--muted)]"
-      aria-hidden
-    >
-      <path d="M3 5h18l-7 8v6l-4 2v-8z" />
-    </svg>
   );
 }

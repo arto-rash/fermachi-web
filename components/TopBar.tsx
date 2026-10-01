@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { useT } from "@/components/LocaleProvider";
+import { usePageTitle } from "@/components/PageTitle";
+import { Icon } from "@/components/ui";
+import type { Dict } from "@/lib/i18n";
+
+/**
+ * The app bar: the screen's title on the background colour, no border.
+ * - Tab screens: title on the left, then WhatsApp (Home only), messages and the
+ *   bell on the right, each a 48px target.
+ * - Other screens: a back arrow before the title.
+ * - Detail screens (an id in the path): back arrow and a centred title.
+ */
+type RouteInfo = { title: (t: Dict) => string; tab?: boolean };
+
+const ROUTES: Record<string, RouteInfo> = {
+  "/": { title: (t) => t.nav.dashboard, tab: true },
+  "/listings": { title: (t) => t.nav.myListings, tab: true },
+  "/bookings": { title: (t) => t.nav.myOrders, tab: true },
+  "/profile": { title: (t) => t.nav.profile, tab: true },
+  "/admin": { title: (t) => t.nav.overview, tab: true },
+  "/admin/stats": { title: (t) => t.nav.stats, tab: true },
+  "/auctions": { title: (t) => t.nav.auctions },
+  "/auctions/mine": { title: (t) => t.nav.myAuctions },
+  "/farms": { title: (t) => t.nav.myFarms },
+  "/equipment": { title: (t) => t.nav.myEquipment },
+  "/requests": { title: (t) => t.nav.openRequests },
+  "/book": { title: (t) => t.nav.placeOrder },
+  "/messages": { title: (t) => t.nav.messages },
+  "/notifications": { title: (t) => t.nav.notifications },
+  "/blog": { title: (t) => t.nav.news },
+  "/weather": { title: (t) => t.weather.title },
+  "/ai": { title: (t) => t.nav.ai },
+  "/support": { title: (t) => t.nav.support },
+  "/admin/users": { title: (t) => t.nav.users },
+  "/admin/listings": { title: (t) => t.nav.moderation },
+  "/admin/bookings": { title: (t) => t.nav.bookings },
+  "/admin/payments": { title: (t) => t.nav.payments },
+  "/admin/support": { title: (t) => t.nav.support },
+  "/admin/conversations": { title: (t) => t.nav.conversations },
+  "/admin/legal": { title: (t) => t.nav.legal },
+  "/admin/banners": { title: (t) => t.nav.banners },
+  "/admin/settings": { title: (t) => t.nav.settings },
+  "/admin/auctions": { title: (t) => t.nav.adminAuctions },
+};
+
+/** Where the back arrow goes when there's no in-app history (a shared link). */
+function parentOf(path: string, home: string) {
+  const up = path.replace(/\/[^/]+$/, "");
+  return up && up !== path ? up : home;
+}
+
+export function TopBar({
+  home,
+  tabRoots,
+  whatsapp,
+  actions,
+  desktopActions,
+}: {
+  /** The signed-in home (the back arrow's last resort). */
+  home: string;
+  /** Routes that are tabs for this user: no back arrow, actions shown. */
+  tabRoots: string[];
+  /** WhatsApp button, shown on Home only (as in the app). */
+  whatsapp?: ReactNode;
+  /** Messages + bell, on tab screens. */
+  actions?: ReactNode;
+  /** Laptop-only extras (assistant, language, account). */
+  desktopActions?: ReactNode;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const path = usePathname() || "/";
+  const pageTitle = usePageTitle();
+  const route = ROUTES[path];
+  const isTab = tabRoots.includes(path);
+  const isDetail = !route;
+  const title = pageTitle ?? route?.title(t) ?? "";
+
+  const back = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(parentOf(path, home));
+  };
+
+  return (
+    <header className="h-14 shrink-0 bg-[var(--background)] sticky top-0 z-20 flex items-center gap-1 pl-1 pr-1 min-[600px]:pl-3 lg:px-6 lg:border-b lg:border-[var(--border)]">
+      {!isTab && (
+        <button
+          type="button"
+          onClick={back}
+          aria-label={t.common.back}
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)]"
+        >
+          <Icon name="back" size={24} />
+        </button>
+      )}
+      <h1
+        className={`min-w-0 flex-1 truncate text-[17px] font-bold lg:text-xl ${isTab ? "pl-3 lg:pl-0" : ""} ${
+          isDetail ? "text-center lg:text-left" : ""
+        }`}
+      >
+        {title}
+      </h1>
+      <div className="flex shrink-0 items-center">
+        {path === home && whatsapp}
+        {/* A detail screen keeps the bar to back + title, as in the app; on a
+            laptop the inbox stays reachable everywhere. */}
+        <span className={isDetail ? "hidden lg:contents" : "contents"}>{actions}</span>
+        {isDetail && <span className="w-12 lg:hidden" aria-hidden />}
+        {desktopActions && <span className="hidden lg:flex items-center gap-2 pl-2">{desktopActions}</span>}
+      </div>
+    </header>
+  );
+}
+
+/** An icon with a red count bubble ("9+" past nine), on a 48px target. */
+export function HeaderIconLink({
+  href,
+  icon,
+  count,
+  label,
+}: {
+  href: string;
+  icon: "chat" | "bell";
+  count: number;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={count > 0 ? `${label}, ${count}` : label}
+      title={label}
+      className="relative grid h-12 w-12 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)]"
+    >
+      <Icon name={icon} size={icon === "chat" ? 23 : 24} />
+      <CountBadge count={count} />
+    </Link>
+  );
+}
+
+export function CountBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="absolute right-1.5 top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-semibold leading-none text-[var(--card)]">
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}

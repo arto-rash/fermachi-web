@@ -121,7 +121,7 @@ export function ListingReview({
         </div>
       )}
 
-      <div className="rounded-xl border border-[var(--border)] bg-white p-4">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <h3 className="mb-2 text-sm font-semibold">{labels.details}</h3>
         <dl className="space-y-1.5 text-sm">
           <Row label={labels.seller} value={listing.provider?.name ?? ""} />
@@ -132,7 +132,7 @@ export function ListingReview({
       </div>
 
       {auctionRows && auctionRows.length > 0 && (
-        <div className="rounded-xl border border-[var(--border)] bg-white p-4">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <h3 className="mb-2 text-sm font-semibold">{auctionTitle}</h3>
           <dl className="space-y-1.5 text-sm">
             {auctionRows.map((r) => (
@@ -145,8 +145,8 @@ export function ListingReview({
       )}
 
       {removedCount > 0 && (
-        <div className="rounded-xl border border-[#eccf8a] bg-[#fdf3df] p-4">
-          <label className="mb-1 block text-sm font-medium text-[#8a5a14]">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[var(--amber-soft)] p-4">
+          <label className="mb-1 block text-sm font-medium text-[var(--amber)]">
             {labels.photosReason} <span className="text-[var(--danger)]">*</span>
           </label>
           <textarea
@@ -171,7 +171,7 @@ export function ListingReview({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-[#f4b9b1] bg-[#fbe1de] px-3 py-2 text-sm text-[#8a2418]">
+        <div className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--red)]">
           {error}
         </div>
       )}

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useT } from "./LocaleProvider";
+import { CountBadge } from "./TopBar";
+import { Icon } from "./ui";
 import { fmtDateTime, relative } from "@/lib/format";
 import { markAllReadAction, markReadAction } from "@/app/notifications/actions";
 import type { Notification } from "@/lib/api-types";
@@ -13,7 +15,7 @@ import type { Notification } from "@/lib/api-types";
  * notifications all go to the merged booking detail (works for either party);
  * open requests, listings and support route to their own screens.
  */
-function hrefFor(n: Notification): string | null {
+export function hrefFor(n: Notification): string | null {
   const d = (n.data ?? {}) as Record<string, unknown>;
   const bookingId = d.booking_id as number | string | undefined;
   const listingId = d.listing_id as number | string | undefined;
@@ -24,13 +26,13 @@ function hrefFor(n: Notification): string | null {
   const type = String(d.type ?? "");
   if (auctionId || type.startsWith("auction_")) {
     if (bookingId && ["auction_won", "auction_sold", "auction_payment_reminder", "auction_unpaid"].includes(type)) {
-      return `/farmer/bookings/${bookingId}`;
+      return `/bookings/${bookingId}`;
     }
-    return auctionId ? `/auctions/${auctionId}` : "/farmer/auctions";
+    return auctionId ? `/auctions/${auctionId}` : "/auctions/mine";
   }
   switch (n.type) {
     case "open_request":
-      return "/farmer/requests";
+      return "/requests";
     case "support_reply":
       return "/support";
     case "support_message":
@@ -39,10 +41,10 @@ function hrefFor(n: Notification): string | null {
       return listingId ? `/admin/listings/${listingId}` : "/admin/listings";
     case "listing_approved":
     case "listing_rejected":
-      return listingId ? `/farmer/listings/${listingId}` : "/farmer/listings";
+      return listingId ? `/listings/${listingId}` : "/listings";
     default:
       // booking_* / request_claimed / price_* — the merged booking detail.
-      return bookingId ? `/farmer/bookings/${bookingId}` : null;
+      return bookingId ? `/bookings/${bookingId}` : null;
   }
 }
 
@@ -105,33 +107,24 @@ export function NotificationsBell({ initialItems, initialUnread }: Props) {
 
   return (
     <div ref={ref} className="relative">
+      {/* Phones and tablets open the page, as the app does; a laptop gets
+          the quick panel. */}
+      <Link
+        href="/notifications"
+        aria-label={unread > 0 ? `${t.notifications.title}, ${unread}` : t.notifications.title}
+        className="relative grid h-12 w-12 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)] lg:hidden"
+      >
+        <Icon name="bell" size={24} />
+        <CountBadge count={unread} />
+      </Link>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[#f0f3ec] transition-colors"
-        aria-label={t.notifications.title}
+        className="relative hidden lg:grid h-12 w-12 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)]"
+        aria-label={unread > 0 ? `${t.notifications.title}, ${unread}` : t.notifications.title}
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9zM10 21a2 2 0 0 0 4 0" />
-        </svg>
-        {unread > 0 && (
-          <span
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center"
-            style={{ background: "var(--danger)" }}
-          >
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
+        <Icon name="bell" size={24} />
+        <CountBadge count={unread} />
       </button>
 
       {open && (
@@ -183,8 +176,8 @@ export function NotificationsBell({ initialItems, initialUnread }: Props) {
                   </div>
                 </>
               );
-              const cls = `px-4 py-3 flex items-start gap-3 ${n.read_at ? "" : "bg-[#f3f8f1]"} ${
-                href ? "hover:bg-[#eef3ea] transition-colors" : ""
+              const cls = `px-4 py-3 flex items-start gap-3 ${n.read_at ? "" : "bg-[var(--background)]"} ${
+                href ? "hover:bg-[var(--border-soft)] transition-colors" : ""
               }`;
               return href ? (
                 <Link key={n.id} href={href} onClick={() => activate(n)} className={cls}>
@@ -197,6 +190,13 @@ export function NotificationsBell({ initialItems, initialUnread }: Props) {
               );
             })}
           </div>
+          <Link
+            href="/notifications"
+            onClick={() => setOpen(false)}
+            className="block border-t border-[var(--border)] px-4 py-3 text-center text-sm font-bold text-[var(--primary)] hover:bg-[var(--border-soft)]"
+          >
+            {t.notifications.title}
+          </Link>
         </div>
       )}
     </div>

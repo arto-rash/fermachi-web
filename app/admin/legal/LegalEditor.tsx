@@ -180,7 +180,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
         <Tabs items={LOCS.map((l) => ({ key: l, label: l.toUpperCase() }))} value={loc} onChange={(v) => switchTo(slug, v as Loc)} small />
         <div className="ml-auto text-xs">
           {status === "saving" && <span className="text-[var(--muted)]">{t.admin.legal.saving}</span>}
-          {status === "saved" && <span className="text-green-600">{t.admin.legal.saved}</span>}
+          {status === "saved" && <span className="text-[var(--green)]">{t.admin.legal.saved}</span>}
           {status === "error" && <span className="text-[var(--danger)]">{t.admin.legal.error}</span>}
         </div>
       </div>
@@ -192,7 +192,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
           value={doc.title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => commit(store)}
-          className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-[15px] font-semibold"
+          className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[15px] font-semibold"
         />
       </div>
 
@@ -220,7 +220,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
           return (
             <div key={i} className="card p-4">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-[#eaf2e6] text-[var(--primary)] text-sm font-bold flex items-center justify-center">
+                <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] text-sm font-bold flex items-center justify-center">
                   {i + 1}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -230,7 +230,7 @@ export function LegalEditor({ docs }: { docs: LegalDoc[] }) {
                       onChange={(e) => setDraftHeading(e.target.value)}
                       placeholder={t.admin.legal.heading}
                       autoFocus
-                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[15px] font-semibold"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[15px] font-semibold"
                     />
                   ) : (
                     <div className="font-semibold text-[15px] truncate">{s.heading || <span className="text-[var(--muted)]">–</span>}</div>
@@ -281,9 +281,9 @@ function EditorPanel({
 }) {
   return (
     <div className="mt-3">
-      <div className="rounded-lg border border-[var(--border)] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#1f6b3a]/30">
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden focus-within:ring-2 focus-within:ring-[var(--primary)]/30">
         <Toolbar editor={editor} onLink={onLink} />
-        <div className="px-4 py-3 text-[15px] leading-relaxed [&_.ProseMirror]:min-h-[160px] [&_.ProseMirror]:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-[#1f6b3a] [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--border)] [&_blockquote]:pl-4 [&_blockquote]:italic">
+        <div className="px-4 py-3 text-[15px] leading-relaxed [&_.ProseMirror]:min-h-[160px] [&_.ProseMirror]:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-[var(--primary)] [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--border)] [&_blockquote]:pl-4 [&_blockquote]:italic">
           <EditorContent editor={editor} />
         </div>
       </div>
@@ -307,7 +307,7 @@ function IconBtn({ label, title, onClick, disabled }: { label: React.ReactNode; 
       aria-label={title}
       onClick={onClick}
       disabled={disabled}
-      className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--muted)] hover:bg-[#f0f3ec] disabled:opacity-30"
+      className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--muted)] hover:bg-[var(--border-soft)] disabled:opacity-30"
     >
       {label}
     </button>
@@ -326,14 +326,14 @@ function Tabs({
   small?: boolean;
 }) {
   return (
-    <div className="inline-flex rounded-lg border border-[var(--border)] bg-white p-0.5">
+    <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
       {items.map((it) => (
         <button
           key={it.key}
           type="button"
           onClick={() => onChange(it.key)}
           className={`rounded-md font-medium ${small ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm"} ${
-            value === it.key ? "bg-[#1f6b3a] text-white" : "text-[var(--foreground)] hover:bg-[#f0f3ec]"
+            value === it.key ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--foreground)] hover:bg-[var(--border-soft)]"
           }`}
         >
           {it.label}
@@ -350,7 +350,7 @@ function ToolbarButton({ on, active, label, title }: { on: () => void; active?: 
       title={title}
       onMouseDown={(e) => e.preventDefault()}
       onClick={on}
-      className={`min-w-8 h-8 px-2 rounded text-sm font-medium ${active ? "bg-[#1f6b3a] text-white" : "text-[var(--foreground)] hover:bg-[#eef2e8]"}`}
+      className={`min-w-8 h-8 px-2 rounded text-sm font-medium ${active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--foreground)] hover:bg-[var(--border-soft)]"}`}
     >
       {label}
     </button>
@@ -362,10 +362,10 @@ function ToolbarDivider() {
 }
 
 function Toolbar({ editor, onLink }: { editor: Editor | null; onLink: () => void }) {
-  if (!editor) return <div className="h-10 border-b border-[var(--border)] bg-[#f7f9f4]" />;
+  if (!editor) return <div className="h-10 border-b border-[var(--border)] bg-[var(--background)]" />;
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-[var(--border)] bg-[#f7f9f4]">
+    <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-[var(--border)] bg-[var(--background)]">
       <ToolbarButton title="Bold" label="B" active={editor.isActive("bold")} on={() => editor.chain().focus().toggleBold().run()} />
       <ToolbarButton title="Italic" label="I" active={editor.isActive("italic")} on={() => editor.chain().focus().toggleItalic().run()} />
       <ToolbarButton title="Underline" label="U" active={editor.isActive("underline")} on={() => editor.chain().focus().toggleUnderline().run()} />

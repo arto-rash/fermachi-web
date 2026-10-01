@@ -218,7 +218,7 @@ export function ImageCropper({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
+      <div className="w-full max-w-2xl rounded-2xl bg-[var(--card)] p-4 shadow-xl">
         <div className="mb-1 text-base font-semibold">{labels.title}</div>
         <p className="mb-3 text-[11px] text-[var(--muted)]">{labels.hint}</p>
 
@@ -233,8 +233,8 @@ export function ImageCropper({
                   onClick={() => setAspectKey(a.key)}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                     a.key === aspectKey
-                      ? "border-[var(--primary)] bg-[#eaf2e6] text-[var(--primary)]"
-                      : "border-[var(--border)] hover:bg-[#f0f3ec]"
+                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                      : "border-[var(--border)] hover:bg-[var(--border-soft)]"
                   }`}
                 >
                   {a.label}
@@ -252,7 +252,7 @@ export function ImageCropper({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onKeyDown={onKeyDown}
-          className="relative w-full cursor-grab touch-none overflow-hidden rounded-xl border border-[var(--border)] bg-[#eef1ea] outline-none ring-[var(--primary)] focus-visible:ring-2 active:cursor-grabbing"
+          className="relative w-full cursor-grab touch-none overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border-soft)] outline-none ring-[var(--primary)] focus-visible:ring-2 active:cursor-grabbing"
           style={{ aspectRatio: String(aspect) }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

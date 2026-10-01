@@ -68,7 +68,7 @@ export function ProfileMenu({
         onClick={() => setOpen((v) => !v)}
         aria-label={t.nav.profile}
         aria-expanded={open}
-        className="flex items-center gap-1 rounded-full p-0.5 hover:bg-[#f0f3ec] transition-colors"
+        className="flex items-center gap-1 rounded-full p-0.5 hover:bg-[var(--border-soft)] transition-colors"
       >
         <Avatar name={name} color={color} size={32} src={avatarUrl} />
         <svg
@@ -94,7 +94,7 @@ export function ProfileMenu({
             <Link
               href="/profile"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-[#f0f3ec] transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-[var(--border-soft)] transition-colors"
             >
               <MenuIcon d={PROFILE_D} />
               {t.nav.profile}
@@ -102,7 +102,7 @@ export function ProfileMenu({
             <Link
               href="/support"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-[#f0f3ec] transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-[var(--border-soft)] transition-colors"
             >
               <MenuIcon d={SUPPORT_D} />
               {t.nav.support}
@@ -113,7 +113,7 @@ export function ProfileMenu({
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-left text-[var(--danger)] hover:bg-[#fbe1de] transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-left text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors"
               >
                 <MenuIcon d={SIGNOUT_D} />
                 {t.common.signOut}

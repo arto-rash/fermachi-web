@@ -166,8 +166,8 @@ function Row({
       onClick={onClick}
       className={`flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition-colors ${
         active
-          ? "border-[var(--primary)] bg-[#e3f3e7]"
-          : "border-[var(--border)] bg-white hover:bg-[#f0f3ec]"
+          ? "border-[var(--primary)] bg-[var(--primary-soft)]"
+          : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--border-soft)]"
       }`}
     >
       <span className="min-w-0 flex-1">

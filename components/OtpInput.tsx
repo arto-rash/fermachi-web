@@ -50,7 +50,7 @@ export function OtpInput({
             return (
               <div
                 key={i}
-                className={`flex h-14 w-11 items-center justify-center rounded-lg border bg-white text-xl font-extrabold ${
+                className={`flex h-14 w-11 items-center justify-center rounded-lg border bg-[var(--card)] text-xl font-extrabold ${
                   error
                     ? "border-[var(--danger)]"
                     : active

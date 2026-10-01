@@ -16,8 +16,9 @@ import {
 } from "@mdi/js";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { AuthReason } from "@/components/AuthReason";
-import { AuthTabs } from "@/components/AuthTabs";
-import type { GuestReason } from "@/lib/guest";
+import { StepDots, WizardBar } from "@/components/Wizard";
+import { Icon } from "@/components/ui";
+import { loginHref, type GuestReason } from "@/lib/guest";
 import { EyeToggle } from "@/components/EyeToggle";
 import { OtpInput, ResendTimer } from "@/components/OtpInput";
 import { PhoneField } from "@/components/PhoneField";
@@ -51,7 +52,7 @@ type StepKey = "credentials" | "otp" | "role" | "farming" | "seller" | "photo" |
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[300px] rounded-xl border border-[var(--border)] bg-[#eef1ea] animate-pulse" />
+    <div className="w-full h-[300px] rounded-xl border border-[var(--border)] bg-[var(--border-soft)] animate-pulse" />
   ),
 });
 
@@ -373,7 +374,7 @@ export function RegisterWizard({
         }).catch(() => undefined);
       }
       // Back to whatever they were trying to do before signing up.
-      router.push(next ?? "/farmer");
+      router.push(next ?? "/");
     });
   }
 
@@ -390,43 +391,37 @@ export function RegisterWizard({
   const mapCenter = point ?? FALLBACK_CENTER;
   const canSkip = stepKey === "photo" || stepKey === "location";
 
+  const back = () => (step > 1 ? goBack() : router.push(loginHref(next, reason)));
+
   return (
-    <div className="card p-6 sm:p-8">
-      {/* Only on the first step: switching to sign-in mid-wizard would drop the
-          number they already proved. */}
-      {stepKey === "credentials" && (
-        <div className="mb-5">
-          <AuthTabs active="register" next={next} reason={reason} />
+    <div>
+      {/* The app's green step header: back and skip, the step's title and
+          hint. Full bleed on phones; plain text beside the brand panel on a
+          laptop. */}
+      <div className="rounded-b-[26px] bg-[#1f6b3a] px-6 pb-4 pt-4 text-white lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0 lg:text-[var(--foreground)]">
+        <div className="flex items-center justify-between pr-[150px] lg:pr-0">
+          <button type="button" onClick={back} className="-ml-1.5 flex min-h-11 items-center gap-1 px-1.5 text-[13px] text-white/90 lg:text-[var(--muted)]">
+            <Icon name="chevronForward" size={20} className="rotate-180" />
+            {t.common.back}
+          </button>
+          {/* Only the polish tail (photo/location) is skippable. */}
+          {canSkip && (
+            <button type="button" onClick={() => finish(false)} disabled={pending} className="min-h-11 px-1.5 text-[13px] font-bold disabled:opacity-50 lg:text-[var(--primary)]">
+              {t.wizard.skip}
+            </button>
+          )}
         </div>
-      )}
+        <h1 className="mt-2 text-[28px] font-extrabold tracking-[-0.4px]">{title}</h1>
+        <p className="mt-1 text-[13px] text-white/85 lg:text-[var(--muted)]">{subtitle}</p>
+      </div>
+
+      <StepDots step={step} total={total} />
+
+      <div className="animate-rise space-y-4 px-6 pb-6 lg:px-0" key={stepKey}>
       {stepKey === "credentials" && <AuthReason reason={reason} />}
 
-      {/* Progress + skip */}
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-1.5">
-          {steps.map((k, i) => (
-            <div
-              key={k}
-              className={`h-2 rounded-full transition-all ${i + 1 === step ? "w-6 bg-[var(--primary)]" : i + 1 < step ? "w-2 bg-[var(--primary)]" : "w-2 bg-[var(--border)]"}`}
-            />
-          ))}
-        </div>
-        {/* Only the polish tail (photo/location) is skippable; the number and
-            the role/branch panes are not. */}
-        {canSkip && (
-          <button type="button" onClick={() => finish(false)} disabled={pending} className="text-sm font-semibold text-[var(--primary)] hover:opacity-80 disabled:opacity-50">
-            {t.wizard.skip}
-          </button>
-        )}
-      </div>
-
-      <div className="mb-5">
-        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
-        <p className="text-sm text-[var(--muted)] mt-1">{subtitle}</p>
-      </div>
-
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-[#fbe1de] border border-[#f4b9b1] text-sm text-[#8a2418]">{error}</div>
+        <div className="mb-4 p-3 rounded-lg bg-[var(--danger-soft)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] text-sm text-[var(--red)]">{error}</div>
       )}
 
       {stepKey === "credentials" && (
@@ -516,9 +511,9 @@ export function RegisterWizard({
                 className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
               >
                 {on && (
-                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-[11px]">✓</span>
                 )}
-                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}>
                   <SectorIcon name={s.icon} size={26} />
                 </span>
                 <span className="text-sm font-semibold text-[var(--foreground)] leading-tight">{tSector(t, s.slug, s.name)}</span>
@@ -558,9 +553,9 @@ export function RegisterWizard({
                       className={`relative card p-4 flex flex-col items-center gap-2 text-center transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
                     >
                       {on && (
-                        <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[11px]">✓</span>
+                        <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-[11px]">✓</span>
                       )}
-                      <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+                      <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}>
                         <svg viewBox="0 0 24 24" width={26} height={26} fill="currentColor" aria-hidden>
                           <path d={GOODS_ICON[c.slug] ?? mdiPackageVariantClosed} />
                         </svg>
@@ -583,7 +578,7 @@ export function RegisterWizard({
             className="relative rounded-full"
             aria-label={t.profile.avatarUpload}
           >
-            <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-[var(--primary)] bg-[#eef1ea] flex items-center justify-center">
+            <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-[var(--primary)] bg-[var(--border-soft)] flex items-center justify-center">
               {avatarPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
@@ -593,7 +588,7 @@ export function RegisterWizard({
                 </span>
               )}
             </div>
-            <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--primary)] text-white">
+            <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--primary)] text-[var(--primary-foreground)]">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
@@ -617,28 +612,19 @@ export function RegisterWizard({
         </div>
       )}
 
-      <div className="mt-6 flex gap-2">
-        {step > 1 && (
-          <button type="button" onClick={goBack} disabled={pending} className="btn btn-outline disabled:opacity-60">
-            {t.wizard.back}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={goNext}
-          disabled={pending || (stepKey === "credentials" && !accepted)}
-          className="btn btn-primary flex-1 disabled:opacity-60"
-        >
-          {pending
-            ? t.login.creating
-            : stepKey === "otp"
-              ? t.login.otpConfirm
-              : step < total
-                ? t.wizard.next
-                : t.wizard.finish}
-        </button>
       </div>
 
+      <div className="lg:px-0">
+        <WizardBar
+          rail={false}
+          onBack={step > 1 ? goBack : undefined}
+          nextLabel={stepKey === "otp" ? t.login.otpConfirm : step < total ? t.wizard.next : t.wizard.finish}
+          nextIcon={step < total ? "chevronForward" : "check"}
+          disabled={stepKey === "credentials" && !accepted}
+          loading={pending}
+          onNext={goNext}
+        />
+      </div>
     </div>
   );
 }
@@ -664,7 +650,7 @@ function RoleCard({
       aria-pressed={on}
       className={`w-full card p-4 flex items-center gap-4 text-left transition ${on ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : "hover:border-[var(--primary)]"}`}
     >
-      <span className={`w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-white" : "bg-[#eaf2e6] text-[var(--primary)]"}`}>
+      <span className={`w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}>
         <svg viewBox="0 0 24 24" width={30} height={30} fill="currentColor" aria-hidden>
           <path d={iconPath} />
         </svg>
@@ -673,7 +659,7 @@ function RoleCard({
         <span className="block text-base font-extrabold text-[var(--foreground)]">{title}</span>
         <span className="block text-sm text-[var(--muted)] mt-0.5">{desc}</span>
       </span>
-      <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[13px] ${on ? "bg-[var(--primary)] border-[var(--primary)] text-white" : "border-[var(--border)] text-transparent"}`}>
+      <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[13px] ${on ? "bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)]" : "border-[var(--border)] text-transparent"}`}>
         ✓
       </span>
     </button>

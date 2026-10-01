@@ -5,24 +5,9 @@ import { AuctionCard } from "@/components/AuctionCard";
 import { CategoryField } from "@/components/CategoryField";
 import type { PageMeta } from "@/components/Pagination";
 import { useT } from "@/components/LocaleProvider";
+import { Empty, Icon, pillClass } from "@/components/ui";
 import type { Auction, Category } from "@/lib/api-types";
 import { searchAuctions, type AuctionFilters } from "./actions";
-
-function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-        active
-          ? "bg-[var(--primary)] border-[var(--primary)] text-white"
-          : "bg-white border-[var(--border)] text-[var(--foreground)] hover:bg-[#f0f3ec]"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
 
 /**
  * The lot catalogue: live / upcoming / ended, a category drill-down, search and
@@ -115,63 +100,102 @@ export function AuctionBrowser({
     }
   }
 
+  // Load the next page ~400px before the end, as the app does.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef(loadMore);
+  useEffect(() => {
+    loadMoreRef.current = loadMore;
+  });
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((es) => es[0]?.isIntersecting && void loadMoreRef.current(), {
+      rootMargin: "400px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, items.length]);
+
   const tabs: { value: AuctionFilters["status"]; label: string }[] = [
     { value: "live", label: t.auction.tabLive },
     { value: "scheduled", label: t.auction.tabScheduled },
     { value: "ended", label: t.auction.tabEnded },
   ];
+  const sorts: { value: AuctionFilters["sort"]; label: string }[] = [
+    { value: "ending_soon", label: t.auction.sortEnding },
+    { value: "newest", label: t.auction.sortNewest },
+    { value: "price_asc", label: t.auction.sortPriceAsc },
+    { value: "price_desc", label: t.auction.sortPriceDesc },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        <input
-          className="input lg:max-w-md"
-          placeholder={t.auction.searchPlaceholder}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <div className="-mx-4 sm:mx-0 px-4 sm:px-0 lg:flex-1 flex gap-2 overflow-x-auto no-scrollbar flex-nowrap">
+    <div className="space-y-3">
+      {/* The app's header: search, the status pills, then a row with the
+          category pill and the sort pills. On a laptop it is one bar, as on
+          the news page: search with the status as a segmented switch inside,
+          then a quiet row with the category left and the sort right. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-0 lg:rounded-full lg:border lg:border-[var(--border)] lg:bg-[var(--card)] lg:p-1.5 lg:pl-4">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--card)] px-3.5 focus-within:border-[var(--primary)] lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0">
+          <Icon name="search" size={18} className="shrink-0 text-[var(--muted)]" />
+          <input
+            type="search"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[var(--muted-soft)]"
+            placeholder={t.auction.searchPlaceholder}
+            aria-label={t.auction.searchPlaceholder}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label={t.common.cancel} className="grid h-8 w-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--border-soft)]">
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </label>
+        <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 min-[600px]:mx-0 min-[600px]:px-0 lg:gap-1 lg:rounded-full lg:bg-[var(--border-soft)] lg:p-1">
           {tabs.map((tab) => (
-            <Chip
+            <button
               key={tab.value}
-              label={tab.label}
-              active={status === tab.value}
+              type="button"
               onClick={() => setStatus(tab.value)}
-            />
+              className={`shrink-0 inline-flex items-center rounded-full font-semibold whitespace-nowrap transition-colors h-9 px-4 text-sm max-lg:border lg:h-8 lg:px-3.5 lg:text-[13px] ${
+                status === tab.value
+                  ? "max-lg:border-[var(--primary)] max-lg:bg-[var(--primary)] max-lg:text-[var(--primary-foreground)] lg:bg-[var(--card)] lg:text-[var(--primary)] lg:shadow-[var(--shadow-card)]"
+                  : "max-lg:border-[var(--border)] max-lg:bg-[var(--card)] max-lg:hover:bg-[var(--border-soft)] lg:text-[var(--muted)] lg:hover:text-[var(--foreground)]"
+              }`}
+            >
+              {tab.label}
+            </button>
           ))}
         </div>
-        <select
-          className="input lg:w-56"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as AuctionFilters["sort"])}
-          aria-label={t.auction.sortLabel}
-        >
-          <option value="ending_soon">{t.auction.sortEnding}</option>
-          <option value="newest">{t.auction.sortNewest}</option>
-          <option value="price_asc">{t.auction.sortPriceAsc}</option>
-          <option value="price_desc">{t.auction.sortPriceDesc}</option>
-        </select>
       </div>
-
-      {categories.length > 0 && (
-        <CategoryField
-          categories={categories}
-          value={categoryId}
-          onChange={setCategoryId}
-          allowAll
-          clearable
-          placeholder={t.discover.allCategories}
-        />
-      )}
+      <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 min-[600px]:mx-0 min-[600px]:px-0 lg:px-1">
+        {categories.length > 0 && (
+          <CategoryField
+            variant="pill"
+            categories={categories}
+            value={categoryId}
+            onChange={setCategoryId}
+            allowAll
+            placeholder={t.request.category}
+          />
+        )}
+        <span className="ml-auto hidden shrink-0 text-xs font-semibold text-[var(--muted)] lg:inline">{t.auction.sortLabel}</span>
+        {sorts.map((o) => (
+          <button key={o.value} type="button" onClick={() => setSort(o.value)} className={pillClass(sort === o.value, true)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
 
       <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {items.length === 0 ? (
-          <div className="card p-10 text-center">
-            <div className="font-semibold">{loading ? t.common.loading : t.auction.nothingFound}</div>
-            {!loading && <div className="text-sm text-[var(--muted)] mt-1">{t.auction.tryDifferent}</div>}
-          </div>
+          loading ? (
+            <div className="py-16 text-center text-sm text-[var(--muted)]">{t.common.loading}</div>
+          ) : (
+            <Empty icon="gavel" title={t.auction.nothingFound} hint={t.auction.tryDifferent} />
+          )
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
             {items.map((a) => (
               <AuctionCard key={a.id} auction={a} href={`/auctions/${a.id}`} />
             ))}
@@ -180,10 +204,10 @@ export function AuctionBrowser({
       </div>
 
       {hasMore && (
-        <div className="flex justify-center pt-2">
-          <button type="button" onClick={loadMore} disabled={loadingMore} className="btn btn-outline disabled:opacity-60">
-            {loadingMore ? t.common.loading : t.auction.loadMore}
-          </button>
+        <div ref={sentinel} className="flex justify-center py-4" aria-live="polite">
+          {loadingMore && (
+            <span className="h-6 w-6 animate-spin rounded-full border-[2.4px] border-[var(--primary)] border-t-transparent" />
+          )}
         </div>
       )}
     </div>

@@ -46,7 +46,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
             key={s}
             href={`/admin/listings?status=${s}`}
             className={`rounded-lg px-3 py-1.5 text-sm ${
-              active === s ? "bg-[var(--primary)] text-white" : "border text-[var(--muted)] hover:bg-[#f6f8f3]"
+              active === s ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border text-[var(--muted)] hover:bg-[var(--background)]"
             }`}
           >
             {label[s]}
@@ -65,7 +65,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
               const st = (l.approval_status ?? "pending") as St;
               return (
                 <li key={l.id}>
-                  <Link href={`/admin/listings/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#f6f8f3]">
+                  <Link href={`/admin/listings/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--background)]">
                     {photo ? (
                       <img src={photo} alt="" className="h-14 w-14 rounded object-cover" />
                     ) : (

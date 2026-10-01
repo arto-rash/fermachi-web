@@ -67,14 +67,14 @@ export function SupportComposer({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={attachment} alt="" className="h-20 w-20 rounded-lg object-cover" />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-[#eef1ea] text-xs text-[var(--muted)]">…</div>
+              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-[var(--border-soft)] text-xs text-[var(--muted)]">…</div>
             )}
             {attachment && (
               <button
                 type="button"
                 onClick={() => setAttachment(null)}
                 aria-label="Remove"
-                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)] text-xs text-white"
+                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)] text-xs text-[var(--background)]"
               >
                 ×
               </button>

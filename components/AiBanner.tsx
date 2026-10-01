@@ -1,29 +1,26 @@
 import Link from "next/link";
 import { MiniBot } from "@/components/MiniBot";
-import { Chevron } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { getT } from "@/lib/locale";
 
 /**
- * The FermachiAI invitation, in the product's own voice: the gold panel with
- * the bobbing mascot that members already know from their home screen. Reused
- * verbatim for guests so the AI feels like part of the product they're
- * browsing, not an ad — only the destination differs (sign-in, for guests).
+ * The gold FermachiAI card, as in the app: text on the left, the bobbing
+ * mascot on the right. The browns are fixed (they sit on gold in both
+ * appearances). Guests get it too; only the destination differs (sign-in).
  */
 export async function AiBanner({ href, blurb }: { href: string; blurb?: string }) {
   const t = await getT();
   return (
-    <Link href={href} className="block press">
-      <div
-        className="h-full rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold"
-        style={{ background: "var(--grad-gold)" }}
-      >
-        <MiniBot scale={0.72} className="shrink-0" />
-        <span className="flex-1 min-w-0">
-          <span className="block text-lg font-extrabold text-[#33240a]">{t.ai.navLabel}</span>
-          <span className="block text-sm text-[#52400f]">{blurb ?? t.home.aiSubtitle}</span>
+    <Link href={href} className="@container block h-full transition-transform duration-150 active:scale-[0.97]">
+      <span className="flex h-full items-center gap-3 rounded-[20px] bg-[var(--accent)] p-4 shadow-[var(--shadow-card)]">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-extrabold text-[#33240a]">{t.ai.title}</span>
+          <span className="mt-0.5 line-clamp-2 text-[13px] text-[#52400f]">{blurb ?? t.home.aiSubtitle}</span>
         </span>
-        <Chevron dir="right" size={18} />
-      </div>
+        <MiniBot className="shrink-0" />
+        {/* In a narrow card (laptop 2×2) the title needs the chevron's room. */}
+        <Icon name="chevronForward" size={20} className="shrink-0 text-[#52400f] @max-[260px]:hidden" />
+      </span>
     </Link>
   );
 }

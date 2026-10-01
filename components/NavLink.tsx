@@ -49,7 +49,9 @@ export function NavLink({
       aria-current={active ? "page" : undefined}
       data-active={active}
       className={`nav-link flex items-center gap-3 px-3 py-2.5 text-[15px] transition-colors active:scale-[0.99] ${
-        active ? "font-semibold" : "font-medium text-[var(--foreground)]"
+        // Unselected items are muted, as in the app's rail; the active one is
+        // the green pill (.nav-link[data-active] in globals.css).
+        active ? "font-semibold" : "font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
       }`}
     >
       {icon}

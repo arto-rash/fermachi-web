@@ -93,7 +93,7 @@ export async function placeBidAction(
 export async function watchAction(id: number, on: boolean): Promise<Result<Auction>> {
   try {
     const auction = on ? await watchAuction(id) : await unwatchAuction(id);
-    revalidatePath("/farmer/auctions");
+    revalidatePath("/auctions/mine");
     return { ok: true, data: auction };
   } catch (e) {
     return err(e);
@@ -104,7 +104,7 @@ export async function cancelAuctionAction(id: number, reason?: string): Promise<
   try {
     const auction = await cancelAuction(id, reason);
     revalidatePath(`/auctions/${id}`);
-    revalidatePath("/farmer/auctions");
+    revalidatePath("/auctions/mine");
     return { ok: true, data: auction };
   } catch (e) {
     return err(e);
@@ -115,7 +115,7 @@ export async function acceptReserveAction(id: number): Promise<Result<Auction>> 
   try {
     const auction = await acceptAuctionReserve(id);
     revalidatePath(`/auctions/${id}`);
-    revalidatePath("/farmer/bookings");
+    revalidatePath("/bookings");
     return { ok: true, data: auction };
   } catch (e) {
     return err(e);
@@ -137,7 +137,7 @@ export async function buyNowAction(id: number): Promise<Result<Auction>> {
   try {
     const auction = await buyAuctionNow(id);
     revalidatePath(`/auctions/${id}`);
-    revalidatePath("/farmer/bookings");
+    revalidatePath("/bookings");
     return { ok: true, data: auction };
   } catch (e) {
     return err(e);
@@ -168,7 +168,7 @@ export async function confirmSimaAction(reference: string): Promise<Result<undef
 export async function relistAction(id: number): Promise<Result<Auction>> {
   try {
     const auction = await relistAuction(id);
-    revalidatePath("/farmer/auctions");
+    revalidatePath("/auctions/mine");
     revalidatePath("/auctions");
     return { ok: true, data: auction };
   } catch (e) {

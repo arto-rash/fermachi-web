@@ -25,21 +25,33 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4mb",
     },
   },
-  // The seller area used to live under /owner/*; it's been merged into the one
-  // unified member prefix /farmer/*. Redirect old links (bookmarks, notifications
-  // sent before the move) so nothing 404s. Evaluated before middleware.
+  // Old URLs that must keep working (bookmarks, history, sign-in ?next= links,
+  // old emails). Evaluated before middleware; the query string carries over.
   async redirects() {
     return [
-      { source: "/owner/fleet/:id", destination: "/farmer/listings/:id", permanent: false },
-      { source: "/owner/fleet", destination: "/farmer/listings", permanent: false },
-      { source: "/owner/requests", destination: "/farmer/requests", permanent: false },
-      { source: "/owner/bookings", destination: "/farmer/bookings", permanent: false },
-      { source: "/owner", destination: "/farmer", permanent: false },
-      { source: "/owner/:path*", destination: "/farmer", permanent: false },
+      // Member pages used to live under /farmer/* (a leftover from separate
+      // farmer/owner roles); they now use the app's paths.
+      { source: "/farmer/bookings/:path*", destination: "/bookings/:path*", permanent: true },
+      { source: "/farmer/book", destination: "/book", permanent: true },
+      { source: "/farmer/listings/:path*", destination: "/listings/:path*", permanent: true },
+      { source: "/farmer/farms/:path*", destination: "/farms/:path*", permanent: true },
+      { source: "/farmer/equipment/:path*", destination: "/equipment/:path*", permanent: true },
+      { source: "/farmer/requests/:path*", destination: "/requests/:path*", permanent: true },
+      { source: "/farmer/auctions/:path*", destination: "/auctions/mine/:path*", permanent: true },
+      { source: "/farmer/:path*", destination: "/", permanent: true },
+      // The home is "/" (the marketplace, as in the app); listing pages keep
+      // /marketplace/:id.
+      { source: "/marketplace", destination: "/", permanent: true },
+      // Older still: the seller area under /owner/*.
+      { source: "/owner/fleet/:id", destination: "/listings/:id", permanent: true },
+      { source: "/owner/fleet", destination: "/listings", permanent: true },
+      { source: "/owner/requests", destination: "/requests", permanent: true },
+      { source: "/owner/bookings", destination: "/bookings", permanent: true },
+      { source: "/owner/:path*", destination: "/", permanent: true },
       // The marketing site that used to own this domain is gone. Its About page
       // was a Google sitelink and 404s now; the app's front door is the closest
       // honest answer. Permanent, so the old URL stops being crawled.
-      { source: "/about", destination: "/marketplace", permanent: true },
+      { source: "/about", destination: "/", permanent: true },
     ];
   },
 };

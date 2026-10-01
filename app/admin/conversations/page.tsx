@@ -35,7 +35,7 @@ export default async function AdminConversationsList({ searchParams }: { searchP
               const names = parts.map((p) => p.name).filter(Boolean).join("  ↔  ") || t.messages.conversation;
               return (
                 <li key={c.id}>
-                  <Link href={`/admin/conversations/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#f6f8f3]">
+                  <Link href={`/admin/conversations/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--background)]">
                     <Avatar name={parts[0]?.name ?? "?"} src={parts[0]?.avatar_url} color="#1f6b3a" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{names}</div>

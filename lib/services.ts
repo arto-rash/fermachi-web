@@ -187,6 +187,8 @@ export interface CreateBookingBody {
   location_lat?: number | null;
   location_lng?: number | null;
   location_address?: string | null;
+  /** Goods only: collect it, or the seller delivers (to the farm or pin). */
+  delivery_method?: "pickup" | "seller_delivery" | null;
   notes?: string | null;
 }
 export async function createBooking(body: CreateBookingBody) {

@@ -13,7 +13,7 @@ export function AuthReason({ reason }: { reason?: GuestReason }) {
   const text = t.guest.reason[reason];
   if (!text) return null;
   return (
-    <div className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#eaf2e6] px-3.5 py-2.5 text-sm text-[var(--foreground)]">
+    <div className="mb-4 flex items-start gap-2.5 rounded-xl bg-[var(--primary-soft)] px-3.5 py-2.5 text-sm text-[var(--foreground)]">
       <svg
         width="16"
         height="16"

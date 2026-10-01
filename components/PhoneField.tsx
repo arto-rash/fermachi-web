@@ -161,7 +161,7 @@ export function PhoneField({
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-label={t.login.phoneCountry}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg border bg-white px-3 text-sm font-semibold ${error ? "border-[var(--danger)]" : "border-[var(--border)]"}`}
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg border bg-[var(--card)] px-3 text-sm font-semibold ${error ? "border-[var(--danger)]" : "border-[var(--border)]"}`}
         >
           <span className="text-lg leading-none">{flagEmoji(country)}</span>
           <span>+{callingCode(country)}</span>
@@ -178,7 +178,7 @@ export function PhoneField({
           className={`input flex-1 ${error ? "border-[var(--danger)]" : ""}`}
         />
         {open && (
-          <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-lg border border-[var(--border)] bg-white shadow-lg">
+          <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-lg">
             <div className="p-2">
               <input
                 autoFocus
@@ -194,7 +194,7 @@ export function PhoneField({
                   <button
                     type="button"
                     onClick={() => pickCountry(c.code)}
-                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-[#f0f3ec] ${c.code === country ? "font-medium text-[var(--primary)]" : ""}`}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-[var(--border-soft)] ${c.code === country ? "font-medium text-[var(--primary)]" : ""}`}
                   >
                     <span className="text-lg leading-none">{flagEmoji(c.code)}</span>
                     <span className="flex-1 truncate">{c.name}</span>

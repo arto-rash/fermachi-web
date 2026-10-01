@@ -215,7 +215,7 @@ export function AuctionLive({
         {auction.event && (
           <Link
             href={`/auctions/sales/${auction.event.slug}`}
-            className="block rounded-xl border border-[var(--border)] px-3.5 py-2.5 hover:bg-[#f0f3ec] transition-colors"
+            className="block rounded-xl border border-[var(--border)] px-3.5 py-2.5 hover:bg-[var(--border-soft)] transition-colors"
           >
             <div className="text-xs text-[var(--muted)]">
               {auction.lot_number ? t.auction.lotNumber(auction.lot_number) : t.auction.inSale}
@@ -242,7 +242,7 @@ export function AuctionLive({
         </div>
 
         {(live || auction.status === "scheduled") && (
-          <div className="rounded-xl bg-[#f0f3ec] px-4 py-3">
+          <div className="rounded-xl bg-[var(--border-soft)] px-4 py-3">
             <div className="text-xs text-[var(--muted)]">{live ? t.auction.endsIn : t.auction.startsIn}</div>
             <Countdown
               to={live ? auction.ends_at : auction.starts_at}
@@ -262,12 +262,12 @@ export function AuctionLive({
 
         {/* Where this viewer stands. */}
         {auction.am_leading && live && (
-          <div className="rounded-xl bg-[#e3f3e7] px-4 py-2.5 text-sm font-semibold text-[#19582f]">
+          <div className="rounded-xl bg-[var(--primary-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--primary-dark)]">
             {t.auction.youLead}
           </div>
         )}
         {auction.my_max_bid != null && !auction.am_leading && live && (
-          <div className="rounded-xl bg-[#fbedd2] px-4 py-2.5 text-sm font-semibold text-[#8a5a14]">
+          <div className="rounded-xl bg-[var(--amber-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--amber)]">
             {t.auction.outbid}
           </div>
         )}
@@ -279,7 +279,7 @@ export function AuctionLive({
 
         {/* Buy Now: the way past a two-month wait, while the lot is untouched. */}
         {live && auction.can_buy_now && (
-          <div className="rounded-xl border border-[var(--primary)] bg-[#eaf2e6] p-3.5 space-y-2">
+          <div className="rounded-xl border border-[var(--primary)] bg-[var(--primary-soft)] p-3.5 space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-[var(--primary)]">{t.auction.buyNowPrice}</span>
               <span className="text-lg font-bold text-[var(--primary)]">
@@ -368,10 +368,10 @@ export function AuctionLive({
         )}
 
         {notice && !error && (
-          <div className="rounded-xl bg-[#eaf2e6] px-3.5 py-2.5 text-sm">{notice}</div>
+          <div className="rounded-xl bg-[var(--primary-soft)] px-3.5 py-2.5 text-sm">{notice}</div>
         )}
         {error && (
-          <div className="rounded-xl bg-[#fbe1de] border border-[#f4b9b1] px-3.5 py-2.5 text-sm text-[#8a2418]">
+          <div className="rounded-xl bg-[var(--danger-soft)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] px-3.5 py-2.5 text-sm text-[var(--red)]">
             {error}
           </div>
         )}
@@ -402,7 +402,7 @@ export function AuctionLive({
               </div>
             )}
             {auction.order && (
-              <Link href={`/farmer/bookings/${auction.order.id}`} className="btn btn-primary w-full justify-center">
+              <Link href={`/bookings/${auction.order.id}`} className="btn btn-primary w-full justify-center">
                 {t.auction.goToOrder}
               </Link>
             )}

@@ -22,12 +22,12 @@ export async function GuestAiPreview() {
       {/* Header, same gold identity as the banner that leads here. */}
       <div
         className="rounded-3xl p-5 sm:p-6 flex items-center gap-4 glow-gold mb-5"
-        style={{ background: "var(--grad-gold)" }}
+        style={{ background: "var(--accent)" }}
       >
         <MiniBot scale={0.72} className="shrink-0" />
         <div className="min-w-0">
-          <div className="text-lg font-extrabold text-[#33240a]">{t.ai.title}</div>
-          <div className="text-sm text-[#52400f]">{t.ai.tagline}</div>
+          <div className="text-lg font-extrabold text-[var(--on-accent)]">{t.ai.title}</div>
+          <div className="text-sm text-[var(--on-accent)]">{t.ai.tagline}</div>
         </div>
       </div>
 
@@ -41,7 +41,7 @@ export async function GuestAiPreview() {
 
         <div className="flex items-start gap-2.5 justify-start">
           <Avatar name="AI" color="var(--primary)" size={30} />
-          <div className="max-w-[82%] rounded-2xl rounded-bl-sm border border-[var(--border)] bg-white px-4 py-3 text-sm">
+          <div className="max-w-[82%] rounded-2xl rounded-bl-sm border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">
             <p>{g.answerIntro}</p>
             <ul className="mt-2 space-y-1.5">
               {g.answerPoints.map((point) => (
