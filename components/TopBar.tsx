@@ -65,7 +65,7 @@ export function TopBar({
   home: string;
   /** Routes that are tabs for this user: no back arrow, actions shown. */
   tabRoots: string[];
-  /** WhatsApp button, shown on Home only (as in the app). */
+  /** WhatsApp button, shown on every page. */
   whatsapp?: ReactNode;
   /** Messages + bell, on tab screens. */
   actions?: ReactNode;
@@ -106,11 +106,13 @@ export function TopBar({
         {title}
       </h1>
       <div className="flex shrink-0 items-center">
-        {path === home && whatsapp}
+        {/* WhatsApp support is reachable from every page. */}
+        {whatsapp}
         {/* A detail screen keeps the bar to back + title, as in the app; on a
             laptop the inbox stays reachable everywhere. */}
         <span className={isDetail ? "hidden lg:contents" : "contents"}>{actions}</span>
-        {isDetail && <span className="w-12 lg:hidden" aria-hidden />}
+        {/* Balances the back arrow so a detail title stays centred. */}
+        {isDetail && !whatsapp && <span className="w-12 lg:hidden" aria-hidden />}
         {desktopActions && <span className="hidden lg:flex items-center gap-2 pl-2">{desktopActions}</span>}
       </div>
     </header>

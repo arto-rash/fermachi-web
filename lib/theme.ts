@@ -4,8 +4,9 @@ export const THEME_COOKIE = "hf_theme";
 export const THEMES = ["system", "light", "dark"] as const;
 export type ThemeMode = (typeof THEMES)[number];
 
+/** The saved choice; without one the site is light (System is opt-in). */
 export function parseTheme(raw: string | undefined): ThemeMode {
-  return raw && (THEMES as readonly string[]).includes(raw) ? (raw as ThemeMode) : "system";
+  return raw && (THEMES as readonly string[]).includes(raw) ? (raw as ThemeMode) : "light";
 }
 
 // ---- Browser side ---------------------------------------------------------
