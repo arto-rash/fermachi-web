@@ -19,6 +19,19 @@ import { weatherAtAction } from "@/app/weather/actions";
 import type { Weather } from "@/lib/api-types";
 import { WeatherStripView } from "@/components/WeatherStripView";
 
+/** Same footprint as a HomeCard, pulsing while the forecast loads. */
+function HomeCardSkeleton() {
+  return (
+    <span aria-hidden className="flex h-full min-h-[78px] items-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]">
+      <span className="h-11 w-11 shrink-0 animate-pulse rounded-[14px] bg-[var(--border-soft)]" />
+      <span className="flex-1 space-y-2">
+        <span className="block h-4 w-2/5 animate-pulse rounded bg-[var(--border-soft)]" />
+        <span className="block h-3 w-3/4 animate-pulse rounded bg-[var(--border-soft)]" />
+      </span>
+    </span>
+  );
+}
+
 const STORE_KEY = "hf_weather_at";
 
 /**
@@ -98,10 +111,11 @@ export function WeatherAsk() {
   }
 
   if (weather) return <WeatherStripView weather={weather} />;
-  // A browser that already answered shows nothing until its forecast lands,
-  // rather than flashing an invitation at someone who has accepted already.
-  // Refused: the card steps aside, as in the app.
-  if (remembered || denied) return null;
+  // The slot never empties, so the row never jumps from three cards to four:
+  // a browser that already answered holds it with a placeholder until its
+  // forecast lands, and one that refused gets something useful instead.
+  if (denied) return <HomeCard href="/listings?new=1" icon="tag" title={t.home.postListing} subtitle={t.home.sellBlurb} />;
+  if (remembered) return <HomeCardSkeleton />;
 
   return (
     <HomeCard

@@ -29,7 +29,12 @@ type CreateResult =
 export async function createConversationAction(): Promise<CreateResult> {
   try {
     const c = await createAiConversation();
-    revalidatePath("/ai");
+    // No revalidatePath here. The client moves the URL to /ai/{id} with
+    // history.replaceState right after this resolves; Next treats that as a
+    // restore, discards a still-pending revalidating action and refreshes the
+    // new URL, which remounted the chat mid-reply (the user was "thrown out"
+    // and the empty render stayed cached). The list catches up on the reply's
+    // `done` instead (AiChat's realtime effect refreshes then).
     return { ok: true, id: c.id };
   } catch (e) {
     return { ok: false, message: errorMessage(e) };

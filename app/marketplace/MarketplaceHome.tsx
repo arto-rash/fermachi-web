@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
+import { Icon } from "@/components/ui";
 import { AiBanner } from "@/components/AiBanner";
 import { AuctionsStrip } from "@/components/AuctionsStrip";
 import { NewsStrip } from "@/components/NewsStrip";
@@ -47,20 +48,7 @@ export async function MarketplaceHome({ type }: { type?: string }) {
 
   return (
     <div>
-      <PageHeader
-        title={user?.roles.includes("admin") ? t.nav.discover : t.nav.dashboard}
-        actions={
-          canOrder ? (
-            <Link href="/book?request=1" className="btn btn-outline btn-sm">
-              {t.request.tabRequest}
-            </Link>
-          ) : isGuest ? (
-            <Link href={loginHref("/", "request")} className="btn btn-outline btn-sm">
-              {t.request.tabRequest}
-            </Link>
-          ) : undefined
-        }
-      />
+      <PageHeader title={user?.roles.includes("admin") ? t.nav.discover : t.nav.dashboard} />
       {isGuest && <GuestBar next="/" />}
       <MarketplaceBrowser
         aiBanner={
@@ -74,6 +62,14 @@ export async function MarketplaceHome({ type }: { type?: string }) {
             <AuctionsStrip />
             <NewsStrip />
           </HomeHero>
+        }
+        requestAction={
+          canOrder || isGuest ? (
+            <Link href={canOrder ? "/book?request=1" : loginHref("/", "request")} className="btn btn-outline btn-sm">
+              <Icon name="megaphone" size={16} />
+              {t.request.tabRequest}
+            </Link>
+          ) : undefined
         }
         categories={categories}
         listings={pickArray(listingsRes)}

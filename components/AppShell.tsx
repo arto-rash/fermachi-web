@@ -261,9 +261,12 @@ export async function AppShell({
               // A visitor has no inbox: language and sign-in instead, as before.
               <span className="flex items-center gap-2 pr-2">
                 <LocaleToggle />
-                <Link href="/login" className="btn btn-outline btn-sm whitespace-nowrap lg:hidden">
-                  {t.login.signIn}
-                </Link>
+                {/* Wrapper toggles: unlayered .btn sets display and beats lg:hidden. */}
+                <span className="lg:hidden">
+                  <Link href="/login" className="btn btn-outline btn-sm whitespace-nowrap">
+                    {t.login.signIn}
+                  </Link>
+                </span>
               </span>
             ) : (
               <>

@@ -9,7 +9,7 @@ import { BannerCarousel } from "@/components/BannerCarousel";
  * - Tablet width: the banner keeps the app's 260px ceiling and the cards sit
  *   two by two.
  * - Laptop: the carousel across the column (two slides side by side, see
- *   BannerCarousel), then the four cards in one row at their natural height.
+ *   BannerCarousel), then the cards in one row of equal columns.
  * Sized off the column (container queries), not the window.
  */
 export function HomeHero({ banners, children }: { banners: Banner[]; children: ReactNode }) {
@@ -17,7 +17,12 @@ export function HomeHero({ banners, children }: { banners: Banner[]; children: R
     <div className="home-hero @container">
       <div className="grid gap-3 @min-[900px]:gap-4">
         {banners.length > 0 && <BannerCarousel banners={banners} />}
-        <div className="grid auto-rows-fr gap-3 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-4">{children}</div>
+        {/* As many equal columns as there are cards on a laptop (a guest has
+            no weather card: three wide cards, no hole); two by two on a
+            tablet, where a lone last card takes the whole row. */}
+        <div className="grid auto-rows-fr gap-3 @min-[560px]:grid-cols-2 @min-[560px]:[&>:last-child:nth-child(odd)]:col-span-2 @min-[900px]:grid-cols-none @min-[900px]:grid-flow-col @min-[900px]:auto-cols-fr @min-[900px]:[&>:last-child:nth-child(odd)]:col-span-1">
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -612,6 +612,7 @@ const az = {
   home: {
     placeAnOrder: "Sifariş ver",
     postListing: "Elan yerləşdir",
+    sellBlurb: "Texnika, xidmət və ya məhsulunu sat",
     services: "Xidmətlər",
     rentMachinery: "Texnika icarəsi",
     fieldServices: "Sahə xidmətləri",
@@ -2566,6 +2567,7 @@ const en: typeof az = {
   home: {
     placeAnOrder: "Place an order",
     postListing: "Create a listing",
+    sellBlurb: "Sell machinery, services or produce",
     services: "Services",
     rentMachinery: "Rent machinery",
     fieldServices: "Field services",
@@ -4522,6 +4524,7 @@ const ru: typeof az = {
   home: {
     placeAnOrder: "Оформить заказ",
     postListing: "Разместить объявление",
+    sellBlurb: "Продавайте технику, услуги или товары",
     services: "Услуги",
     rentMachinery: "Аренда техники",
     fieldServices: "Полевые услуги",

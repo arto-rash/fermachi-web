@@ -112,14 +112,36 @@ export function AiChat({
 
   // When the route (active thread) changes, reset to the server-rendered history.
   // React's "adjust state during render" pattern – no effect, no cascading render.
+  // Also re-seed when the saved thread for the same chat grows while nothing is
+  // streaming here: a chat reopened while its reply was being written gets the
+  // reply when the `done` refresh brings it (it used to keep its first render).
+  const serverKey = `${active?.id ?? "new"}:${active?.messages?.length ?? 0}`;
+  const [seenKey, setSeenKey] = useState(serverKey);
   const [seenId, setSeenId] = useState<number | null>(active?.id ?? null);
   if (seenId !== (active?.id ?? null)) {
     setSeenId(active?.id ?? null);
+    setSeenKey(serverKey);
     activeIdRef.current = active?.id ?? null;
     setBubbles(seed(active));
     setError(null);
     setStreaming(false);
+  } else if (seenKey !== serverKey && !streaming) {
+    setSeenKey(serverKey);
+    setBubbles(seed(active));
   }
+
+  // A reopened chat still waiting for its reply: if the realtime `done` never
+  // arrives (socket down), pull the saved thread once, like a live send does.
+  const waiting = bubbles.some((b) => b.id === PENDING_ID);
+  useEffect(() => {
+    if (!waiting || !active) return;
+    const id = active.id;
+    const timer = setTimeout(async () => {
+      const messages = await loadThreadAction(id);
+      if (activeIdRef.current === id && messages.at(-1)?.role === "assistant") setBubbles(bubblesFromMessages(messages));
+    }, REPLY_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, active]);
 
   const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -136,7 +158,14 @@ export function AiChat({
     const onReply = (ev: Event) => {
       const d = (ev as CustomEvent<AiReplyEvent>).detail;
       const cur = streamRef.current;
-      if (!cur || !d || d.conversation_id !== cur.convId) return;
+      if (!d) return;
+      if (!cur || d.conversation_id !== cur.convId) {
+        // A reply this view isn't streaming (e.g. a chat reopened while its
+        // answer was still being written) finished: refresh so the saved
+        // thread and the history list replace any stale render.
+        if (d.type === "done") router.refresh();
+        return;
+      }
 
       if (d.type === "delta" && typeof d.content === "string") {
         armFallback(cur.convId); // progress: push the fallback timer back
@@ -500,8 +529,22 @@ function bubblesFromMessages(messages: AiMessage[]): Bubble[] {
   }));
 }
 
+const PENDING_ID = "pending-reply";
+/** How long after a question a missing answer still counts as "being written". */
+const PENDING_WINDOW_MS = 2 * 60_000;
+
 function seed(active: Thread | null): Bubble[] {
-  return active ? bubblesFromMessages(active.messages ?? []) : [];
+  if (!active) return [];
+  const messages = active.messages ?? [];
+  const bubbles = bubblesFromMessages(messages);
+  // The question was asked moments ago and has no answer yet: the reply is
+  // still being written on the server, so show the thinking bubble.
+  const last = messages.at(-1);
+  const age = last?.created_at ? Date.now() - Date.parse(last.created_at) : Infinity;
+  if (last?.role === "user" && age < PENDING_WINDOW_MS) {
+    bubbles.push({ id: PENDING_ID, role: "assistant", content: "", created_at: null, streaming: true });
+  }
+  return bubbles;
 }
 
 function MessageBubble({

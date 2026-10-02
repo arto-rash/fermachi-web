@@ -75,6 +75,7 @@ export function MarketplaceBrowser({
   canOrder = true,
   isGuest = false,
   aiBanner,
+  requestAction,
   initialSegment = null,
 }: {
   categories: Category[];
@@ -88,6 +89,9 @@ export function MarketplaceBrowser({
   isGuest?: boolean;
   /** Rendered under the results — server-composed, so it can be a server component. */
   aiBanner?: ReactNode;
+  /** "Post a request", shown at the end of the filter row on laptops
+   *  (phones and tablets reach it from the "+" sheet). */
+  requestAction?: ReactNode;
   /** Preset shelf – home's service cards deep-link with ?type=rental. */
   initialSegment?: Segment | null;
 }) {
@@ -312,6 +316,8 @@ export function MarketplaceBrowser({
           />
         ))}
         </div>
+        {/* Wrapper toggles: .btn sets display, which would beat `hidden`. */}
+        {requestAction && <span className="hidden lg:block shrink-0">{requestAction}</span>}
       </div>
 
       {/* One compact category selector that opens a drill-down sheet – the same
