@@ -6,10 +6,10 @@ import { BannerCarousel } from "@/components/BannerCarousel";
  * The top of Home, as in the app: the promo carousel, then the cards
  * (FermachiAI, weather, auctions, news).
  * - Phone: everything stacks.
- * - Tablet width: the banner keeps the app's 260px ceiling and the cards sit
- *   two by two.
- * - Laptop: the carousel across the column (two slides side by side, see
- *   BannerCarousel), then the cards in one row of equal columns.
+ * - Tablet width: the banner spans the column and the cards sit two by two.
+ * - Laptop: the carousel across the column (two slides side by side, or one
+ *   full-width slide when there is only one, see BannerCarousel), then the
+ *   cards in one row of equal columns.
  * Sized off the column (container queries), not the window.
  */
 export function HomeHero({ banners, children }: { banners: Banner[]; children: ReactNode }) {

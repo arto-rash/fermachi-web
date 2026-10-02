@@ -34,8 +34,8 @@ export function BannerCarousel({ banners, className = "" }: { banners: Banner[];
   const count = banners.length;
 
   // Wide enough (a laptop's home column): two slides side by side, each still
-  // the full locked shape, advancing one at a time. A single full-width 16:9
-  // slide would be ~540px tall and push the catalogue off screen.
+  // the full locked shape, advancing one at a time. A lone banner spans the
+  // whole column.
   const rootRef = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(false);
   useEffect(() => {

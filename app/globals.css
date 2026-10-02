@@ -519,20 +519,6 @@ textarea.input { min-height: auto; }
 .ai-markdown th { background: var(--border-soft); font-weight: 600; }
 .ai-markdown hr { border: none; border-top: 1px solid var(--border); margin: 0.8rem 0; }
 
-/* ---- Home hero: promo banner beside the side cards ------------------- */
-/* Stacked on phones. From 768px the banner's 16:9 box alone sets
-   the row height: its column is as wide as that shape needs at --hero-h
-   (capped at 60% of the row), and the cards sit absolutely inside their cell,
-   so they share exactly the banner's height instead of stretching the row. */
-/* Home hero (HomeHero.tsx). The banner keeps the app's 260px ceiling on a
-   phone or tablet (width capped, shape kept); on a laptop a lone banner may
-   grow to 340px, and two side by side simply fill their halves. */
-.home-hero .banner-slide { max-width: calc(260px * 16 / 9); }
-@container (min-width: 900px) {
-  .home-hero .banner-slide { max-width: calc(340px * 16 / 9); }
-  .home-hero .banner-carousel[data-per-view="2"] .banner-slide { max-width: none; }
-}
-
 /* Banner arrows: only for a mouse, only on hover or keyboard focus. On touch
    screens they sat on the artwork's own text; swipe and the dots do the job. */
 .banner-arrow { display: none; }
