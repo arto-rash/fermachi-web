@@ -1,219 +1,256 @@
 import Link from "next/link";
-import { Card, CardHeader, Stat, StatusBadge, Chevron, Icon, Avatar, type IconName } from "@/components/ui";
-import { DonutChart, type DonutSegment } from "@/components/DonutChart";
-
-// Fixed slice colors for the sector pie (colorblind-safe, validated as a set).
-const SECTOR_COLORS = ["#1f6b3a", "#b7791f", "#2f5fa0", "#a13656", "#0e9488", "#7b4fae"];
-import {
-  adminListBookings,
-  adminListPayments,
-  adminListSupport,
-  adminStats,
-  pickArray,
-} from "@/lib/services";
+import type { ReactNode } from "react";
+import { PageHeader } from "@/components/AppShell";
+import { Avatar, Card, Chevron, Icon, Stat, type IconName } from "@/components/ui";
+import { adminActivity, adminInbox, adminStats } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtCompactMoney, fmtMoney, fmtTime, fmtLongDate } from "@/lib/format";
-import { tStatus, tSector } from "@/lib/i18n";
-import type { AdminStats } from "@/lib/api-types";
+import { fmtCompactMoney, fmtMoney, relative } from "@/lib/format";
+import { activityHref, activityText } from "@/lib/admin-activity";
+import type { AdminActivity, AdminInbox } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminOverview() {
+/** How many items of each queue the home shows (the API sends up to 5). */
+const SHOWN = 3;
+
+/**
+ * The admin home: the work waiting, then what was done. Numbers sit in one
+ * compact strip; the charts live on Statistika.
+ */
+export default async function AdminInboxPage() {
   await requireRole("admin");
-  const [t, locale, statsRaw, bookingsRes, paymentsRes, openSupportRes] = await Promise.all([
+  const [t, locale, inbox, stats, activity] = await Promise.all([
     getT(),
     getLocale(),
+    adminInbox().catch(() => null),
     adminStats().catch(() => null),
-    adminListBookings().catch(() => ({ data: [] })),
-    adminListPayments().catch(() => ({ data: [] })),
-    // Just the count of the open-tickets queue for the triage card.
-    adminListSupport("open", { per_page: 1 }).catch(() => null),
+    // Support replies are the noisiest action; the feed is about decisions.
+    adminActivity({ per_page: 8, exclude: "support.replied" }).catch(() => null),
   ]);
-  const stats: AdminStats | null = statsRaw;
-  const bookings = pickArray(bookingsRes);
-  const payments = pickArray(paymentsRes);
   const o = t.admin.overview;
-
-  const totalUsers = stats?.users?.total ?? 0;
-  const providers = stats?.users?.providers ?? 0;
-  const suspended = stats?.users?.suspended ?? 0;
-  const totalBookings = stats?.bookings?.total ?? bookings.length;
-  const activeBookings =
-    stats?.bookings?.in_progress ??
-    bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
-  const totalRevenue =
-    stats?.payments?.completed_total ??
-    bookings.filter((b) => b.status === "completed").reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
-  const heldPayments =
-    stats?.payments?.pending_total ??
-    payments.filter((p) => p.status === "held" || p.status === "pending").reduce((s, p) => s + (p.amount ?? 0), 0);
-  const currency = bookings.find((b) => b.currency)?.currency;
-
-  const pendingModeration = stats?.listings?.pending_approval ?? 0;
-  const openSupport = openSupportRes?.meta?.total ?? 0;
-
-  const recent = bookings
-    .slice()
-    .sort((a, b) => +new Date(b.requested_at) - +new Date(a.requested_at))
-    .slice(0, 6);
-
-  // Bookings by status — the one chart that earns a donut.
-  const b = stats?.bookings;
-  const statusSegments: DonutSegment[] = [
-    { label: tStatus(t, "pending"), value: b?.pending ?? 0, color: "#f0a92e" },
-    { label: tStatus(t, "accepted"), value: b?.accepted ?? 0, color: "#2f9ed6" },
-    { label: tStatus(t, "in_progress"), value: b?.in_progress ?? 0, color: "#1f6b3a" },
-    { label: tStatus(t, "completed"), value: b?.completed ?? 0, color: "#9aa394" },
-    { label: tStatus(t, "cancelled"), value: b?.cancelled ?? 0, color: "#c0392b" },
-  ];
-  // Sectors as a pie: the top 5 keep their own slice and the tail folds into
-  // "Digər" — a 13-slice donut is unreadable and no palette survives it.
-  const sectorsUsed = (stats?.sectors ?? []).filter((s) => s.farms > 0);
-  const sectorSegments: DonutSegment[] = sectorsUsed.slice(0, 5).map((s, i) => ({
-    label: tSector(t, s.slug, s.name),
-    value: s.farms,
-    color: SECTOR_COLORS[i],
-  }));
-  const sectorTail = sectorsUsed.slice(5).reduce((sum, s) => sum + s.farms, 0);
-  if (sectorTail > 0) {
-    sectorSegments.push({ label: o.charts.otherSectors, value: sectorTail, color: SECTOR_COLORS[5] });
-  }
-
-  // The three triage queues an admin lands here to clear.
-  // Soft-tinted chips, same language as the farmer home + the Manage grid below
-  // (not the loud gradient tiles). A quiet per-queue tint hints at severity.
-  const triage: { label: string; value: number; href: string; icon: IconName; bg: string; fg: string }[] = [
-    { label: o.pendingModeration, value: pendingModeration, href: "/admin/listings", icon: "shield", bg: "#fdf3df", fg: "#b7791f" },
-    { label: o.openSupport, value: openSupport, href: "/admin/support", icon: "chat", bg: "#dfeaf8", fg: "#2f5fa0" },
-    { label: o.suspendedUsers, value: suspended, href: "/admin/users", icon: "users", bg: "#fbe4e0", fg: "#c0392b" },
-  ];
-
-  // Quick links to every admin section (the dashboard's navigational job).
-  const manage: { label: string; href: string; icon: IconName }[] = [
-    { label: t.nav.stats, href: "/admin/stats", icon: "chart" },
-    { label: t.nav.moderation, href: "/admin/listings", icon: "shield" },
-    { label: t.nav.users, href: "/admin/users", icon: "users" },
-    { label: t.nav.support, href: "/admin/support", icon: "chat" },
-    { label: t.nav.conversations, href: "/admin/conversations", icon: "eye" },
-    { label: t.nav.bookings, href: "/admin/bookings", icon: "cart" },
-    { label: t.nav.payments, href: "/admin/payments", icon: "card" },
-    { label: t.nav.legal, href: "/admin/legal", icon: "doc" },
-    { label: t.nav.banners, href: "/admin/banners", icon: "image" },
-    { label: t.nav.settings, href: "/admin/settings", icon: "gear" },
-  ];
+  const ib = t.admin.inbox;
+  const counts = inbox?.counts;
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <div className="hero-panel glow-primary rounded-3xl p-6 sm:p-7 animate-rise">
-        <div className="text-xs uppercase tracking-wider opacity-80">{fmtLongDate(new Date(), locale, true)}</div>
-        <h1 className="text-[26px] sm:text-3xl font-bold mt-1.5 flex items-center gap-2.5">
-          {o.title}
-          <span className="animate-float inline-block text-[var(--primary)]">
-            <Icon name="seedling" size={24} />
-          </span>
-        </h1>
-      </div>
+      <PageHeader title={t.nav.inbox} />
 
-      {/* KPIs — each routes to its section. */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
+      {/* The numbers, each a door to its list. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link href="/admin/users" className="block press">
-          <Stat label={o.totalUsers} value={totalUsers} hint={`${providers} ${t.nav.fleet.toLowerCase()}`} />
+          <Stat label={o.totalUsers} value={stats?.users?.total ?? 0} />
         </Link>
         <Link href="/admin/bookings" className="block press">
-          <Stat label={o.totalBookings} value={totalBookings} hint={o.activeHint(activeBookings)} />
+          <Stat label={o.totalBookings} value={stats?.bookings?.total ?? 0} hint={o.activeHint(stats?.bookings?.in_progress ?? 0)} />
         </Link>
         <Link href="/admin/payments" className="block press">
-          <Stat label={o.gmv} value={fmtCompactMoney(totalRevenue, currency, locale)} />
+          <Stat label={o.gmv} value={fmtCompactMoney(stats?.payments?.completed_total ?? 0, undefined, locale)} />
         </Link>
-        <Link href="/admin/payments" className="block press">
-          <Stat label={o.inEscrow} value={fmtMoney(heldPayments, currency, locale)} />
+        <Link href="/admin/payments?status=held" className="block press">
+          <Stat label={o.inEscrow} value={fmtMoney(stats?.payments?.pending_total ?? 0, undefined, locale)} />
         </Link>
       </div>
 
-      {/* Needs attention — the queues to clear. */}
-      <div>
-        <div className="text-sm font-bold mb-2">{o.needsAttention}</div>
-        <div className="grid sm:grid-cols-3 gap-4 stagger">
-          {triage.map((q) => (
-            <Link key={q.href + q.label} href={q.href} className="block press">
-              <Card className="p-5 flex items-center gap-4 card-hover">
-                <span
-                  className="w-11 h-11 rounded-xl flex items-center justify-center"
-                  style={{ backgroundColor: q.bg, color: q.fg }}
-                >
-                  <Icon name={q.icon} size={20} />
-                </span>
-                <div className="flex-1">
-                  <div className="stat-num text-[26px] leading-none font-bold">{q.value}</div>
-                  <div className="text-xs text-[var(--muted)] mt-1">
-                    {q.value === 0 ? o.allClear : q.label}
-                  </div>
-                </div>
-                <Chevron dir="right" size={16} />
-              </Card>
-            </Link>
-          ))}
+      {counts && counts.total === 0 && (
+        <div className="flex items-center gap-3 rounded-2xl bg-[var(--primary-soft)] px-5 py-4 font-semibold text-[var(--primary)]">
+          <Icon name="checkCircle" size={22} />
+          {ib.allClear}
         </div>
-      </div>
+      )}
 
-      {/* Two charts, not four donuts. */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <DonutChart title={o.charts.bookingsByStatus} segments={statusSegments} emptyLabel={o.charts.empty} />
-        <DonutChart title={o.charts.sectors} segments={sectorSegments} emptyLabel={o.charts.empty} />
-      </div>
-
-      {/* Recent bookings — styled rows, not a bare table. */}
-      <Card>
-        <CardHeader
-          title={o.recent}
-          action={
-            <Link href="/admin/bookings" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] font-medium">
-              {o.all} <Chevron dir="right" size={13} />
-            </Link>
-          }
-        />
-        {recent.length === 0 ? (
-          <div className="p-10 text-center text-[var(--muted)]">{o.noBookings}</div>
-        ) : (
-          <ul className="divide-y">
-            {recent.map((bk) => (
-              <li key={bk.id} className="flex items-center gap-3 px-5 py-3">
-                <Avatar name={bk.customer?.name ?? "?"} src={bk.customer?.avatar_url} color="#1f6b3a" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{bk.customer?.name ?? bk.reference}</div>
-                  <div className="text-xs text-[var(--muted)] truncate">
-                    {bk.reference} · {bk.requested_at ? fmtTime(bk.requested_at, locale) : ""}
-                  </div>
-                </div>
-                <StatusBadge status={bk.status} />
-                <div className="text-sm font-semibold tabular-nums w-20 text-right">
-                  {fmtMoney(bk.final_price ?? bk.quoted_price ?? 0, bk.currency, locale)}
-                </div>
-              </li>
+      {/* The queues, busiest first so the work leads. */}
+      {inbox && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {queues(inbox, t, locale)
+            .sort((a, b) => Number(b.count > 0) - Number(a.count > 0))
+            .map((q) => (
+              <Queue key={q.id} {...q} seeAllLabel={ib.seeAll} emptyLabel={ib.nothing} />
             ))}
-          </ul>
-        )}
-      </Card>
-
-      {/* Manage — every admin section, one tap away. */}
-      <div>
-        <div className="text-sm font-bold mb-2">{o.manage}</div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 stagger">
-          {manage.map((m) => (
-            <Link key={m.href} href={m.href} className="block press">
-              <Card className="p-4 flex items-center gap-3 card-hover">
-                <span className="w-10 h-10 rounded-xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center">
-                  <Icon name={m.icon} size={20} />
-                </span>
-                <span className="flex-1 font-medium text-sm">{m.label}</span>
-                <Chevron dir="right" size={14} />
-              </Card>
-            </Link>
-          ))}
         </div>
-      </div>
+      )}
+
+      <RecentActivity items={activity?.data ?? []} t={t} locale={locale} />
     </div>
+  );
+}
+
+type T = Awaited<ReturnType<typeof getT>>;
+type Locale = Awaited<ReturnType<typeof getLocale>>;
+type Row = { key: string; href: string; lead: ReactNode; title: string; sub: string; chip?: string };
+type QueueProps = { id: string; title: string; icon: IconName; count: number; href: string; rows: Row[] };
+
+function queues(inbox: AdminInbox, t: T, locale: Locale): QueueProps[] {
+  const ib = t.admin.inbox;
+  const at = t.admin.attention;
+  const thumb = (src?: string | null) =>
+    src ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+    ) : (
+      <span className="h-11 w-11 shrink-0 rounded-lg bg-[var(--border-soft)]" />
+    );
+
+  return [
+    {
+      id: "listings",
+      title: ib.listings,
+      icon: "shield",
+      count: inbox.counts.listings_pending,
+      href: "/admin/listings",
+      rows: inbox.listings.map((l) => ({
+        key: `l${l.id}`,
+        href: `/admin/listings/${l.id}`,
+        lead: thumb(l.photos?.[0] ?? l.photo_url),
+        title: l.title,
+        sub: [l.provider?.name, t.moderation.submitted(relative(l.submitted_at ?? l.created_at, locale))].filter(Boolean).join(" · "),
+      })),
+    },
+    {
+      id: "support",
+      title: ib.support,
+      icon: "help",
+      count: inbox.counts.support_awaiting,
+      href: "/admin/support",
+      rows: inbox.support.map((s) => ({
+        key: `s${s.id}`,
+        href: `/admin/support/${s.id}`,
+        lead: <Avatar name={s.user?.name ?? "?"} src={s.user?.avatar_url} size={44} />,
+        title: s.user?.name ?? "–",
+        sub: [s.latest_message?.body, relative(s.last_message_at, locale)].filter(Boolean).join(" · "),
+      })),
+    },
+    {
+      id: "bookings",
+      title: ib.bookings,
+      icon: "receipt",
+      count: inbox.counts.bookings_attention,
+      href: "/admin/bookings?attention=1",
+      rows: inbox.bookings.map((b) => ({
+        key: `b${b.id}`,
+        href: `/admin/bookings/${b.id}`,
+        lead: <Avatar name={b.customer?.name ?? "?"} src={b.customer?.avatar_url} size={44} />,
+        title: `${b.reference} · ${b.customer?.name ?? ""}`,
+        sub: b.listing?.title ?? "",
+        chip: b.attention_reason ? at.booking[b.attention_reason] : undefined,
+      })),
+    },
+    {
+      id: "auctions",
+      title: ib.auctions,
+      icon: "gavel",
+      count: inbox.counts.auctions_attention,
+      href: "/admin/auctions",
+      rows: [
+        ...inbox.auctions.map((a) => ({
+          key: `a${a.id}`,
+          href: `/auctions/${a.id}`,
+          lead: thumb(a.listing?.photos?.[0] ?? a.listing?.photo_url),
+          title: a.listing?.title ?? `#${a.id}`,
+          sub: a.listing?.provider?.name ?? "",
+          chip: a.attention_reason ? at.auction[a.attention_reason] : undefined,
+        })),
+        ...inbox.sales.map((e) => ({
+          key: `e${e.id}`,
+          href: `/admin/auctions/sales/${e.id}`,
+          lead: thumb(e.photo_url),
+          title: e.title,
+          sub: `${ib.sale} · ${relative(e.starts_at, locale)}`,
+          chip: at.auction.sale_unpublished,
+        })),
+      ],
+    },
+  ];
+}
+
+function Queue({
+  title,
+  icon,
+  count,
+  href,
+  rows,
+  seeAllLabel,
+  emptyLabel,
+}: QueueProps & { seeAllLabel: string; emptyLabel: string }) {
+  return (
+    <Card className="flex flex-col">
+      <Link href={href} className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-4 hover:bg-[var(--border-soft)]">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+          <Icon name={icon} size={20} />
+        </span>
+        <span className="flex-1 font-semibold leading-tight">{title}</span>
+        <span className={`badge tabular-nums ${count > 0 ? "badge-red" : "badge-gray"}`}>{count}</span>
+        <Chevron dir="right" size={14} />
+      </Link>
+      {rows.length === 0 ? (
+        <div className="flex items-center gap-2 px-5 py-6 text-sm text-[var(--muted)]">
+          <Icon name="checkCircle" size={18} />
+          {emptyLabel}
+        </div>
+      ) : (
+        <ul className="divide-y divide-[var(--border)]">
+          {rows.slice(0, SHOWN).map((r) => (
+            <li key={r.key}>
+              <Link href={r.href} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
+                {r.lead}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{r.title}</span>
+                  {r.sub && <span className="block truncate text-xs text-[var(--muted)]">{r.sub}</span>}
+                </span>
+                {r.chip && <span className="badge badge-amber shrink-0">{r.chip}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {count > SHOWN && (
+        <Link href={href} className="mt-auto border-t border-[var(--border)] px-5 py-3 text-sm font-medium text-[var(--primary)]">
+          {seeAllLabel} ({count})
+        </Link>
+      )}
+    </Card>
+  );
+}
+
+function RecentActivity({ items, t, locale }: { items: AdminActivity[]; t: T; locale: Locale }) {
+  return (
+    <Card>
+      <Link href="/admin/activity" className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-4 hover:bg-[var(--border-soft)]">
+        <span className="flex-1 font-semibold">{t.admin.inbox.recentActivity}</span>
+        <span className="text-sm font-medium text-[var(--primary)]">{t.admin.inbox.seeAll}</span>
+        <Chevron dir="right" size={14} />
+      </Link>
+      {items.length === 0 ? (
+        <div className="px-5 py-6 text-sm text-[var(--muted)]">{t.admin.inbox.noActivity}</div>
+      ) : (
+        <ul className="divide-y divide-[var(--border)]">
+          {items.map((a) => {
+            const href = activityHref(a);
+            const body = (
+              <>
+                <Avatar name={a.actor?.name ?? "?"} src={a.actor?.avatar_url} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{activityText(a, t)}</span>
+                  <span className="block truncate text-xs text-[var(--muted)]">
+                    {a.actor?.name ?? "–"} · {relative(a.created_at, locale)}
+                  </span>
+                </span>
+              </>
+            );
+            return (
+              <li key={a.id}>
+                {href ? (
+                  <Link href={href} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3 px-5 py-3">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }

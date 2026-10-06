@@ -1,3 +1,4 @@
+import { HistoryCard } from "@/components/admin/HistoryCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
@@ -47,6 +48,10 @@ export default async function AdminLotEditPage({
         // everyone. Until then staff may still correct it.
         frozen={auction.bid_count > 0}
       />
+      {/* Staff edits are logged against the listing behind the lot. */}
+      <div className="mt-6">
+        <HistoryCard subjectType="listing" subjectId={auction.listing.id} />
+      </div>
     </div>
   );
 }

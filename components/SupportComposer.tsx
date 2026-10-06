@@ -16,18 +16,29 @@ export function SupportComposer({
   placeholder,
   sendLabel,
   attachLabel,
+  quickReplies,
+  quickRepliesLabel,
 }: {
   action: (body: string, attachmentUrl?: string | null) => Promise<void>;
   uploadAction: (formData: FormData) => Promise<UploadResult>;
   placeholder: string;
   sendLabel: string;
   attachLabel: string;
+  /** Admin only: stock phrases a tap drops into the box (still editable). */
+  quickReplies?: string[];
+  quickRepliesLabel?: string;
 }) {
   const [body, setBody] = useState("");
   const [attachment, setAttachment] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, start] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+
+  const insert = (text: string) => {
+    setBody((b) => (b.trim() ? `${b.trimEnd()} ${text}` : text));
+    boxRef.current?.focus();
+  };
 
   function onPickFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -60,6 +71,20 @@ export function SupportComposer({
 
   return (
     <div className="border-t p-3">
+      {quickReplies && quickReplies.length > 0 && (
+        <div className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label={quickRepliesLabel}>
+          {quickReplies.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => insert(q)}
+              className="h-9 shrink-0 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium hover:bg-[var(--border-soft)]"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       {(attachment || uploading) && (
         <div className="mb-2 flex">
           <div className="relative">
@@ -104,6 +129,7 @@ export function SupportComposer({
           </svg>
         </button>
         <textarea
+          ref={boxRef}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {

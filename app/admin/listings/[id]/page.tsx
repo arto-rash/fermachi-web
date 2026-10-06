@@ -1,3 +1,4 @@
+import { HistoryCard } from "@/components/admin/HistoryCard";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { ApiError } from "@/lib/api";
@@ -37,6 +38,9 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           <p className="mt-1 text-xs">
             {t.moderation.withdrawnAt}: {new Date(listing.deleted_at).toLocaleString(locale)}
           </p>
+        </div>
+        <div className="mt-6">
+          <HistoryCard subjectType="listing" subjectId={listing.id} />
         </div>
       </div>
     );
@@ -95,6 +99,12 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           needRejectMessage: t.moderation.needRejectMessage,
           approve: t.moderation.approve,
           reject: t.moderation.reject,
+          approveNext: t.moderation.approveNext,
+          rejectNext: t.moderation.rejectNext,
+          position: listing.queue ? t.moderation.position(listing.queue.position, listing.queue.total) : "",
+          prev: t.pagination.prev,
+          next: t.pagination.next,
+          shortcuts: t.moderation.shortcuts,
         }}
       />
       {listing.sale_mode === "auction" && (
@@ -112,6 +122,9 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           }}
         />
       )}
+      <div className="mt-6">
+        <HistoryCard subjectType="listing" subjectId={listing.id} />
+      </div>
     </div>
   );
 }

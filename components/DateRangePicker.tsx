@@ -80,7 +80,7 @@ export function DateRangePicker({ from, to }: { from?: string; to?: string }) {
     sp.delete("date");
     sp.delete("page");
     setOpen(false);
-    router.push(`/admin/stats?${sp.toString()}`);
+    router.push(`${window.location.pathname}?${sp.toString()}`);
   }
 
   function preset(days: number) {

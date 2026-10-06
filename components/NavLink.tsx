@@ -9,6 +9,8 @@ export function NavLink({
   icon,
   exact = false,
   match,
+  count,
+  plain = false,
   children,
 }: {
   href: string;
@@ -17,6 +19,10 @@ export function NavLink({
   /** Extra path prefixes that also light this item up (e.g. a sub-flow that
    *  lives under a different route, like booking under Discover). */
   match?: string[];
+  /** Work waiting behind this item (admin inbox); hidden at zero. */
+  count?: number;
+  /** Never highlighted (a mode switch, not a place). */
+  plain?: boolean;
   children: ReactNode;
 }) {
   const { target, setTarget, pathname } = useNavActive();
@@ -25,8 +31,9 @@ export function NavLink({
   // committed pathname.
   const ref = target ?? pathname;
   const active =
-    (exact ? ref === href : ref === href || ref.startsWith(`${href}/`)) ||
-    (match?.some((m) => ref === m || ref.startsWith(`${m}/`)) ?? false);
+    !plain &&
+    ((exact ? ref === href : ref === href || ref.startsWith(`${href}/`)) ||
+      (match?.some((m) => ref === m || ref.startsWith(`${m}/`)) ?? false));
 
   return (
     <Link
@@ -55,7 +62,15 @@ export function NavLink({
       }`}
     >
       {icon}
-      {children}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {!!count && count > 0 && (
+        <span
+          className="min-w-6 rounded-full bg-[var(--danger)] px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums leading-none text-[var(--card)]"
+          aria-label={String(count)}
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
     </Link>
   );
 }

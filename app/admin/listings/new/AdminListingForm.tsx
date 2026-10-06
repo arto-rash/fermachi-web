@@ -38,6 +38,7 @@ export function AdminListingForm({
   cities = [],
   sales,
   members,
+  initialSaleId,
 }: {
   categories: Category[];
   /** Places a listing can be in. Optional here: stock is often Fermachi's own yard. */
@@ -45,6 +46,8 @@ export function AdminListingForm({
   sales: AuctionEvent[];
   /** Members an admin can post on behalf of. Empty picks Fermachi. */
   members: User[];
+  /** Opened from a sale's "Lot əlavə et": start as a lot already filed into it. */
+  initialSaleId?: number;
 }) {
   const t = useT();
   const router = useRouter();
@@ -53,9 +56,9 @@ export function AdminListingForm({
 
   const [categoryId, setCategoryId] = useState<number>(0);
   const [type, setType] = useState<ListingType>("goods");
-  const [saleMode, setSaleMode] = useState<SaleMode>("fixed");
+  const [saleMode, setSaleMode] = useState<SaleMode>(initialSaleId ? "auction" : "fixed");
   const [lotGrade, setLotGrade] = useState<LotGrade>("reparable");
-  const [eventId, setEventId] = useState("");
+  const [eventId, setEventId] = useState(initialSaleId ? String(initialSaleId) : "");
   const [unit, setUnit] = useState(UNIT_OPTIONS[0]);
   const [photoUrl, setPhotoUrl] = useState("");
   const [city, setCity] = useState<CityValue | null>(null);

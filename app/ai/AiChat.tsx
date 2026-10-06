@@ -864,10 +864,13 @@ function Composer({
             }}
             rows={1}
             placeholder={placeholder}
-            className={`max-h-40 min-h-11 flex-1 resize-none px-4 py-2.5 text-base focus:outline-none sm:text-sm ${
+            // 44px tall like the buttons beside it, text centred on them. In the
+            // floating bar the field has no box of its own, so it needs no inner
+            // inset: the gap to the photo button is the only spacing.
+            className={`max-h-40 min-h-11 flex-1 resize-none py-2.5 text-base leading-6 focus:outline-none sm:text-sm sm:leading-6 ${
               floating
-                ? "bg-transparent"
-                : "rounded-[22px] border border-[var(--border)] bg-[var(--background)] focus:border-[var(--primary)]"
+                ? "bg-transparent px-1.5"
+                : "rounded-[22px] border border-[var(--border)] bg-[var(--background)] px-4 focus:border-[var(--primary)]"
             }`}
           />
           <button

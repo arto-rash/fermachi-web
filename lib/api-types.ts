@@ -293,6 +293,12 @@ export interface Listing {
   video_url?: string | null;
   approval_status?: "pending" | "approved" | "rejected";
   rejection_reason?: string | null;
+  /** When it last went to the moderation queue (admin lists). */
+  submitted_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  /** Admin review of a pending listing: its place in the queue. */
+  queue?: ModerationQueue;
   /**
    * Set only when the seller withdrew the listing. Every other endpoint hides
    * trashed rows, so this is null there; the admin review route resolves them
@@ -348,6 +354,8 @@ export interface AuctionBid {
 export interface Auction {
   id: number;
   status: AuctionStatus;
+  /** Admin lists: why the work inbox flagged it (see admin.attention.auction). */
+  attention_reason?: string | null;
   currency: string;
   listing_id: number;
   listing?: Listing;
@@ -548,6 +556,8 @@ export interface Weather {
 export interface Booking {
   id: number;
   reference: string;
+  /** Admin lists: why the work inbox flagged it (see admin.attention.booking). */
+  attention_reason?: string | null;
   /** Shared user-to-user conversation backing this booking's chat, if started. */
   conversation_id?: number | null;
   kind: BookingKind;
@@ -627,6 +637,12 @@ export interface Booking {
 export interface Payment {
   id: number;
   booking_id: number;
+  /** Admin lists: the order and the people behind the payment. */
+  booking?: { id: number; reference: string; status: string } | null;
+  reference?: string;
+  refunded_amount?: number | null;
+  payer?: { id: number; name: string } | null;
+  payee?: { id: number; name: string } | null;
   amount: number;
   currency: string;
   method: PaymentMethod;
@@ -929,4 +945,39 @@ export interface AdminListingStat {
   orders: number;
   completed: number;
   conversion: number | null;
+}
+
+// ---- Admin work inbox & action log ----
+
+export interface ModerationQueue {
+  position: number;
+  total: number;
+  prev_id: number | null;
+  next_id: number | null;
+}
+
+export interface AdminInboxCounts {
+  listings_pending: number;
+  support_awaiting: number;
+  bookings_attention: number;
+  auctions_attention: number;
+  total: number;
+}
+
+export interface AdminInbox {
+  counts: AdminInboxCounts;
+  listings: Listing[];
+  support: SupportThread[];
+  bookings: Booking[];
+  auctions: Auction[];
+  sales: AuctionEvent[];
+}
+
+export interface AdminActivity {
+  id: number;
+  action: string;
+  actor: { id: number; name: string; avatar_url: string | null } | null;
+  subject: { type: string; id: number | null; label: string | null };
+  meta: Record<string, unknown>;
+  created_at: string;
 }

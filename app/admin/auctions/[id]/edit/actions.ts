@@ -1,21 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiError } from "@/lib/api";
+import { actionError, type ActionResult } from "@/lib/action-result";
 import { cropImage, getProviderListing, updateProviderListing, uploadImage } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import type { Crop } from "@/lib/banner";
 
-type Result = { ok: true } | { ok: false; message: string };
+type Result = ActionResult;
 
-function err(e: unknown): { ok: false; message: string } {
-  if (e instanceof ApiError) {
-    const b = e.body as { message?: string; errors?: Record<string, string[]> } | null;
-    const detail = b?.errors && Object.values(b.errors).flat().join(" · ");
-    return { ok: false, message: detail || b?.message || e.message };
-  }
-  return { ok: false, message: (e as Error).message };
-}
 
 /**
  * Save the parts of a lot staff actually correct after it is up.
@@ -60,7 +52,7 @@ export async function saveLotAction(
     revalidatePath(`/auctions/${auctionId}`);
     return { ok: true };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }
 
@@ -74,7 +66,7 @@ export async function uploadLotPhotoAction(
     const { url } = await uploadImage(file);
     return { ok: true, url };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }
 
@@ -88,6 +80,6 @@ export async function cropLotPhotoAction(
     const res = await cropImage(url, crop);
     return { ok: true, url: res.url };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { Listing } from "@/lib/api-types";
 import { celebrate } from "@/lib/celebrate";
 import { approveListingAction, rejectListingAction } from "../actions";
@@ -22,6 +23,12 @@ type Labels = {
   needRejectMessage: string;
   approve: string;
   reject: string;
+  approveNext: string;
+  rejectNext: string;
+  position: string;
+  prev: string;
+  next: string;
+  shortcuts: string;
 };
 
 export function ListingReview({
@@ -43,11 +50,16 @@ export function ListingReview({
   auctionNote?: string;
 }) {
   const router = useRouter();
+  // A pending listing knows its place in the queue: deciding moves on to the
+  // next one instead of back to the list.
+  const queue = listing.queue;
+  const after = queue?.next_id ? `/admin/listings/${queue.next_id}` : "/admin/listings";
   const [pending, start] = useTransition();
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState("");
   const [photosReason, setPhotosReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
 
   const photos = listing.photos?.length ? listing.photos : listing.photo_url ? [listing.photo_url] : [];
   const removedCount = photos.filter((p) => removed[p]).length;
@@ -71,7 +83,7 @@ export function ListingReview({
         return;
       }
       celebrate();
-      setTimeout(() => router.push("/admin/listings"), 750);
+      setTimeout(() => router.push(after), 600);
     });
   };
   const reject = () => {
@@ -87,12 +99,49 @@ export function ListingReview({
         setError(r.message);
         return;
       }
-      router.push("/admin/listings");
+      router.push(after);
     });
   };
 
+  // Keyboard, for working through a long queue: A approves, R puts the cursor
+  // in the reason box (a rejection needs one), J and K step through the queue.
+  // Ignored while typing and with modifier keys, so it never fights the form.
+  const approveRef = useRef(approve);
+  useEffect(() => {
+    approveRef.current = approve;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || pending) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      const key = e.key.toLowerCase();
+      if (key === "a") {
+        e.preventDefault();
+        approveRef.current();
+      } else if (key === "r") {
+        e.preventDefault();
+        messageRef.current?.focus();
+      } else if (key === "j" && queue?.next_id) {
+        router.push(`/admin/listings/${queue.next_id}`);
+      } else if (key === "k" && queue?.prev_id) {
+        router.push(`/admin/listings/${queue.prev_id}`);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pending, queue, router]);
+
   return (
     <div className="space-y-6">
+      {queue && (
+        <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
+          <QueueStep href={queue.prev_id ? `/admin/listings/${queue.prev_id}` : null} label={labels.prev} dir="back" />
+          <span className="tabular-nums font-medium">{labels.position}</span>
+          <QueueStep href={queue.next_id ? `/admin/listings/${queue.next_id}` : null} label={labels.next} dir="forward" />
+        </div>
+      )}
+
       {photos.length > 0 && (
         <div>
           <h3 className="mb-1 text-sm font-semibold">{labels.photos}</h3>
@@ -162,6 +211,7 @@ export function ListingReview({
       <div>
         <label className="mb-1 block text-sm font-medium">{labels.message}</label>
         <textarea
+          ref={messageRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={labels.messagePlaceholder}
@@ -178,12 +228,14 @@ export function ListingReview({
 
       <div className="flex gap-2">
         <button type="button" onClick={approve} disabled={pending} className="btn btn-primary btn-lg">
-          ✓ {labels.approve}
+          ✓ {queue?.next_id ? labels.approveNext : labels.approve}
         </button>
         <button type="button" onClick={reject} disabled={pending} className="btn btn-outline btn-lg">
-          {labels.reject}
+          {queue?.next_id ? labels.rejectNext : labels.reject}
         </button>
       </div>
+      {/* Only where there is a keyboard to press. */}
+      <p className="hidden text-xs text-[var(--muted)] [@media(pointer:fine)]:block">{labels.shortcuts}</p>
     </div>
   );
 }
@@ -194,5 +246,19 @@ function Row({ label, value }: { label: string; value: string }) {
       <dt className="text-[var(--muted)]">{label}</dt>
       <dd className="text-right font-medium">{value}</dd>
     </div>
+  );
+}
+
+function QueueStep({ href, label, dir }: { href: string | null; label: string; dir: "back" | "forward" }) {
+  const cls = "grid h-10 w-10 place-items-center rounded-full border border-[var(--border)]";
+  const glyph = <span aria-hidden className={`inline-block ${dir === "back" ? "rotate-180" : ""}`}>›</span>;
+  return href ? (
+    <Link href={href} aria-label={label} title={label} className={`${cls} hover:bg-[var(--border-soft)]`}>
+      {glyph}
+    </Link>
+  ) : (
+    <span aria-hidden className={`${cls} opacity-40`}>
+      {glyph}
+    </span>
   );
 }

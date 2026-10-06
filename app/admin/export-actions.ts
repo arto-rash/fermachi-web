@@ -26,8 +26,12 @@ export type ExportFilters = {
   /** listing-stats: rolling window in days and the sort column. */
   days?: number;
   sort?: "views" | "orders" | "conversion";
-  /** listings: the moderation tab currently shown. */
-  status?: "pending" | "approved" | "rejected" | "all";
+  /** The status pill currently shown (listings, users, bookings, payments). */
+  status?: string;
+  /** The search box. */
+  q?: string;
+  /** bookings: only the ones the work inbox flagged. */
+  attention?: boolean;
 };
 
 export type ExportDataset = {
@@ -35,10 +39,14 @@ export type ExportDataset = {
   filename: string;
   headers: string[];
   rows: (string | number)[][];
+  /** Rows matching the filters; more than `rows.length` when the cap cut it. */
+  total: number;
 };
 
 // Pull the whole dataset (the admin lists cap per_page at 1000 server-side).
 const ALL = { per_page: 1000 } as const;
+
+const totalOf = (res: { meta?: { total?: number } }, shown: number) => res.meta?.total ?? shown;
 const DASH = "–";
 
 /**
@@ -54,13 +62,13 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   // The visit log behind the traffic numbers, with the screen's filters.
   if (type === "visitors") {
     const s = t.admin.stats;
-    const rows = pickArray(
-      await adminVisitors({ from: filters.from, to: filters.to, platform: filters.platform, per_page: 1000 }),
-    );
+    const res = await adminVisitors({ from: filters.from, to: filters.to, platform: filters.platform, per_page: 1000 });
+    const rows = pickArray(res);
     const platformName: Record<string, string> = { web: s.pWeb, mobile: s.pMobile, lp: s.pLp };
     return {
       title: s.visitorLog,
       filename: "visitors",
+      total: totalOf(res, rows.length),
       headers: [s.vTime, s.vSource, s.vDevice, s.vOs, s.vOpenedFrom, s.vStayed, s.tViews, s.vUser],
       rows: rows.map((v) => [
         fmtDateTime(v.at, locale),
@@ -78,12 +86,12 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   // Per-listing funnel, honoring the table's window + sort.
   if (type === "listing-stats") {
     const s = t.admin.stats;
-    const rows = pickArray(
-      await adminListingStats({ sort: filters.sort, days: filters.days || undefined, per_page: 1000 }),
-    );
+    const res = await adminListingStats({ sort: filters.sort, days: filters.days || undefined, per_page: 1000 });
+    const rows = pickArray(res);
     return {
       title: s.products,
       filename: "listing-stats",
+      total: totalOf(res, rows.length),
       headers: [s.tProduct, ex.provider, s.tViews, s.tOrders, s.tCompleted, s.tConversion],
       rows: rows.map((r) => [
         r.title,
@@ -97,10 +105,12 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   }
 
   if (type === "users") {
-    const rows = pickArray(await adminListUsers(ALL));
+    const res = await adminListUsers({ ...ALL, status: filters.status, q: filters.q });
+    const rows = pickArray(res);
     return {
       title: t.admin.users.title,
       filename: "users",
+      total: totalOf(res, rows.length),
       headers: [
         t.admin.users.tUser,
         ex.email,
@@ -123,10 +133,17 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   }
 
   if (type === "bookings") {
-    const rows = pickArray(await adminListBookings(ALL));
+    const res = await adminListBookings({
+      ...ALL,
+      status: filters.status,
+      q: filters.q,
+      attention: filters.attention ? 1 : undefined,
+    });
+    const rows = pickArray(res);
     return {
       title: t.admin.bookings.title,
       filename: "bookings",
+      total: totalOf(res, rows.length),
       headers: [
         t.admin.bookings.tBooking,
         t.admin.bookings.tFarmer,
@@ -150,10 +167,12 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
 
   if (type === "listings") {
     // Match the moderation tab the admin is looking at.
-    const rows = pickArray(await adminListListings(filters.status ?? "all", ALL));
+    const res = await adminListListings(filters.status ?? "all", { ...ALL, q: filters.q });
+    const rows = pickArray(res);
     return {
       title: t.nav.moderation,
       filename: "listings",
+      total: totalOf(res, rows.length),
       headers: [ex.title, ex.type, t.admin.bookings.tService, ex.provider, ex.status, ex.price],
       rows: rows.map((l) => [
         l.title,
@@ -167,10 +186,12 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   }
 
   // payments
-  const rows = pickArray(await adminListPayments(ALL));
+  const res = await adminListPayments({ ...ALL, status: filters.status, q: filters.q });
+  const rows = pickArray(res);
   return {
     title: t.admin.payments.title,
     filename: "payments",
+    total: totalOf(res, rows.length),
     headers: [
       t.admin.payments.tPayment,
       t.admin.payments.tBooking,
@@ -180,8 +201,8 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
       t.admin.payments.tCreated,
     ],
     rows: rows.map((p) => [
-      p.id,
-      p.booking_id ?? DASH,
+      p.reference ?? p.id,
+      p.booking?.reference ?? p.booking_id ?? DASH,
       tPaymentMethod(t, p.method),
       tStatus(t, p.status),
       fmtMoney(p.amount, p.currency, locale),

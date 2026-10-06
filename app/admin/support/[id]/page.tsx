@@ -1,3 +1,4 @@
+import { HistoryCard } from "@/components/admin/HistoryCard";
 import { PageHeader } from "@/components/AppShell";
 import { SupportComposer } from "@/components/SupportComposer";
 import { SupportConversation } from "@/components/SupportConversation";
@@ -66,9 +67,15 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
             placeholder={t.support.replyPlaceholder}
             sendLabel={t.support.send}
             attachLabel={t.messages.attachImage}
+            quickReplies={t.support.quickReplies}
+            quickRepliesLabel={t.support.quickRepliesLabel}
           />
         )}
       </Card>
+
+      <div className="mt-6">
+        <HistoryCard subjectType="support_thread" subjectId={threadId} />
+      </div>
     </div>
   );
 }

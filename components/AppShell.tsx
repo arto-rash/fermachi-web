@@ -1,7 +1,8 @@
 import Link from "next/link";
 import React from "react";
 import { BrandMark } from "./BrandMark";
-import { Chevron, Icon, type IconName } from "./ui";
+import { Icon, type IconName } from "./ui";
+import { AutoRefresh } from "./AutoRefresh";
 import { PageTitleProvider, SetPageTitle } from "./PageTitle";
 import { TopBar, HeaderIconLink } from "./TopBar";
 import { NavLink } from "./NavLink";
@@ -15,7 +16,8 @@ import { RealtimeBridge } from "./RealtimeBridge";
 import { WhatsAppHeaderLink } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
-import { getContact, listConversations, listNotifications } from "@/lib/services";
+import { adminInboxCounts, getContact, listConversations, listNotifications } from "@/lib/services";
+import { ADMIN_MARKET_HREF, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { loginHref } from "@/lib/guest";
 import type { User } from "@/lib/api-types";
 
@@ -31,69 +33,21 @@ type NavItem = { key: string; href: string; icon: IconName; exact?: boolean; mat
 // Elanlarım, Mesajlar, FermachiAI, Profil. Everything else (farms, equipment,
 // nearby requests, support) lives one tap away on the home "Xidmətlər" card,
 // exactly like the mobile "+" sheet – so the two clients feel like one product.
-const NAV_PATHS: Record<Section, NavItem[]> = {
-  member: [
-    // Home is the marketplace, as in the app (one screen, not Əsas + Kəşf et).
-    { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace", "/book"] },
-    { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions", "/auctions/mine"] },
-    { key: "news", href: "/blog", icon: "news" },
-    { key: "myOrders", href: "/bookings", icon: "receipt" },
-    { key: "myListings", href: "/listings", icon: "tags" },
-    // Farms and equipment had no desktop entry point at all: on phones they
-    // live in the "+" sheet, but the sidebar is the only nav a laptop has.
-    { key: "myFarms", href: "/farms", icon: "map" },
-    { key: "myEquipment", href: "/equipment", icon: "wrench" },
-    { key: "messages", href: "/messages", icon: "chat" },
-    { key: "ai", href: "/ai?new=1", icon: "sparkles", match: ["/ai"] },
-    { key: "profile", href: "/profile", icon: "profile" },
-  ],
-  admin: [
-    { key: "overview", href: "/admin", icon: "home", exact: true },
-    { key: "stats", href: "/admin/stats", icon: "chart" },
-    { key: "users", href: "/admin/users", icon: "users" },
-    { key: "moderation", href: "/admin/listings", icon: "shield" },
-    { key: "bookings", href: "/admin/bookings", icon: "receipt" },
-    { key: "payments", href: "/admin/payments", icon: "card" },
-    { key: "support", href: "/admin/support", icon: "help" },
-    { key: "conversations", href: "/admin/conversations", icon: "eye" },
-    { key: "legal", href: "/admin/legal", icon: "doc" },
-    { key: "banners", href: "/admin/banners", icon: "image" },
-    { key: "messages", href: "/messages", icon: "chat" },
-    { key: "ai", href: "/ai?new=1", icon: "sparkles", match: ["/ai"] },
-    { key: "profile", href: "/profile", icon: "profile" },
-  ],
-};
-
-// Admins are "us": one unified nav with the admin tools and the marketplace
-// together, so there's no bazar/admin section to toggle between.
-const ADMIN_UNIFIED_NAV: NavItem[] = [
-  { key: "overview", href: "/admin", icon: "home", exact: true },
-  { key: "stats", href: "/admin/stats", icon: "chart" },
-  { key: "moderation", href: "/admin/listings", icon: "shield" },
-  { key: "users", href: "/admin/users", icon: "users" },
-  { key: "support", href: "/admin/support", icon: "help" },
-  { key: "conversations", href: "/admin/conversations", icon: "eye" },
-  { key: "bookings", href: "/admin/bookings", icon: "receipt" },
-  { key: "payments", href: "/admin/payments", icon: "card" },
-  { key: "legal", href: "/admin/legal", icon: "doc" },
-  { key: "banners", href: "/admin/banners", icon: "image" },
-  { key: "settings", href: "/admin/settings", icon: "gear" },
-  { key: "discover", href: "/?browse=1", icon: "store", match: ["/marketplace"] },
-  { key: "adminAuctions", href: "/admin/auctions", icon: "gavel", match: ["/admin/auctions", "/auctions"] },
-  // Staff post stock themselves: the admin form (any seller, live at once) and
-  // the plain member page for anything an admin lists under their own name.
-  { key: "addListing", href: "/admin/listings/new", icon: "addCircle" },
+const MEMBER_NAV: NavItem[] = [
+  // Home is the marketplace, as in the app (one screen, not Əsas + Kəşf et).
+  { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace", "/book"] },
+  { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions", "/auctions/mine"] },
+  { key: "news", href: "/blog", icon: "news" },
+  { key: "myOrders", href: "/bookings", icon: "receipt" },
   { key: "myListings", href: "/listings", icon: "tags" },
+  // Farms and equipment had no desktop entry point at all: on phones they
+  // live in the "+" sheet, but the sidebar is the only nav a laptop has.
+  { key: "myFarms", href: "/farms", icon: "map" },
+  { key: "myEquipment", href: "/equipment", icon: "wrench" },
   { key: "messages", href: "/messages", icon: "chat" },
   { key: "ai", href: "/ai?new=1", icon: "sparkles", match: ["/ai"] },
   { key: "profile", href: "/profile", icon: "profile" },
 ];
-
-// Home route for each section's dashboard (used to detect the active root).
-const SECTION_HOME: Record<Section, string> = {
-  member: "/",
-  admin: "/admin",
-};
 
 // What a signed-out visitor can reach: browsing, and the pages that explain
 // the product. Everything else needs an account, so it isn't advertised here.
@@ -119,13 +73,18 @@ export async function AppShell({
   const t = await getT();
   const isGuest = !user;
   const isAdmin = !!user?.roles.includes("admin");
-  // Admins get a single unified nav everywhere (no bazar/admin split); everyone
-  // else uses the nav for the section they're in.
-  const nav = isGuest ? GUEST_NAV : isAdmin ? ADMIN_UNIFIED_NAV : NAV_PATHS[section];
+  // An admin inside the panel gets the grouped admin nav. Outside it (they
+  // pressed "Bazara keç") they see the member nav, with Home past the admin
+  // redirect on "/" and a way back to the panel.
+  const inPanel = isAdmin && section === "admin";
+  const nav = isGuest
+    ? GUEST_NAV
+    : isAdmin
+      ? MEMBER_NAV.map((n) => (n.key === "dashboard" ? { ...n, href: ADMIN_MARKET_HREF } : n))
+      : MEMBER_NAV;
 
-  // Members have a single unified marketplace section; admins have their own
-  // unified nav. There's nowhere else to switch to, so the switcher is empty.
-  const otherSections: Section[] = [];
+  // Work waiting for an admin, for the nav badges. Best-effort like the bell.
+  const inbox = isAdmin ? await adminInboxCounts().catch(() => null) : null;
 
   // Best-effort: failures shouldn't break the shell. Guests have no inbox.
   const notif = isGuest
@@ -149,6 +108,11 @@ export async function AppShell({
   const contact = section === "member" ? await getContact().catch(() => null) : null;
   const whatsappNumber = contact?.whatsapp || contact?.phone || null;
 
+  const navLabel = (key: string) => {
+    const v = (t.nav as unknown as Record<string, unknown>)[key];
+    return typeof v === "string" ? v : key;
+  };
+
   // Shared sidebar body – rendered both in the fixed desktop rail and inside
   // the mobile drawer, so the two never drift out of sync.
   const sidebarBody = (
@@ -165,6 +129,31 @@ export async function AppShell({
         </Link>
       </div>
 
+      {inPanel ? (
+        <nav className="flex-1 px-3 py-3 overflow-y-auto">
+          {ADMIN_NAV_GROUPS.map((group) => (
+            <div key={group.key} className="pb-2">
+              <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                {t.nav.groups[group.key]}
+              </div>
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    href={item.href}
+                    icon={<Icon name={item.icon} size={22} />}
+                    exact={item.exact}
+                    match={item.match}
+                    count={item.badge ? inbox?.[item.badge] : undefined}
+                  >
+                    {navLabel(item.key)}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      ) : (
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {nav.map((item) => (
           <NavLink
@@ -174,7 +163,7 @@ export async function AppShell({
             exact={item.exact}
             match={item.match}
           >
-            {(t.nav as Record<string, string>)[item.key] ?? item.key}
+            {navLabel(item.key)}
           </NavLink>
         ))}
 
@@ -198,24 +187,19 @@ export async function AppShell({
         )}
       </nav>
 
-      {/* Section switcher: only shown when there's actually somewhere else to go
-          (i.e. the user holds an operator/admin role). Plain members see nothing. */}
-      {otherSections.length > 0 && (
-        <div className="px-3 py-3 border-t border-[var(--border)]">
-          <div className="text-[10px] uppercase tracking-wider text-[var(--muted)] px-2 mb-1.5">
-            {t.nav.switchSection}
-          </div>
-          <div className="grid grid-cols-1 gap-0.5">
-            {otherSections.map((s) => (
-              <Link
-                key={s}
-                href={SECTION_HOME[s]}
-                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs text-[var(--muted)] hover:bg-[var(--border-soft)]"
-              >
-                {t.role[s]} <Chevron dir="right" size={12} className="opacity-70" />
-              </Link>
-            ))}
-          </div>
+      )}
+
+      {/* Admins move between the panel and the marketplace with one switch. */}
+      {isAdmin && (
+        <div className="px-3 py-2 border-t border-[var(--border)]">
+          <NavLink
+            href={inPanel ? ADMIN_MARKET_HREF : "/admin"}
+            icon={<Icon name={inPanel ? "store" : "shield"} size={22} />}
+            count={inPanel ? undefined : inbox?.total}
+            plain
+          >
+            {inPanel ? t.nav.goMarket : t.nav.backToPanel}
+          </NavLink>
         </div>
       )}
 
@@ -237,7 +221,7 @@ export async function AppShell({
   const tabRoots = isGuest
     ? ["/", "/auctions", "/ai"]
     : isAdmin
-      ? ["/admin", "/admin/stats", "/", "/profile", ...nav.map((n) => n.href)]
+      ? ["/admin", "/admin/listings", "/admin/support", "/admin/bookings", "/", "/profile", ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href))]
       : ["/", "/listings", "/bookings", "/profile"];
 
   return (
@@ -316,7 +300,10 @@ export async function AppShell({
         </main>
       </div>
       {/* Phone navigation, mirroring the app's tab bar. */}
-      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} registerHref="/register" />
+      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} inPanel={inPanel} inbox={inbox} registerHref="/register" />
+      {/* Keeps the badges current for work that arrives without a
+          notification (bookings, auctions). Paused while someone is typing. */}
+      {isAdmin && <AutoRefresh seconds={60} />}
     </div>
     </PageTitleProvider>
     </NavActiveProvider>

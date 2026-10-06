@@ -9,6 +9,9 @@ import type {
   AdminListingStat,
   AdminStats,
   AdminTraffic,
+  AdminActivity,
+  AdminInbox,
+  AdminInboxCounts,
   AdminUserDetail,
   AdminVisitor,
   AiConversation,
@@ -428,6 +431,24 @@ export async function listAuctionEventLots(slug: string, params: EventLotSearch 
 export async function adminListAuctionEvents(query?: ListQuery) {
   return apiFetch<Paginated<AuctionEvent>>("/admin/auction-events", { query });
 }
+/** What an admin sets on a sale (dates as ISO strings). */
+export interface AuctionEventInput {
+  title?: string;
+  description?: string | null;
+  location?: string | null;
+  starts_at?: string;
+  ends_at?: string;
+  lot_interval_seconds?: number | null;
+  inspection_note?: string | null;
+}
+export async function adminCreateAuctionEvent(body: AuctionEventInput) {
+  const r = await apiFetch<Envelope<AuctionEvent>>("/admin/auction-events", { method: "POST", body });
+  return r.data;
+}
+export async function adminUpdateAuctionEvent(id: number, body: AuctionEventInput) {
+  const r = await apiFetch<Envelope<AuctionEvent>>(`/admin/auction-events/${id}`, { method: "PATCH", body });
+  return r.data;
+}
 export async function adminPublishAuctionEvent(id: number) {
   const r = await apiFetch<Envelope<AuctionEvent>>(`/admin/auction-events/${id}/publish`, { method: "PATCH", body: {} });
   return r.data;
@@ -598,8 +619,8 @@ export async function adminGetConversation(id: number) {
   const r = await apiFetch<Envelope<Conversation>>(`/admin/conversations/${id}`);
   return r.data;
 }
-export async function adminListConversationMessages(id: number) {
-  return apiFetch<Paginated<Message>>(`/admin/conversations/${id}/messages`);
+export async function adminListConversationMessages(id: number, page = 1) {
+  return apiFetch<Paginated<Message>>(`/admin/conversations/${id}/messages`, { query: { page } });
 }
 
 // ---- FermachiAI assistant ----
@@ -643,7 +664,22 @@ export async function getWeather(at?: { lat: number; lng: number }): Promise<Wea
 }
 
 // ---- Admin ----
-type AdminQuery = Record<string, string | number>;
+type AdminQuery = Record<string, string | number | undefined>;
+
+/** Nav badge counts. Cheap; fetched by the shell on every admin page. */
+export async function adminInboxCounts() {
+  const r = await apiFetch<Envelope<AdminInboxCounts>>("/admin/inbox/counts");
+  return r.data;
+}
+/** The admin home: counts plus the first items of every queue. */
+export async function adminInbox() {
+  const r = await apiFetch<Envelope<AdminInbox>>("/admin/inbox");
+  return r.data;
+}
+/** The action log (newest first). */
+export async function adminActivity(query?: AdminQuery) {
+  return apiFetch<Paginated<AdminActivity>>("/admin/activity", { query });
+}
 
 export async function adminListUsers(query?: AdminQuery) {
   return apiFetch<Paginated<User>>("/admin/users", { query });
@@ -662,6 +698,10 @@ export async function adminRestoreUser(id: number) {
 }
 export async function adminListBookings(query?: AdminQuery) {
   return apiFetch<Paginated<Booking>>("/admin/bookings", { query });
+}
+/** One booking, read-only, with its payments (admin booking page). */
+export async function adminGetBooking(id: number) {
+  return apiFetch<{ data: Booking; payments: Payment[] }>(`/admin/bookings/${id}`);
 }
 export async function adminListPayments(query?: AdminQuery) {
   return apiFetch<Paginated<Payment>>("/admin/payments", { query });

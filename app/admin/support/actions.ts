@@ -22,13 +22,13 @@ export async function uploadSupportImageAction(formData: FormData): Promise<Uplo
 export async function replySupportAction(threadId: number, body: string, attachmentUrl?: string | null) {
   await requireRole("admin");
   await adminReplySupport(threadId, body, attachmentUrl ?? null);
-  revalidatePath(`/admin/support/${threadId}`);
-  revalidatePath("/admin/support");
+  // The whole panel: the nav badge counts threads awaiting a reply.
+  revalidatePath("/admin", "layout");
 }
 
 export async function resolveSupportAction(threadId: number) {
   await requireRole("admin");
   await adminResolveSupport(threadId);
-  revalidatePath(`/admin/support/${threadId}`);
-  revalidatePath("/admin/support");
+  // The whole panel: the nav badge counts threads awaiting a reply.
+  revalidatePath("/admin", "layout");
 }

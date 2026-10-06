@@ -1,3 +1,4 @@
+import { HistoryCard } from "@/components/admin/HistoryCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api";
@@ -6,7 +7,7 @@ import { SectorIcon } from "@/components/SectorIcon";
 import { adminGetUser } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
-import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, DEFAULT_CURRENCY } from "@/lib/format";
 import { tSector, tStatus } from "@/lib/i18n";
 import { UserRowActions } from "../UserRowActions";
 
@@ -73,8 +74,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label={au.dOrdersPlaced} value={s.orders_placed} />
         <Stat label={au.dJobsTaken} value={s.jobs_taken} />
-        <Stat label={au.dSpent} value={fmtMoney(s.spent, "AZN", locale)} />
-        <Stat label={au.dEarned} value={fmtMoney(s.earned, "AZN", locale)} />
+        <Stat label={au.dSpent} value={fmtMoney(s.spent, DEFAULT_CURRENCY, locale)} />
+        <Stat label={au.dEarned} value={fmtMoney(s.earned, DEFAULT_CURRENCY, locale)} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
@@ -180,7 +181,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           ) : (
             <ul className="divide-y">
               {recent.map((bk) => (
-                <li key={bk.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={bk.id}>
+                  <Link href={`/admin/bookings/${bk.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-sm truncate">{bk.reference}</div>
                     <div className="text-xs text-[var(--muted)]">
@@ -191,12 +193,15 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   <div className="text-sm font-semibold tabular-nums">
                     {fmtMoney(bk.final_price ?? bk.quoted_price ?? 0, bk.currency, locale)}
                   </div>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
         </Card>
       </div>
+
+      <HistoryCard subjectType="user" subjectId={u.id} />
     </div>
   );
 }

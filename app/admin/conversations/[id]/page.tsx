@@ -6,23 +6,36 @@ import { fmtTime } from "@/lib/format";
 import { getLocale, getT } from "@/lib/locale";
 import { adminGetConversation, adminListConversationMessages, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
+import { toPage } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminConversationThread({ params }: { params: Promise<{ id: string }> }) {
+/** Pages of 50 messages; "Köhnə mesajlar" asks for one more. */
+const MAX_PAGES = 20;
+
+export default async function AdminConversationThread({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pages?: string }>;
+}) {
   await requireRole("admin");
   const { id } = await params;
   const cid = Number(id);
   if (!Number.isFinite(cid)) notFound();
+  const pages = Math.min(MAX_PAGES, toPage((await searchParams).pages));
 
-  const [t, locale, conversation, msgRes] = await Promise.all([
+  const [t, locale, conversation, ...msgPages] = await Promise.all([
     getT(),
     getLocale(),
     adminGetConversation(cid),
-    adminListConversationMessages(cid),
+    // The newest `pages` pages, fetched together.
+    ...Array.from({ length: pages }, (_, i) => adminListConversationMessages(cid, i + 1)),
   ]);
   // API is newest-first; show oldest-first top-to-bottom.
-  const messages = pickArray(msgRes).slice().reverse();
+  const messages = msgPages.flatMap((r) => pickArray(r)).reverse();
+  const hasOlder = (msgPages[0]?.meta?.last_page ?? 1) > pages && pages < MAX_PAGES;
   const names = (conversation.participants ?? []).map((p) => p.name).filter(Boolean).join("  ↔  ") || t.messages.conversation;
 
   return (
@@ -34,6 +47,15 @@ export default async function AdminConversationThread({ params }: { params: Prom
 
       <Card className="overflow-hidden p-0">
         <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto p-4">
+          {hasOlder && (
+            <Link
+              href={`/admin/conversations/${cid}?pages=${pages + 1}`}
+              scroll={false}
+              className="btn btn-outline btn-sm mx-auto mb-2"
+            >
+              {t.support.olderMessages}
+            </Link>
+          )}
           {messages.length === 0 ? (
             <div className="py-16 text-center text-sm text-[var(--muted)]">{t.messages.emptyThread}</div>
           ) : (

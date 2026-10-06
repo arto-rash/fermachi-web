@@ -1,103 +1,131 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
-import { Pagination } from "@/components/Pagination";
-import { Card, Stat, StatusBadge } from "@/components/ui";
-import { adminListPayments, adminStats, pickArray } from "@/lib/services";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { FilterPills } from "@/components/admin/FilterPills";
+import { SearchBox } from "@/components/admin/SearchBox";
+import { Stat, StatusBadge } from "@/components/ui";
+import { adminListPayments, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
-import { PAGE_SIZE, toPage } from "@/lib/pagination";
-import { tPaymentMethod } from "@/lib/i18n";
+import { PAGE_SIZE, param, toPage } from "@/lib/pagination";
+import { tPaymentMethod, tStatus } from "@/lib/i18n";
+import type { Payment } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPayments({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+const STATUSES = ["all", "held", "completed", "processing", "pending", "failed", "refunded"] as const;
+const SORTS = ["created_at", "amount"];
+
+type Totals = Record<string, { amount: number; refunded: number; count: number }>;
+
+export default async function AdminPayments({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string; q?: string; sort?: string; dir?: string }>;
+}) {
   await requireRole("admin");
-  const { page: pageParam } = await searchParams;
-  const page = toPage(pageParam);
-  const [t, locale, res, stats] = await Promise.all([
+  const sp = await searchParams;
+  const page = toPage(sp.page);
+  const status = (STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : "all";
+  const q = param(sp.q);
+  const sort = SORTS.includes(sp.sort ?? "") ? sp.sort : undefined;
+  const dir = sp.dir === "asc" ? "asc" : undefined;
+  const [t, locale, res] = await Promise.all([
     getT(),
     getLocale(),
-    adminListPayments({ page, per_page: PAGE_SIZE }),
-    adminStats().catch(() => null),
+    adminListPayments({ page, per_page: PAGE_SIZE, status: status === "all" ? undefined : status, q, sort, dir }),
   ]);
-  const payments = pickArray(res).sort(
-    (a, b) => +new Date(b.created_at) - +new Date(a.created_at),
-  );
+  const payments = pickArray(res);
+  const p = t.admin.payments;
 
-  // Settled + escrow totals come from cached /admin/stats (correct across pages);
-  // refunds have no aggregate yet, so that card stays this-page only.
-  const total = stats?.payments?.completed_total ?? payments.reduce((s, p) => s + (p.amount ?? 0), 0);
-  const held = stats?.payments?.pending_total ?? payments
-    .filter((p) => p.status === "held" || p.status === "pending")
-    .reduce((s, p) => s + (p.amount ?? 0), 0);
-  const refunded = payments
-    .filter((p) => p.status === "refunded")
-    .reduce((s, p) => s + (p.amount ?? 0), 0);
-  const currency = payments.find((p) => p.currency)?.currency;
+  // Sums over everything the search matches (not just this page), by status.
+  const totals = ((res.meta as unknown as { totals?: Totals }).totals ?? {}) as Totals;
+  const sum = (k: string) => totals[k]?.amount ?? 0;
+  const count = (k: string) => totals[k]?.count ?? 0;
+  const all = Object.values(totals).reduce((n, v) => n + v.count, 0);
+  const currency = payments.find((x) => x.currency)?.currency;
+  const params = { status: status === "all" ? undefined : status, q, sort, dir };
+
+  const columns: Column<Payment>[] = [
+    {
+      key: "payment",
+      header: p.tPayment,
+      cell: (row) => (
+        <span className="block min-w-0">
+          <span className="block font-mono text-xs font-semibold">{row.reference ?? `#${row.id}`}</span>
+          <span className="block truncate text-xs text-[var(--muted)]">
+            {[row.payer?.name, row.payee?.name].filter(Boolean).join(" → ") || "–"}
+          </span>
+        </span>
+      ),
+    },
+    { key: "created", header: p.tCreated, sort: "created_at", cell: (row) => <span className="text-xs">{fmtDateTime(row.created_at, locale)}</span> },
+    {
+      key: "booking",
+      header: p.tBooking,
+      interactive: true,
+      cell: (row) =>
+        row.booking ? (
+          <Link href={`/admin/bookings/${row.booking.id}`} className="font-mono text-xs font-semibold text-[var(--primary)] hover:underline">
+            {row.booking.reference}
+          </Link>
+        ) : (
+          <span className="text-xs text-[var(--muted)]">–</span>
+        ),
+    },
+    { key: "method", header: p.tMethod, hideOnPhone: true, cell: (row) => <span className="text-xs">{tPaymentMethod(t, row.method)}</span> },
+    { key: "status", header: p.tStatus, cell: (row) => <StatusBadge status={row.status} /> },
+    {
+      key: "amount",
+      header: p.tAmount,
+      sort: "amount",
+      align: "right",
+      cell: (row) => <span className="font-semibold tabular-nums">{fmtMoney(row.amount, row.currency, locale)}</span>,
+    },
+  ];
 
   return (
     <div>
       <PageHeader
-        title={t.admin.payments.title}
-        subtitle={t.admin.payments.countN(res.meta.total)}
-        actions={<ExportMenu type="payments" />}
+        title={p.title}
+        subtitle={p.countN(res.meta.total)}
+        actions={<ExportMenu type="payments" filters={{ status: status === "all" ? undefined : status, q }} />}
       />
 
-      <div className="grid sm:grid-cols-3 gap-4 mb-6">
-        <Stat
-          label={t.admin.payments.totalProcessed}
-          value={fmtMoney(total, currency, locale)}
-          hint={t.admin.payments.paymentsN(res.meta.total)}
-        />
-        <Stat label={t.admin.payments.inEscrow} value={fmtMoney(held, currency, locale)} />
-        <Stat label={t.admin.payments.refunded} value={fmtMoney(refunded, currency, locale)} />
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <Stat label={p.totalProcessed} value={fmtMoney(sum("completed"), currency, locale)} hint={p.paymentsN(count("completed"))} />
+        <Stat label={p.inEscrow} value={fmtMoney(sum("held") + sum("pending") + sum("processing"), currency, locale)} />
+        <Stat label={p.refunded} value={fmtMoney(Object.values(totals).reduce((n, v) => n + v.refunded, 0), currency, locale)} />
       </div>
 
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-              <tr>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tCreated}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tPayment}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tBooking}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tMethod}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.payments.tStatus}</th>
-                <th className="px-4 py-3 font-medium text-right">{t.admin.payments.tAmount}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {payments.map((p) => (
-                <tr key={p.id} className="hover:bg-[var(--background)]">
-                  <td className="px-4 py-3 text-xs">{fmtDateTime(p.created_at, locale)}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{p.id}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{p.booking_id}</td>
-                  <td className="px-4 py-3 text-xs">{tPaymentMethod(t, p.method)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={p.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold">
-                    {fmtMoney(p.amount, p.currency, locale)}
-                  </td>
-                </tr>
-              ))}
-              {payments.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-[var(--muted)]">
-                    {t.admin.payments.noPayments}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <Pagination
-          meta={res.meta}
+      <div className="mb-4 flex flex-col gap-3">
+        <SearchBox placeholder={t.admin.table.searchPayments} clearLabel={t.admin.table.clear} />
+        <FilterPills
+          name="status"
+          value={status}
           basePath="/admin/payments"
-          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+          params={params}
+          options={STATUSES.map((s) => ({
+            value: s,
+            label: s === "all" ? t.admin.table.all : tStatus(t, s),
+            count: s === "all" ? all : count(s) || undefined,
+          }))}
         />
-      </Card>
+      </div>
+
+      <DataTable
+        columns={columns}
+        rows={payments}
+        rowKey={(row) => row.id}
+        rowHref={(row) => (row.booking ? `/admin/bookings/${row.booking.id}` : null)}
+        meta={res.meta}
+        basePath="/admin/payments"
+        params={params}
+        empty={q ? t.admin.table.noResults : p.noPayments}
+        labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+      />
     </div>
   );
 }

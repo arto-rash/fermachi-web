@@ -30,7 +30,8 @@ export function DonutChart({
   const gap = data.length > 1 ? 3 : 0;
 
   return (
-    <Card className="p-5 card-hover">
+    // h-full: in a row of cards it matches its neighbour's height.
+    <Card className="p-5 card-hover h-full">
       <div className="text-sm font-semibold mb-4">{title}</div>
       {total === 0 ? (
         <div className="py-8 text-center text-sm text-[var(--muted)]">{emptyLabel}</div>

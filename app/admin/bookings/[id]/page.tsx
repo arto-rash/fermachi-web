@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { PageHeader } from "@/components/AppShell";
+import { Avatar, Card, CardHeader, StatusBadge } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+import { fmtDateTime, fmtMoney } from "@/lib/format";
+import { getLocale, getT } from "@/lib/locale";
+import { tPaymentMethod, tService } from "@/lib/i18n";
+import { adminGetBooking } from "@/lib/services";
+import { requireRole } from "@/lib/session";
+import type { User } from "@/lib/api-types";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * One booking, read-only: who, what, when, the money, and the conversation.
+ * Deliberately not the member booking page: an admin may perform every
+ * booking action server-side, and a page built for the parties would offer
+ * them all.
+ */
+export default async function AdminBookingPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin");
+  const { id } = await params;
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+
+  let res;
+  try {
+    res = await adminGetBooking(Number(id));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  }
+  const b = res.data;
+  const payments = res.payments ?? [];
+  const bk = t.admin.booking;
+  const money = (v: number | null | undefined) => (v != null ? fmtMoney(v, b.currency, locale) : "–");
+  const quantity =
+    b.quantity != null
+      ? `${b.quantity}${b.listing?.unit ? ` ${b.listing.unit}` : ""}`
+      : b.estimated_hectares != null
+        ? `${b.estimated_hectares} ha`
+        : "–";
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title={b.reference} />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={b.status} />
+        {b.attention_reason && (
+          <span className="badge badge-amber">{t.admin.attention.booking[b.attention_reason] ?? b.attention_reason}</span>
+        )}
+        {b.conversation_id && (
+          <Link href={`/admin/conversations/${b.conversation_id}`} className="btn btn-outline btn-sm ml-auto">
+            {bk.openChat}
+          </Link>
+        )}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader title={bk.parties} />
+          <div className="divide-y divide-[var(--border)]">
+            <Party label={bk.customer} user={b.customer} />
+            <Party label={bk.provider} user={b.provider} />
+            {b.listing && (
+              <Link href={`/admin/listings/${b.listing.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
+                <span className="w-28 shrink-0 text-sm text-[var(--muted)]">{bk.listing}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{b.listing.title}</span>
+              </Link>
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title={bk.details} />
+          <dl className="space-y-2 p-5 text-sm">
+            <Row label={t.admin.bookings.tService} value={tService(t, b.category?.slug, b.category?.name)} />
+            <Row label={bk.requested} value={fmtDateTime(b.requested_at, locale)} />
+            <Row label={bk.scheduled} value={fmtDateTime(b.scheduled_for, locale)} />
+            <Row label={bk.quantity} value={quantity} />
+            <Row label={bk.quoted} value={money(b.quoted_price)} />
+            <Row label={bk.agreed} value={money(b.agreed_price)} />
+            <Row label={bk.final} value={money(b.final_price)} />
+            {b.delivery_fee != null && <Row label={bk.delivery} value={money(b.delivery_fee)} />}
+            {b.provider_done_at && <Row label={bk.providerDone} value={fmtDateTime(b.provider_done_at, locale)} />}
+            {b.customer_done_at && <Row label={bk.customerDone} value={fmtDateTime(b.customer_done_at, locale)} />}
+          </dl>
+          {b.notes && <p className="border-t border-[var(--border)] px-5 py-3 text-sm">{b.notes}</p>}
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader title={bk.payments} />
+        {payments.length === 0 ? (
+          <div className="px-5 py-6 text-sm text-[var(--muted)]">{bk.noPayments}</div>
+        ) : (
+          <ul className="divide-y divide-[var(--border)]">
+            {payments.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                <span className="font-mono text-xs font-semibold">{p.reference ?? `#${p.id}`}</span>
+                <span className="text-xs text-[var(--muted)]">{tPaymentMethod(t, p.method)}</span>
+                <span className="text-xs text-[var(--muted)]">{fmtDateTime(p.created_at, locale)}</span>
+                <span className="ml-auto flex items-center gap-3">
+                  <StatusBadge status={p.status} />
+                  <span className="font-semibold tabular-nums">{fmtMoney(p.amount, p.currency, locale)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Party({ label, user }: { label: string; user: User | null | undefined }) {
+  const body = (
+    <>
+      <span className="w-28 shrink-0 text-sm text-[var(--muted)]">{label}</span>
+      {user ? (
+        <>
+          <Avatar name={user.name} src={user.avatar_url} size={32} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{user.name}</span>
+            {user.phone && <span className="block truncate text-xs text-[var(--muted)]">{user.phone}</span>}
+          </span>
+        </>
+      ) : (
+        <span className="text-sm text-[var(--muted)]">–</span>
+      )}
+    </>
+  );
+  return user ? (
+    <Link href={`/admin/users/${user.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
+      {body}
+    </Link>
+  ) : (
+    <div className="flex items-center gap-3 px-5 py-3">{body}</div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-[var(--muted)]">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}

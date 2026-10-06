@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
-import { AutoRefresh } from "@/components/AutoRefresh";
+import { OverviewCharts } from "@/components/admin/OverviewCharts";
 import { BarChart } from "@/components/Chart";
 import { CollapsibleCard } from "@/components/CollapsibleCard";
 import { DateRangePicker } from "@/components/DateRangePicker";
@@ -9,7 +9,7 @@ import { ExportMenu } from "@/components/ExportMenu";
 import { Pagination } from "@/components/Pagination";
 import { Card, Chevron } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
-import { adminTraffic, adminListingStats, adminVisitors, pickArray } from "@/lib/services";
+import { adminStats, adminTraffic, adminListingStats, adminVisitors, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
 // Intl's `az` month data is incomplete; use the repo's tables everywhere.
@@ -117,7 +117,7 @@ export default async function AdminStatsPage({
   const page = toPage(sp.page);
   const vpage = toPage(sp.vpage);
 
-  const [t, locale, traffic, listings, visitors] = await Promise.all([
+  const [t, locale, traffic, listings, visitors, overview] = await Promise.all([
     getT(),
     getLocale(),
     // A custom range drives its own bucketing; the granularity pills only
@@ -127,6 +127,7 @@ export default async function AdminStatsPage({
     // The log follows the date filter when one is set, so the table always
     // explains the numbers above it.
     adminVisitors({ from, to, page: vpage, per_page: PAGE_SIZE }).catch(() => null),
+    adminStats().catch(() => null),
   ]);
   const s = t.admin.stats;
   const rows = listings ? pickArray(listings) : [];
@@ -195,9 +196,13 @@ export default async function AdminStatsPage({
 
   return (
     <div>
-      {/* The live count goes stale in minutes, so quietly re-pull. */}
-      <AutoRefresh seconds={60} />
+      {/* The live count goes stale in minutes; the admin shell re-pulls every minute. */}
       <PageHeader title={s.title} />
+
+      {/* The all-time picture first; everything under the period row below is scoped to that period. */}
+      <div className="mb-6">
+        <OverviewCharts stats={overview} t={t} />
+      </div>
 
       {/* One control row scoping everything below: period first, then grain. */}
       <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -308,18 +313,19 @@ export default async function AdminStatsPage({
         )}
       </Card>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-6 items-start">
+      {/* Side by side at the same height. */}
+      <div className="grid lg:grid-cols-2 gap-4 mb-6">
         {/* Listing views over the same buckets */}
-        <Card className="p-5">
+        <Card className="p-5 flex flex-col">
           <div className="flex items-center justify-between">
             <div className="text-sm font-bold">{s.listingViews}</div>
             <div className="stat-num text-xl font-bold">{traffic?.totals.listing_views ?? 0}</div>
           </div>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-1 flex-col justify-end">
             {viewBars.every((b) => b.value === 0) ? (
               <div className="py-6 text-center text-sm text-[var(--muted)]">{s.empty}</div>
             ) : (
-              <BarChart data={viewBars} height={110} color="#4f7d5c" showValues={false} />
+              <BarChart data={viewBars} height={220} color="#4f7d5c" showValues={false} />
             )}
           </div>
         </Card>

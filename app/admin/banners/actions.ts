@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiError } from "@/lib/api";
+import { actionError, type ActionResult } from "@/lib/action-result";
 import type { BannerInput } from "@/lib/api-types";
 import {
   adminCreateBanner,
@@ -10,16 +10,8 @@ import {
   uploadImage,
 } from "@/lib/services";
 
-type Result = { ok: true } | { ok: false; message: string };
+type Result = ActionResult;
 
-function err(e: unknown): { ok: false; message: string } {
-  if (e instanceof ApiError) {
-    const b = e.body as { message?: string; errors?: Record<string, string[]> } | null;
-    const detail = b?.errors && Object.values(b.errors).flat().join(" · ");
-    return { ok: false, message: detail || b?.message || e.message };
-  }
-  return { ok: false, message: (e as Error).message };
-}
 
 function revalidate() {
   revalidatePath("/admin/banners");
@@ -32,7 +24,7 @@ export async function createBannerAction(input: BannerInput): Promise<Result> {
     revalidate();
     return { ok: true };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }
 
@@ -42,7 +34,7 @@ export async function updateBannerAction(id: number, input: BannerInput): Promis
     revalidate();
     return { ok: true };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }
 
@@ -52,7 +44,7 @@ export async function deleteBannerAction(id: number): Promise<Result> {
     revalidate();
     return { ok: true };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }
 
@@ -68,6 +60,6 @@ export async function uploadBannerImageAction(formData: FormData): Promise<Uploa
     const res = await uploadImage(file);
     return { ok: true, url: res.url };
   } catch (e) {
-    return err(e);
+    return actionError(e);
   }
 }

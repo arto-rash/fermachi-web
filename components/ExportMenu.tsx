@@ -39,6 +39,10 @@ export function ExportMenu({
   const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<null | "excel" | "pdf">(null);
+  // Said out loud when the file holds fewer rows than the filters match.
+  const [capped, setCapped] = useState<string | null>(null);
+  const noteCap = (d: { rows: unknown[]; total: number }) =>
+    setCapped(d.total > d.rows.length ? t.admin.table.exportCapped(d.rows.length, d.total) : null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,6 +68,7 @@ export function ExportMenu({
     setBusy("excel");
     try {
       const data = await getExportData(type, filters);
+      noteCap(data);
       const XLSX = await import("xlsx");
       const ws = XLSX.utils.aoa_to_sheet([data.headers, ...data.rows]);
       const wb = XLSX.utils.book_new();
@@ -83,6 +88,7 @@ export function ExportMenu({
     setBusy("pdf");
     try {
       const data = await getExportData(type, filters);
+      noteCap(data);
       const head = data.headers.map((h) => `<th>${esc(h)}</th>`).join("");
       const body = data.rows
         .map((r) => `<tr>${r.map((c) => `<td>${esc(String(c))}</td>`).join("")}</tr>`)
@@ -102,7 +108,7 @@ export function ExportMenu({
         </style></head>
         <body>
           <h1>${esc(data.title)}</h1>
-          <div class="meta">Fermachi · ${esc(stamp())} · ${data.rows.length}</div>
+          <div class="meta">Fermachi · ${esc(stamp())} · ${data.rows.length}${data.total > data.rows.length ? ` / ${data.total}` : ""}</div>
           <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
           <script>window.onload=function(){setTimeout(function(){window.print()},150)}</script>
         </body></html>`);
@@ -113,7 +119,12 @@ export function ExportMenu({
   }
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex items-center gap-2">
+      {capped && (
+        <span role="status" className="text-xs font-medium text-[var(--amber)]">
+          {capped}
+        </span>
+      )}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

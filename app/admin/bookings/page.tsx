@@ -1,114 +1,129 @@
 import { PageHeader } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
-import { Pagination } from "@/components/Pagination";
-import { Card, Stat, StatusBadge } from "@/components/ui";
-import { adminListBookings, adminStats, pickArray } from "@/lib/services";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { FilterPills } from "@/components/admin/FilterPills";
+import { SearchBox } from "@/components/admin/SearchBox";
+import { Stat, StatusBadge } from "@/components/ui";
+import { adminInboxCounts, adminListBookings, adminStats, pickArray } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
-import { PAGE_SIZE, toPage } from "@/lib/pagination";
-import { tService } from "@/lib/i18n";
+import { PAGE_SIZE, param, toPage } from "@/lib/pagination";
+import { tService, tStatus } from "@/lib/i18n";
+import type { Booking } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminBookings({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+const STATUSES = ["all", "attention", "pending", "accepted", "in_progress", "completed", "cancelled"] as const;
+const SORTS = ["requested_at", "scheduled_for", "final_price"];
+
+export default async function AdminBookings({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string; attention?: string; q?: string; sort?: string; dir?: string }>;
+}) {
   await requireRole("admin");
-  const { page: pageParam } = await searchParams;
-  const page = toPage(pageParam);
-  const [t, locale, res, stats] = await Promise.all([
+  const sp = await searchParams;
+  const page = toPage(sp.page);
+  // "attention" is the work inbox's filter, kept as ?attention=1 so links from
+  // the home and the nav badge stay stable.
+  const status = sp.attention === "1" ? "attention" : (STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : "all";
+  const attention = status === "attention";
+  const apiStatus = status === "all" || attention ? undefined : status;
+  const q = param(sp.q);
+  const sort = SORTS.includes(sp.sort ?? "") ? sp.sort : undefined;
+  const dir = sp.dir === "asc" ? "asc" : undefined;
+  const [t, locale, res, stats, inbox] = await Promise.all([
     getT(),
     getLocale(),
-    adminListBookings({ page, per_page: PAGE_SIZE }),
+    adminListBookings({ page, per_page: PAGE_SIZE, status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir }),
     adminStats().catch(() => null),
+    adminInboxCounts().catch(() => null),
   ]);
-  const bookings = pickArray(res).sort(
-    (a, b) => +new Date(b.requested_at) - +new Date(a.requested_at),
-  );
-
-  // Aggregate cards from cached /admin/stats (correct across all pages); fall
-  // back to this-page figures when stats is unavailable.
+  const bookings = pickArray(res);
+  const b = t.admin.bookings;
   const total = stats?.bookings?.total ?? res.meta.total;
-  const active = stats?.bookings
-    ? (stats.bookings.accepted ?? 0) + (stats.bookings.in_progress ?? 0)
-    : bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
-  const cancelled = stats?.bookings?.cancelled ?? bookings.filter((b) => b.status === "cancelled").length;
-  const gmv = stats?.payments?.completed_total ?? bookings.reduce((s, b) => s + (b.final_price ?? b.quoted_price ?? 0), 0);
-  const currency = bookings.find((b) => b.currency)?.currency;
+  const active = (stats?.bookings?.accepted ?? 0) + (stats?.bookings?.in_progress ?? 0);
+  const params = { status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir };
+
+  const columns: Column<Booking>[] = [
+    {
+      key: "booking",
+      header: b.tBooking,
+      sort: "requested_at",
+      cell: (row) => (
+        <span className="block min-w-0">
+          <span className="block font-mono text-xs font-semibold">{row.reference}</span>
+          <span className="block truncate text-xs text-[var(--muted)]">{row.listing?.title ?? tService(t, row.category?.slug, row.category?.name)}</span>
+        </span>
+      ),
+    },
+    { key: "customer", header: b.tFarmer, cell: (row) => <span className="text-xs">{row.customer?.name ?? "–"}</span> },
+    { key: "provider", header: t.admin.booking.provider, hideOnPhone: true, cell: (row) => <span className="text-xs">{row.provider?.name ?? "–"}</span> },
+    { key: "scheduled", header: b.tScheduled, sort: "scheduled_for", hideOnPhone: true, cell: (row) => <span className="text-xs">{fmtDateTime(row.scheduled_for, locale)}</span> },
+    {
+      key: "status",
+      header: b.tStatus,
+      cell: (row) => (
+        <span className="inline-flex flex-col items-start gap-1">
+          <StatusBadge status={row.status} />
+          {row.attention_reason && (
+            <span className="badge badge-amber">{t.admin.attention.booking[row.attention_reason] ?? row.attention_reason}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "total",
+      header: b.tTotal,
+      sort: "final_price",
+      align: "right",
+      cell: (row) => <span className="font-semibold tabular-nums">{fmtMoney(row.final_price ?? row.agreed_price ?? row.quoted_price ?? 0, row.currency, locale)}</span>,
+    },
+  ];
 
   return (
     <div>
       <PageHeader
-        title={t.admin.bookings.title}
-        subtitle={t.admin.bookings.summary(total, active)}
-        actions={<ExportMenu type="bookings" />}
+        title={b.title}
+        subtitle={b.summary(total, active)}
+        actions={<ExportMenu type="bookings" filters={{ status: apiStatus, q, attention }} />}
       />
 
-      <div className="grid sm:grid-cols-4 gap-4 mb-6">
-        <Stat label={t.admin.bookings.total} value={total} />
-        <Stat label={t.admin.bookings.activeLabel} value={active} />
-        <Stat label={t.admin.bookings.cancelled} value={cancelled} />
-        <Stat label={t.admin.bookings.gmv} value={fmtMoney(gmv, currency, locale)} />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label={b.total} value={total} />
+        <Stat label={b.activeLabel} value={active} />
+        <Stat label={b.cancelled} value={stats?.bookings?.cancelled ?? 0} />
+        <Stat label={b.gmv} value={fmtMoney(stats?.payments?.completed_total ?? 0, undefined, locale)} />
       </div>
 
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)] border-b">
-              <tr>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tBooking}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tFarmer}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tTractorOwner}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tService}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tQuantity}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tScheduled}</th>
-                <th className="px-4 py-3 font-medium">{t.admin.bookings.tStatus}</th>
-                <th className="px-4 py-3 font-medium text-right">{t.admin.bookings.tTotal}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {bookings.map((b) => (
-                <tr key={b.id} className="hover:bg-[var(--background)]">
-                  <td className="px-4 py-3 font-mono text-xs">{b.reference}</td>
-                  <td className="px-4 py-3 text-xs">{b.customer.name}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{b.listing?.title ?? "–"}</div>
-                    <div className="text-xs text-[var(--muted)]">{b.provider?.name ?? "–"}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    {tService(t, b.category?.slug, b.category?.name)}
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    {b.quantity != null
-                      ? `${b.quantity}${b.listing?.unit ? ` ${b.listing.unit}` : ""}`
-                      : b.estimated_hectares != null
-                        ? `${b.estimated_hectares} ha`
-                        : "–"}
-                  </td>
-                  <td className="px-4 py-3 text-xs">{fmtDateTime(b.scheduled_for, locale)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={b.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold">
-                    {fmtMoney(b.final_price ?? b.quoted_price ?? 0, b.currency, locale)}
-                  </td>
-                </tr>
-              ))}
-              {bookings.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="p-8 text-center text-sm text-[var(--muted)]">
-                    {t.admin.overview.noBookings}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <Pagination
-          meta={res.meta}
+      <div className="mb-4 flex flex-col gap-3">
+        <SearchBox placeholder={t.admin.table.searchBookings} clearLabel={t.admin.table.clear} />
+        <FilterPills
+          name="status"
+          value={status}
           basePath="/admin/bookings"
-          labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+          params={{ q, sort, dir }}
+          options={STATUSES.map((s) => ({
+            value: s,
+            label: s === "all" ? t.admin.table.all : s === "attention" ? t.admin.table.attention : tStatus(t, s),
+            count: s === "attention" ? inbox?.bookings_attention : s === "all" ? total : (stats?.bookings?.[s as "pending"] ?? undefined),
+          }))}
+          hrefFor={(s) => (s === "attention" ? { attention: 1, status: undefined } : undefined)}
         />
-      </Card>
+      </div>
+
+      <DataTable
+        columns={columns}
+        rows={bookings}
+        rowKey={(row) => row.id}
+        rowHref={(row) => `/admin/bookings/${row.id}`}
+        meta={res.meta}
+        basePath="/admin/bookings"
+        params={params}
+        empty={q || status !== "all" ? t.admin.table.noResults : t.admin.overview.noBookings}
+        labels={{ prev: t.pagination.prev, next: t.pagination.next, summary: t.pagination.summary }}
+      />
     </div>
   );
 }
