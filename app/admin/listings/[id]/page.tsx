@@ -7,7 +7,7 @@ import { getLocale, getT } from "@/lib/locale";
 import { adminGetListing } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import { ListingReview } from "./ListingReview";
-import { AuctionRunsCard } from "./AuctionRunsCard";
+// HƏRRAC (disabled): import { AuctionRunsCard } from "./AuctionRunsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -107,6 +107,7 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           shortcuts: t.moderation.shortcuts,
         }}
       />
+      {/* HƏRRAC (disabled): the run-limit editor; its endpoint is off.
       {listing.sale_mode === "auction" && (
         <AuctionRunsCard
           listingId={listing.id}
@@ -122,6 +123,7 @@ export default async function AdminListingReviewPage({ params }: { params: Promi
           }}
         />
       )}
+      */}
       <div className="mt-6">
         <HistoryCard subjectType="listing" subjectId={listing.id} />
       </div>

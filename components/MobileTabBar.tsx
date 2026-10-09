@@ -35,7 +35,7 @@ function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerH
   if (isGuest) {
     return [
       { href: "/", label: t.nav.dashboard, icon: "home", exact: true, match: ["/marketplace"] },
-      { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
+      // HƏRRAC (disabled): { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
       { href: "/ai", label: t.ai.navLabel, icon: "sparkles", match: ["/ai"] },
       { href: registerHref, label: t.login.register, icon: "register", match: ["/register"] },
       { href: "/login", label: t.login.signIn, icon: "login", match: ["/login"] },
@@ -52,7 +52,7 @@ function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerH
   if (isAdmin) {
     return [
       { href: ADMIN_MARKET_HREF, label: t.nav.dashboard, icon: "home", match: ["/marketplace"] },
-      { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
+      // HƏRRAC (disabled): { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
       { href: "/listings", label: t.nav.myListings, icon: "tags", match: ["/listings"] },
       { href: "/profile", label: t.nav.profile, icon: "profile", match: ["/profile"] },
       { href: "/admin", label: t.nav.backToPanel, icon: "shield", exact: true, badge: "total" },
@@ -161,6 +161,7 @@ export function MobileTabBar({
   inPanel = false,
   inbox = null,
   registerHref,
+  tractor,
 }: {
   isGuest: boolean;
   isAdmin?: boolean;
@@ -169,6 +170,8 @@ export function MobileTabBar({
   /** Admin work counts for the tab badges. */
   inbox?: AdminInboxCounts | null;
   registerHref: string;
+  /** Which tractor rows the "+" sheet shows (by account type). */
+  tractor?: { order: boolean; jobs: boolean; invites: boolean };
 }) {
   const t = useT();
   const tabs = useTabs(isGuest, isAdmin, inPanel, registerHref);
@@ -267,7 +270,7 @@ export function MobileTabBar({
           </button>
         )}
       </nav>
-      <ServicesSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
+      <ServicesSheet open={sheetOpen} onClose={() => setSheetOpen(false)} tractor={tractor} />
       {withMenu && <AdminMenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} inbox={inbox} />}
     </>
   );

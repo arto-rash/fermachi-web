@@ -13,6 +13,14 @@ import type {
   AdminInbox,
   AdminInboxCounts,
   AdminUserDetail,
+  OperatorProfile,
+  JobOffer,
+  OperatorCandidates,
+  OperatorInvite,
+  TractorCatalog,
+  TractorAccount,
+  OwnerPlanning,
+  TractorService,
   AdminVisitor,
   AiConversation,
   Banner,
@@ -151,6 +159,123 @@ export interface EquipmentBody {
   /** Service category ids this machine can perform. */
   function_ids?: number[];
   notes?: string | null;
+  // Tractor details; `services` (works with rates) replaces function_ids when sent.
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  horsepower?: number | null;
+  plate_number?: string | null;
+  base_lat?: number | null;
+  base_lng?: number | null;
+  service_radius_km?: number | null;
+  services?: { category_id: number; price_per_ha?: number | null; ha_per_day?: number | null }[];
+}
+
+// ---- Tractor side (FLOWS.md "Traktor işi") ----
+/** The tractor works with reference prices, plus platform terms. */
+export async function getTractorCatalog() {
+  return apiFetch<TractorCatalog>("/tractor-services");
+}
+/** Become (or update) a Texnika sahibi; goes to an admin for approval. */
+export async function submitOwnerProfile(body: { business_name: string; voen: string }) {
+  const r = await apiFetch<Envelope<User>>("/owner-profile", { method: "PUT", body });
+  return r.data;
+}
+export async function getOperatorProfile() {
+  const r = await apiFetch<{ data: OperatorProfile | null }>("/operator-profile");
+  return r.data;
+}
+export interface OperatorProfileBody {
+  experience_years?: number | null;
+  licence_number?: string | null;
+  licence_photo_url: string;
+  bio?: string | null;
+  radius_km?: number | null;
+  is_available?: boolean;
+  min_rate_per_ha?: number | null;
+  machine_type_ids: number[];
+}
+export async function saveOperatorProfile(body: OperatorProfileBody) {
+  return apiFetch<{ data: OperatorProfile; user: User }>("/operator-profile", { method: "PUT", body });
+}
+// ---- Tractor jobs (FLOWS.md "Traktor işi") ----
+export interface TractorJobBody {
+  category_id: number;
+  farm_id?: number | null;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  hectares: number;
+  window_start: string;
+  window_end: string;
+  price_min_per_ha?: number | null;
+  price_max_per_ha?: number | null;
+  notes?: string | null;
+}
+export async function createTractorJob(body: TractorJobBody) {
+  const r = await apiFetch<Envelope<Booking>>("/tractor-jobs", { method: "POST", body });
+  return r.data;
+}
+/** Open jobs my tractors can do (approved owner). */
+export async function getNearbyJobs(query?: { category_id?: number; month?: string }) {
+  const r = await apiFetch<{ data: Booking[] }>("/tractor-jobs/nearby", { query });
+  return r.data;
+}
+export async function getJobOffers(jobId: number) {
+  const r = await apiFetch<{ data: JobOffer[] }>(`/tractor-jobs/${jobId}/offers`);
+  return r.data;
+}
+export interface JobOfferBody {
+  equipment_id: number;
+  price_per_ha: number;
+  start_date: string;
+  end_date: string;
+  self_operated?: boolean;
+  note?: string | null;
+}
+export async function sendJobOffer(jobId: number, body: JobOfferBody) {
+  const r = await apiFetch<Envelope<JobOffer>>(`/tractor-jobs/${jobId}/offers`, { method: "POST", body });
+  return r.data;
+}
+export async function updateJobOffer(id: number, body: JobOfferBody) {
+  const r = await apiFetch<Envelope<JobOffer>>(`/job-offers/${id}`, { method: "PATCH", body });
+  return r.data;
+}
+export async function withdrawJobOffer(id: number) {
+  return apiFetch<Envelope<JobOffer>>(`/job-offers/${id}/withdraw`, { method: "PATCH" });
+}
+export async function acceptJobOffer(id: number) {
+  const r = await apiFetch<Envelope<Booking>>(`/job-offers/${id}/accept`, { method: "PATCH" });
+  return r.data;
+}
+export async function proposeJobDates(jobId: number, start_date: string, end_date: string) {
+  return apiFetch<Envelope<Booking>>(`/tractor-jobs/${jobId}/propose-dates`, { method: "PATCH", body: { start_date, end_date } });
+}
+export async function agreeJobDates(jobId: number) {
+  return apiFetch<Envelope<Booking>>(`/tractor-jobs/${jobId}/agree-dates`, { method: "PATCH" });
+}
+// ---- Operator hire ----
+export async function getJobOperators(jobId: number) {
+  return apiFetch<OperatorCandidates>(`/tractor-jobs/${jobId}/operators`);
+}
+/** Invite an operator at a pay per hectare; inviting yourself assigns you. */
+export async function inviteOperator(jobId: number, operator_id: number, rate_per_ha: number | null) {
+  return apiFetch<unknown>(`/tractor-jobs/${jobId}/invites`, { method: "POST", body: { operator_id, rate_per_ha } });
+}
+export async function listOperatorInvites() {
+  const r = await apiFetch<{ data: OperatorInvite[] }>("/operator-invites");
+  return r.data;
+}
+export async function respondToInvite(id: number, action: "accept" | "decline" | "cancel") {
+  const r = await apiFetch<Envelope<OperatorInvite>>(`/operator-invites/${id}/${action}`, { method: "PATCH" });
+  return r.data;
+}
+export async function withdrawAsOperator(jobId: number) {
+  return apiFetch<unknown>(`/tractor-jobs/${jobId}/operator/withdraw`, { method: "PATCH" });
+}
+/** The owner's year: demand near their tractors, capacity, economics. */
+export async function getOwnerPlanning(year?: number) {
+  const r = await apiFetch<Envelope<OwnerPlanning>>("/owner/planning", { query: { year } });
+  return r.data;
 }
 export async function listEquipment(query?: ListQuery) {
   return apiFetch<Paginated<Equipment>>("/equipment", { query });
@@ -253,7 +378,7 @@ export async function agreeBookingPrice(id: number) {
   return apiFetch<Envelope<Booking>>(`/bookings/${id}/agree-price`, { method: "PATCH" });
 }
 /** Leave a review (1–5 + optional comment) on a completed booking – once per user. */
-export async function reviewBooking(id: number, body: { rating: number; comment?: string }) {
+export async function reviewBooking(id: number, body: { rating: number; comment?: string; reviewee_id?: number }) {
   return apiFetch(`/bookings/${id}/review`, { method: "POST", body });
 }
 /** Provider backs out before work starts (open request reopens; direct booking declines). */
@@ -530,6 +655,11 @@ export interface UpdateProfileBody {
   locale?: string | null;
   home_lat?: number | null;
   home_lng?: number | null;
+  /** Account types (Profile → Hesab növləri). */
+  is_farmer?: boolean;
+  is_seller?: boolean;
+  is_tractor_owner?: boolean;
+  is_operator?: boolean;
 }
 /** Update the current user's profile; returns the updated User. */
 export async function updateProfile(body: UpdateProfileBody) {
@@ -671,6 +801,30 @@ export async function adminInboxCounts() {
   const r = await apiFetch<Envelope<AdminInboxCounts>>("/admin/inbox/counts");
   return r.data;
 }
+// ---- Admin: tractor side ----
+export async function adminTractorApprovals(type?: "owner" | "operator") {
+  return apiFetch<{ data: TractorAccount[]; meta: { total: number } }>("/admin/tractor/approvals", { query: { type, per_page: 50 } });
+}
+export async function adminTractorAccount(userId: number) {
+  const r = await apiFetch<Envelope<TractorAccount>>(`/admin/users/${userId}/tractor`);
+  return r.data;
+}
+export async function adminDecideTractor(userId: number, side: "owner" | "operator", decision: "approve" | "reject", reason?: string) {
+  const r = await apiFetch<Envelope<TractorAccount>>(`/admin/users/${userId}/tractor/${side}/${decision}`, { method: "PATCH", body: { reason } });
+  return r.data;
+}
+export async function adminTractorServices() {
+  return apiFetch<{ data: TractorService[]; fuel_price_per_l: number }>("/admin/tractor/services");
+}
+export async function adminUpdateTractorService(
+  id: number,
+  body: Partial<Pick<TractorService, "reference_price_per_ha" | "fuel_l_per_ha" | "operator_rate_per_ha" | "is_active">>,
+) {
+  return apiFetch<Envelope<TractorService>>(`/admin/tractor/services/${id}`, { method: "PATCH", body });
+}
+export async function adminUpdateTractorSettings(fuel_price_per_l: number) {
+  return apiFetch<{ fuel_price_per_l: number }>("/admin/tractor/settings", { method: "PUT", body: { fuel_price_per_l } });
+}
 /** The admin home: counts plus the first items of every queue. */
 export async function adminInbox() {
   const r = await apiFetch<Envelope<AdminInbox>>("/admin/inbox");
@@ -701,7 +855,8 @@ export async function adminListBookings(query?: AdminQuery) {
 }
 /** One booking, read-only, with its payments (admin booking page). */
 export async function adminGetBooking(id: number) {
-  return apiFetch<{ data: Booking; payments: Payment[] }>(`/admin/bookings/${id}`);
+  // Tractor jobs also carry every offer and operator invite.
+  return apiFetch<{ data: Booking; payments: Payment[]; offers?: JobOffer[]; invites?: OperatorInvite[] }>(`/admin/bookings/${id}`);
 }
 export async function adminListPayments(query?: AdminQuery) {
   return apiFetch<Paginated<Payment>>("/admin/payments", { query });

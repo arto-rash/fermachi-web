@@ -28,7 +28,9 @@ export function hrefFor(n: Notification): string | null {
     if (bookingId && ["auction_won", "auction_sold", "auction_payment_reminder", "auction_unpaid"].includes(type)) {
       return `/bookings/${bookingId}`;
     }
-    return auctionId ? `/auctions/${auctionId}` : "/auctions/mine";
+    // HƏRRAC (disabled): lot pages are parked; restore the line below.
+    // return auctionId ? `/auctions/${auctionId}` : "/auctions/mine";
+    return null;
   }
   switch (n.type) {
     case "open_request":

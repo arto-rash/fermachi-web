@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
 import { Card, Empty } from "@/components/ui";
 import { ListingCard } from "@/components/ListingCard";
-import { listAuctionEvents, listCategories, listCities, listProviderListings, pickArray } from "@/lib/services";
+import { /* HƏRRAC (disabled): listAuctionEvents, */ listCategories, listCities, listProviderListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
@@ -14,17 +14,18 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
   const user = await requireUser();
   const { page: pageParam, new: openNew } = await searchParams;
   const page = toPage(pageParam);
-  const [t, listingsRes, categories, salesRes, cities] = await Promise.all([
+  const [t, listingsRes, categories, /* HƏRRAC (disabled): salesRes, */ cities] = await Promise.all([
     getT(),
     listProviderListings({ page, per_page: PAGE_SIZE }),
     listCategories(),
     // Sales a lot can be filed into. Best-effort: the form still works
     // without them, the lot just runs on its own clock.
-    listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
+    // HƏRRAC (disabled): restore listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
     // Best-effort too: without it the form simply skips the city field.
     listCities().catch(() => []),
   ]);
-  const sales = salesRes?.data ?? [];
+  // HƏRRAC (disabled): no sales to file a lot into; restore `salesRes?.data ?? []`.
+  const sales: never[] = [];
   const listings = pickArray(listingsRes);
 
   return (

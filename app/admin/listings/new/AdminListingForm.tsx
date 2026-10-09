@@ -56,7 +56,8 @@ export function AdminListingForm({
 
   const [categoryId, setCategoryId] = useState<number>(0);
   const [type, setType] = useState<ListingType>("goods");
-  const [saleMode, setSaleMode] = useState<SaleMode>(initialSaleId ? "auction" : "fixed");
+  // HƏRRAC (disabled): always fixed-price; restore `[saleMode, setSaleMode]` and `initialSaleId ? "auction" : "fixed"`.
+  const [saleMode] = useState<SaleMode>("fixed");
   const [lotGrade, setLotGrade] = useState<LotGrade>("reparable");
   const [eventId, setEventId] = useState(initialSaleId ? String(initialSaleId) : "");
   const [unit, setUnit] = useState(UNIT_OPTIONS[0]);
@@ -151,6 +152,7 @@ export function AdminListingForm({
 
       {isGoods && (
         <Card className="p-4 space-y-4">
+          {/* HƏRRAC (disabled): the fixed / auction choice. Uncomment to bring it back.
           <Labeled label={t.auction.form.saleMode}>
             <div className="grid grid-cols-2 gap-2">
               {(["fixed", "auction"] as SaleMode[]).map((m) => (
@@ -170,6 +172,7 @@ export function AdminListingForm({
             </div>
             {isAuction && <p className="mt-1 text-[11px] text-[var(--muted)]">{t.auction.form.auctionHint}</p>}
           </Labeled>
+          */}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input

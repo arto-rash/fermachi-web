@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
 import { Badge, Card, CardHeader, Field } from "@/components/ui";
-import { listCategories, listEquipment, pickArray } from "@/lib/services";
+import { getTractorCatalog, listCategories, listEquipment, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
@@ -13,12 +13,14 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
   await requireUser();
   const { page: pageParam } = await searchParams;
   const page = toPage(pageParam);
-  const [t, res, types, functions] = await Promise.all([
+  const [t, res, types, functions, catalog] = await Promise.all([
     getT(),
     listEquipment({ page, per_page: PAGE_SIZE }),
     listCategories("rental"),
     listCategories("service"),
+    getTractorCatalog().catch(() => null),
   ]);
+  const works = catalog?.data ?? [];
   const equipment = pickArray(res);
 
   return (
@@ -26,13 +28,13 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
       <PageHeader
         title={t.farmer.equipment.title}
         subtitle={t.farmer.equipment.subtitle}
-        actions={<EquipmentDialog types={types} functions={functions} />}
+        actions={<EquipmentDialog types={types} functions={functions} works={works} />}
       />
 
       {equipment.length === 0 ? (
         <Card className="p-12 text-center">
           <p className="text-sm text-[var(--muted)] mb-4">{t.farmer.equipment.noEquipmentBlurb}</p>
-          <EquipmentDialog types={types} functions={functions} />
+          <EquipmentDialog types={types} functions={functions} works={works} />
         </Card>
       ) : (
         <div className="grid lg:grid-cols-2 gap-4">
@@ -44,7 +46,7 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
                 action={
                   <div className="flex items-center gap-2">
                     <Badge tone="green">{e.type_name}</Badge>
-                    <EquipmentDialog types={types} functions={functions} equipment={e} compact />
+                    <EquipmentDialog types={types} functions={functions} works={works} equipment={e} compact />
                   </div>
                 }
               />

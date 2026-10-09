@@ -15,6 +15,7 @@ import { setLocaleAction } from "@/app/locale/actions";
 import type { ThemeMode } from "@/lib/theme";
 import type { User } from "@/lib/api-types";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
+import { AccountTypesCard } from "./AccountTypesCard";
 
 /**
  * Profile, as in the app (features/profile/profile_screen.dart): the photo,
@@ -40,6 +41,9 @@ export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
       <AccountCard user={user} country={country} onSaved={() => router.refresh()} />
 
       {user.is_seller && <SellerCard user={user} onSaved={() => router.refresh()} />}
+
+      {/* Fermer / Təchizatçı / Texnika sahibi / Operator. */}
+      <AccountTypesCard user={user} />
 
       <Card className="p-4">
         <SectionHeader title={t.profile.language} />

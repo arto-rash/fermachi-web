@@ -25,15 +25,19 @@ export function activityHref(a: AdminActivity): string | null {
     case "conversation":
       return id ? `/admin/conversations/${id}` : null;
     case "auction":
-      return id ? `/auctions/${id}` : null;
+      // HƏRRAC (disabled): restore `id ? `/auctions/${id}` : null`.
+      return null;
     case "auction_event":
-      return id ? `/admin/auctions/sales/${id}` : "/admin/auctions/sales";
+      // HƏRRAC (disabled): restore `id ? `/admin/auctions/sales/${id}` : "/admin/auctions/sales"`.
+      return null;
     case "banner":
       return "/admin/banners";
     case "legal":
       return "/admin/legal";
     case "settings":
-      return "/admin/settings";
+      return a.action === "settings.tractor_updated" ? "/admin/tractor-prices" : "/admin/settings";
+    case "tractor_service":
+      return "/admin/tractor-prices";
     default:
       return null;
   }
@@ -52,6 +56,12 @@ export function activityDetail(a: AdminActivity, t: Dict): string | null {
   if (a.action === "listing.auction_runs_set") {
     const show = (v: unknown) => (v == null ? h.houseLimit : String(v));
     parts.push(h.runs(show(m.from), show(m.to)));
+  }
+  // Price edits: "field: from → to".
+  if (m.changes && typeof m.changes === "object") {
+    for (const [k, v] of Object.entries(m.changes as Record<string, { from: unknown; to: unknown }>)) {
+      parts.push(`${h.field[k] ?? k}: ${v.from ?? "–"} → ${v.to ?? "–"}`);
+    }
   }
   if (Array.isArray(m.fields) && m.fields.length > 0) {
     // Crop corners and sizes are one change to a person: "the photo".

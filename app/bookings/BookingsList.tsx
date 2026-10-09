@@ -27,7 +27,46 @@ type HintTone = "act" | "wait";
  * the orders list shows at a glance whose move it is. "act" = your move (amber),
  * "wait" = waiting on the other side (blue).
  */
-function bookingHint(b: Booking, selling: boolean, t: Dict): { label: string; tone: HintTone; icon: IconName } | null {
+type Hint = { label: string; tone: HintTone; icon: IconName } | null;
+
+/** A tractor job's next step, by its stage and my side of it (cards.dart _tractorHint). */
+function tractorHint(b: Booking, t: Dict): Hint {
+  const B = t.farmer.bookings;
+  const j = t.tractorJob;
+  const role = b.my_role;
+  switch (b.stage) {
+    case "open":
+      return role === "customer"
+        ? (b.offers_count ?? 0) > 0
+          ? { label: j.hintPickOffer, tone: "act", icon: "list" }
+          : { label: j.stage.open, tone: "wait", icon: "hourglass" }
+        : null;
+    case "needs_operator":
+      return role === "provider"
+        ? { label: j.hintFindOperator, tone: "act", icon: "person" }
+        : { label: j.hintWaitOperator, tone: "wait", icon: "hourglass" };
+    case "awaiting_funding":
+      return role === "customer" ? { label: B.hintFund, tone: "act", icon: "card" } : { label: B.hintWaitPayment, tone: "wait", icon: "hourglass" };
+    case "ready":
+    case "in_progress":
+      return role === "customer" ? { label: B.hintWaitWork, tone: "wait", icon: "sync" } : { label: B.hintDoWork, tone: "act", icon: "wrench" };
+    case "awaiting_confirmation":
+      return role === "customer"
+        ? { label: B.hintConfirm, tone: "act", icon: "checkDone" }
+        : { label: B.hintWaitCustomerConfirm, tone: "wait", icon: "hourglass" };
+    case "completed":
+      return b.has_my_review ? null : { label: B.hintReview, tone: "act", icon: "star" };
+  }
+  return null;
+}
+
+/** Which side of a booking I'm on (an operator is neither customer nor owner). */
+function isSelling(b: Booking, meId: number): boolean {
+  return b.my_role ? b.my_role !== "customer" : b.provider?.id === meId;
+}
+
+function bookingHint(b: Booking, selling: boolean, t: Dict): Hint {
+  if (b.kind === "tractor_job") return tractorHint(b, t);
   const B = t.farmer.bookings;
   const isCustomer = !selling;
   const isOrder = b.kind === "order";
@@ -65,14 +104,18 @@ export function BookingsList({
   bookings,
   initialMeta,
   meId,
+  roles = [],
 }: {
   bookings: Booking[];
   initialMeta: PageMeta;
   meId: number;
+  /** Extra sides for tractor accounts: "provider" (owner) and/or "operator". */
+  roles?: ("provider" | "operator")[];
 }) {
   const t = useT();
   const { locale } = useLocale();
   const [statusKey, setStatusKey] = useState<StatusKey>("active");
+  const [role, setRole] = useState<"all" | "customer" | "provider" | "operator">("all");
   const [all, setAll] = useState<Booking[]>(bookings);
   const [meta, setMeta] = useState<PageMeta>(initialMeta);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -107,13 +150,16 @@ export function BookingsList({
     const statuses = STATUS_SETS[statusKey];
     return all
       .filter((b) => statuses === null || statuses.includes(b.status))
-      .map((b, i) => ({ b, i, hint: bookingHint(b, b.provider?.id === meId, t) }))
+      .filter((b) =>
+        role === "customer" ? !isSelling(b, meId) : role === "provider" ? b.provider?.id === meId : role === "operator" ? b.operator?.id === meId : true,
+      )
+      .map((b, i) => ({ b, i, hint: bookingHint(b, isSelling(b, meId), t) }))
       .sort((x, y) => {
         const xa = x.hint?.tone === "act";
         const ya = y.hint?.tone === "act";
         return xa === ya ? x.i - y.i : xa ? -1 : 1;
       });
-  }, [all, statusKey, meId, t]);
+  }, [all, statusKey, role, meId, t]);
 
   // Infinite scroll, and (as in the app) a status filter that leaves too few
   // rows keeps pulling pages until the screen is filled.
@@ -155,13 +201,30 @@ export function BookingsList({
         ))}
       </div>
 
+      {roles.length > 0 && (
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 min-[600px]:mx-0 min-[600px]:px-0">
+          {(
+            [
+              ["all", t.tractorJob.roleAll],
+              ["customer", t.tractorJob.roleMine],
+              ...(roles.includes("provider") ? [["provider", t.tractorJob.roleOwner]] : []),
+              ...(roles.includes("operator") ? [["operator", t.tractorJob.roleOperator]] : []),
+            ] as [typeof role, string][]
+          ).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setRole(k)} className={pillClass(role === k, true)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Phone: one column. Laptop: two, each row as tall as its taller card. */}
       {items.length > 0 && (
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-3 lg:space-y-0">
       {items.map(({ b, hint }) => {
-        const selling = b.provider?.id === meId;
+        const selling = isSelling(b, meId);
         const counterparty = selling ? b.customer : b.provider;
-        const price = b.final_price ?? b.quoted_price;
+        const price = b.final_price ?? (b.kind === "tractor_job" ? b.agreed_price : b.quoted_price);
         return (
           <Link
             key={b.id}

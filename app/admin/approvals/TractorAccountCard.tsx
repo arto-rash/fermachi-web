@@ -1,0 +1,196 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { useLocale, useT } from "@/components/LocaleProvider";
+import { Avatar, Badge, Card, Icon } from "@/components/ui";
+import type { BadgeTone } from "@/components/StatusBadge";
+import { Sheet } from "@/components/Sheet";
+import { relative } from "@/lib/format";
+import { tService } from "@/lib/i18n";
+import type { ApprovalState, TractorAccount } from "@/lib/api-types";
+import { trimNum } from "@/lib/tractor";
+import { decideTractorAction } from "./actions";
+
+const TONE: Record<ApprovalState, BadgeTone> = { none: "gray", pending: "amber", approved: "green", rejected: "red" };
+
+/**
+ * One account's tractor side as an admin reviews it: the owner's company and
+ * VÖEN, the operator's licence and machines, and approve / reject (with a
+ * reason the member sees) for whichever is waiting. Used by the approvals
+ * queue and the user page.
+ */
+export function TractorAccountCard({ account: a, linkUser = true }: { account: TractorAccount; linkUser?: boolean }) {
+  const t = useT();
+  const A = t.adminTractor;
+  const s = t.accountTypes;
+  const { locale } = useLocale();
+  const status = (x: ApprovalState) =>
+    ({ none: s.statusNone, pending: s.statusPending, approved: s.statusApproved, rejected: s.statusRejected })[x];
+  const u = a.user;
+  const profile = a.operator?.profile;
+
+  const head = (
+    <div className="flex items-center gap-3">
+      <Avatar name={u.name} src={u.avatar_url} size={44} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-bold">{u.name}</div>
+        <div className="truncate text-sm text-[var(--muted)]">{u.phone ?? u.email}</div>
+      </div>
+      {a.tractor_strikes > 0 && (
+        <Badge tone="red">
+          {A.strikes}: {a.tractor_strikes}
+        </Badge>
+      )}
+    </div>
+  );
+
+  return (
+    <Card className="space-y-4 p-4">
+      {linkUser ? (
+        <Link href={`/admin/users/${u.id}`} className="block hover:opacity-80">
+          {head}
+        </Link>
+      ) : (
+        head
+      )}
+
+      {a.owner && (
+        <Side
+          title={A.owner}
+          badge={<Badge tone={TONE[a.owner.status]}>{status(a.owner.status)}</Badge>}
+          rows={[
+            [A.company, a.owner.business_name ?? "–"],
+            [A.voen, a.owner.voen ?? "–"],
+            [A.tractors, String(a.owner.tractors)],
+          ]}
+          since={a.owner.status === "pending" && a.owner.submitted_at ? relative(a.owner.submitted_at, locale) : null}
+          reason={a.owner.status === "rejected" ? a.owner.rejection_reason : null}
+          actions={a.owner.status === "pending" ? <Decide userId={u.id} side="owner" /> : null}
+        />
+      )}
+
+      {a.operator && (
+        <Side
+          title={A.operator}
+          badge={<Badge tone={TONE[a.operator.status]}>{status(a.operator.status)}</Badge>}
+          rows={[
+            [A.licenceNumber, profile?.licence_number ?? "–"],
+            [A.experience, profile?.experience_years != null ? A.years(profile.experience_years) : "–"],
+            [A.machines, (profile?.machine_types ?? []).map((c) => tService(t, c.slug, c.name)).join(", ") || "–"],
+            [A.radius, profile ? `${profile.radius_km} km` : "–"],
+            [A.minRate, profile?.min_rate_per_ha != null ? `${trimNum(profile.min_rate_per_ha)} ₼/ha` : "–"],
+          ]}
+          photo={profile?.licence_photo_url ?? null}
+          photoLabel={A.licence}
+          since={a.operator.status === "pending" && a.operator.submitted_at ? relative(a.operator.submitted_at, locale) : null}
+          reason={a.operator.status === "rejected" ? a.operator.rejection_reason : null}
+          actions={a.operator.status === "pending" ? <Decide userId={u.id} side="operator" /> : null}
+        />
+      )}
+    </Card>
+  );
+}
+
+function Side({
+  title,
+  badge,
+  rows,
+  photo,
+  photoLabel,
+  since,
+  reason,
+  actions,
+}: {
+  title: string;
+  badge: React.ReactNode;
+  rows: [string, string][];
+  photo?: string | null;
+  photoLabel?: string;
+  since: string | null;
+  reason: string | null;
+  actions: React.ReactNode;
+}) {
+  const t = useT();
+  return (
+    <div className="space-y-2 rounded-xl border border-[var(--border)] p-3">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 font-semibold">{title}</span>
+        {since && <span className="text-xs text-[var(--muted)]">{t.moderation.submitted(since)}</span>}
+        {badge}
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-[var(--muted)]">{k}</dt>
+            <dd className="min-w-0 break-words font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {photo && (
+        <a href={photo} target="_blank" rel="noreferrer" className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo} alt={photoLabel} className="max-h-48 rounded-lg border border-[var(--border)] object-contain" />
+        </a>
+      )}
+      {reason && <p className="text-sm text-[var(--danger)]">{t.accountTypes.reason(reason)}</p>}
+      {actions}
+    </div>
+  );
+}
+
+function Decide({ userId, side }: { userId: number; side: "owner" | "operator" }) {
+  const t = useT();
+  const A = t.adminTractor;
+  const router = useRouter();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function decide(decision: "approve" | "reject") {
+    setError(null);
+    start(async () => {
+      const r = await decideTractorAction(userId, side, decision, decision === "reject" ? reason.trim() : undefined);
+      if (!r.ok) return setError(r.message);
+      setRejecting(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="flex gap-2 pt-1">
+      <button type="button" disabled={pending} onClick={() => setRejecting(true)} className="btn btn-outline flex-1 justify-center disabled:opacity-50">
+        <Icon name="closeCircle" size={18} />
+        {A.reject}
+      </button>
+      <button type="button" disabled={pending} onClick={() => decide("approve")} className="btn btn-primary flex-1 justify-center disabled:opacity-50">
+        <Icon name="checkCircle" size={18} />
+        {A.approve}
+      </button>
+      {error && !rejecting && <p className="text-sm text-[var(--danger)]">{error}</p>}
+      <Sheet open={rejecting} onClose={() => setRejecting(false)} title={A.reject}>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">{A.rejectReason}</span>
+          <textarea
+            className="input min-h-[80px]"
+            value={reason}
+            maxLength={300}
+            placeholder={A.rejectPlaceholder}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        {error && <p className="mt-2 text-sm text-[var(--danger)]">{error}</p>}
+        <button
+          type="button"
+          disabled={pending || !reason.trim()}
+          onClick={() => decide("reject")}
+          className="btn btn-danger mt-4 w-full justify-center disabled:opacity-50"
+        >
+          {A.reject}
+        </button>
+      </Sheet>
+    </div>
+  );
+}

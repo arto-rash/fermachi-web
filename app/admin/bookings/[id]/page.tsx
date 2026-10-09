@@ -10,6 +10,7 @@ import { tPaymentMethod, tService } from "@/lib/i18n";
 import { adminGetBooking } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import type { User } from "@/lib/api-types";
+import { dateRange, tractorLabel, trimNum } from "@/lib/tractor";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,9 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
   }
   const b = res.data;
   const payments = res.payments ?? [];
+  const tractor = b.kind === "tractor_job";
+  const A = t.adminTractor;
+  const j = t.tractorJob;
   const bk = t.admin.booking;
   const money = (v: number | null | undefined) => (v != null ? fmtMoney(v, b.currency, locale) : "–");
   const quantity =
@@ -48,6 +52,7 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
 
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={b.status} />
+        {tractor && b.stage && <span className="badge badge-blue">{j.stage[b.stage] ?? b.stage}</span>}
         {b.attention_reason && (
           <span className="badge badge-amber">{t.admin.attention.booking[b.attention_reason] ?? b.attention_reason}</span>
         )}
@@ -63,7 +68,8 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
           <CardHeader title={bk.parties} />
           <div className="divide-y divide-[var(--border)]">
             <Party label={bk.customer} user={b.customer} />
-            <Party label={bk.provider} user={b.provider} />
+            <Party label={tractor ? j.owner : bk.provider} user={b.provider} />
+            {tractor && <Party label={A.operator} user={b.operator} />}
             {b.listing && (
               <Link href={`/admin/listings/${b.listing.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--border-soft)]">
                 <span className="w-28 shrink-0 text-sm text-[var(--muted)]">{bk.listing}</span>
@@ -78,7 +84,18 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
           <dl className="space-y-2 p-5 text-sm">
             <Row label={t.admin.bookings.tService} value={tService(t, b.category?.slug, b.category?.name)} />
             <Row label={bk.requested} value={fmtDateTime(b.requested_at, locale)} />
-            <Row label={bk.scheduled} value={fmtDateTime(b.scheduled_for, locale)} />
+            {tractor ? (
+              <>
+                <Row label={j.window} value={dateRange(b.window_start, b.window_end, locale)} />
+                <Row label={j.workDays} value={dateRange(b.start_date, b.end_date, locale)} />
+                <Row label={j.tractor} value={b.tractor ? tractorLabel(b.tractor) : "–"} />
+                <Row label={j.priceRange} value={`${trimNum(b.price_min_per_ha ?? 0)}–${trimNum(b.price_max_per_ha ?? 0)} ₼/ha`} />
+                {b.price_per_ha != null && <Row label={j.agreed} value={j.perHa(trimNum(b.price_per_ha))} />}
+                {b.actual_hectares != null && <Row label={j.worked} value={`${trimNum(b.actual_hectares)} ha`} />}
+              </>
+            ) : (
+              <Row label={bk.scheduled} value={fmtDateTime(b.scheduled_for, locale)} />
+            )}
             <Row label={bk.quantity} value={quantity} />
             <Row label={bk.quoted} value={money(b.quoted_price)} />
             <Row label={bk.agreed} value={money(b.agreed_price)} />
@@ -106,11 +123,64 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
                   <StatusBadge status={p.status} />
                   <span className="font-semibold tabular-nums">{fmtMoney(p.amount, p.currency, locale)}</span>
                 </span>
+                {/* Where the money goes (tractor jobs split three ways). */}
+                {tractor && p.payout_amount != null && (
+                  <span className="w-full text-xs text-[var(--muted)]">
+                    {A.split}: {A.ownerShare} {money(p.payout_amount)} · {A.operatorShare} {money(p.operator_payout_amount ?? 0)} · {A.commission}{" "}
+                    {money(p.commission_amount)}
+                    {(p.refunded_amount ?? 0) > 0 && ` · ${j.refunded} ${money(p.refunded_amount)}`}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
+
+      {tractor && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={A.offers} />
+            {(res.offers ?? []).length === 0 ? (
+              <div className="px-5 py-6 text-sm text-[var(--muted)]">{j.noOffers}</div>
+            ) : (
+              <ul className="divide-y divide-[var(--border)]">
+                {(res.offers ?? []).map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{o.provider?.name ?? "–"}</span>
+                      <span className="block truncate text-xs text-[var(--muted)]">
+                        {[o.equipment ? tractorLabel(o.equipment) : null, dateRange(o.start_date, o.end_date, locale)].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="badge badge-gray">{A.offerStatus[o.status] ?? o.status}</span>
+                    <span className="font-semibold tabular-nums">{j.perHa(trimNum(o.price_per_ha))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title={A.invites} />
+            {(res.invites ?? []).length === 0 ? (
+              <div className="px-5 py-6 text-sm text-[var(--muted)]">–</div>
+            ) : (
+              <ul className="divide-y divide-[var(--border)]">
+                {(res.invites ?? []).map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{i.operator?.name ?? "–"}</span>
+                      <span className="block truncate text-xs text-[var(--muted)]">{fmtDateTime(i.created_at, locale)}</span>
+                    </span>
+                    <span className="badge badge-gray">{j.inviteStatus[i.status] ?? i.status}</span>
+                    <span className="font-semibold tabular-nums">{j.perHa(trimNum(i.rate_per_ha))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

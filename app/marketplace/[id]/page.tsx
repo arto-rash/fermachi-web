@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound /* HƏRRAC (disabled): , redirect */ } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { ContactReveal } from "./ContactReveal";
 import { Avatar, Card, Icon, SectionHeader, Stars, StatusBadge } from "@/components/ui";
@@ -41,10 +41,11 @@ export async function generateMetadata({
     return { title: "–", robots: { index: false, follow: false } };
   }
 
-  // A lot lives at /auctions/{id}; this URL only redirects there.
-  if (listing.sale_mode === "auction" && listing.auction) {
-    return { alternates: { canonical: `/auctions/${listing.auction.id}` } };
-  }
+  // HƏRRAC (disabled): the API 404s lots now, so this never runs.
+  // // A lot lives at /auctions/{id}; this URL only redirects there.
+  // if (listing.sale_mode === "auction" && listing.auction) {
+  //   return { alternates: { canonical: `/auctions/${listing.auction.id}` } };
+  // }
 
   const where = [listing.category?.name, listing.provider?.name].filter(Boolean).join(" · ");
   const description = listing.description?.trim()
@@ -89,10 +90,11 @@ export default async function ListingDetailPage({
     throw e;
   }
 
-  // A lot is bid on, not ordered: its home is the auction page.
-  if (listing.sale_mode === "auction" && listing.auction) {
-    redirect(`/auctions/${listing.auction.id}`);
-  }
+  // HƏRRAC (disabled): the API 404s lots now, so this never runs.
+  // // A lot is bid on, not ordered: its home is the auction page.
+  // if (listing.sale_mode === "auction" && listing.auction) {
+  //   redirect(`/auctions/${listing.auction.id}`);
+  // }
 
   const isGuest = !user;
   const canOrder = !!user && !user.roles.includes("admin");

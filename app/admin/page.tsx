@@ -136,30 +136,47 @@ function queues(inbox: AdminInbox, t: T, locale: Locale): QueueProps[] {
       })),
     },
     {
-      id: "auctions",
-      title: ib.auctions,
-      icon: "gavel",
-      count: inbox.counts.auctions_attention,
-      href: "/admin/auctions",
-      rows: [
-        ...inbox.auctions.map((a) => ({
-          key: `a${a.id}`,
-          href: `/auctions/${a.id}`,
-          lead: thumb(a.listing?.photos?.[0] ?? a.listing?.photo_url),
-          title: a.listing?.title ?? `#${a.id}`,
-          sub: a.listing?.provider?.name ?? "",
-          chip: a.attention_reason ? at.auction[a.attention_reason] : undefined,
-        })),
-        ...inbox.sales.map((e) => ({
-          key: `e${e.id}`,
-          href: `/admin/auctions/sales/${e.id}`,
-          lead: thumb(e.photo_url),
-          title: e.title,
-          sub: `${ib.sale} · ${relative(e.starts_at, locale)}`,
-          chip: at.auction.sale_unpublished,
-        })),
-      ],
+      id: "approvals",
+      title: ib.approvals,
+      icon: "tractor",
+      count: inbox.counts.approvals_pending ?? 0,
+      href: "/admin/approvals",
+      rows: (inbox.approvals ?? []).map((a) => ({
+        key: `u${a.user.id}`,
+        href: `/admin/users/${a.user.id}`,
+        lead: <Avatar name={a.user.name} src={a.user.avatar_url} size={44} />,
+        title: a.user.name,
+        sub: [a.owner?.status === "pending" ? t.adminTractor.owner : null, a.operator?.status === "pending" ? t.adminTractor.operator : null]
+          .filter(Boolean)
+          .join(" · "),
+      })),
     },
+    // HƏRRAC (disabled): the auction queue. Uncomment to bring it back.
+    // {
+    //   id: "auctions",
+    //   title: ib.auctions,
+    //   icon: "gavel",
+    //   count: inbox.counts.auctions_attention,
+    //   href: "/admin/auctions",
+    //   rows: [
+    //     ...inbox.auctions.map((a) => ({
+    //       key: `a${a.id}`,
+    //       href: `/auctions/${a.id}`,
+    //       lead: thumb(a.listing?.photos?.[0] ?? a.listing?.photo_url),
+    //       title: a.listing?.title ?? `#${a.id}`,
+    //       sub: a.listing?.provider?.name ?? "",
+    //       chip: a.attention_reason ? at.auction[a.attention_reason] : undefined,
+    //     })),
+    //     ...inbox.sales.map((e) => ({
+    //       key: `e${e.id}`,
+    //       href: `/admin/auctions/sales/${e.id}`,
+    //       lead: thumb(e.photo_url),
+    //       title: e.title,
+    //       sub: `${ib.sale} · ${relative(e.starts_at, locale)}`,
+    //       chip: at.auction.sale_unpublished,
+    //     })),
+    //   ],
+    // },
   ];
 }
 

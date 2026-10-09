@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
-import { getBooking, listConversations, pickArray } from "@/lib/services";
+import { getBooking, getJobOffers, getJobOperators, listConversations, pickArray } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { BookingDetailView } from "./BookingDetailView";
+import { TractorJobView } from "./TractorJobView";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,22 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
   if (conversationId == null) {
     const convos = await listConversations().then(pickArray).catch(() => []);
     conversationId = convos.find((c) => c.booking_id === booking.id)?.id ?? null;
+  }
+
+  if (booking.kind === "tractor_job") {
+    // The farmer sees every offer; an owner sees only their own.
+    const offers = booking.stage === "open" ? await getJobOffers(booking.id).catch(() => []) : [];
+    // The owner picks the operator while the job has none.
+    const candidates =
+      booking.my_role === "provider" && !booking.operator && ["needs_operator", "awaiting_funding", "ready"].includes(booking.stage ?? "")
+        ? await getJobOperators(booking.id).catch(() => null)
+        : null;
+    return (
+      <div>
+        <PageHeader title={`#${booking.reference}`} />
+        <TractorJobView booking={booking} offers={offers} me={user} conversationId={conversationId} candidates={candidates} />
+      </div>
+    );
   }
 
   return (

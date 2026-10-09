@@ -201,10 +201,12 @@ export function AddListingDialog({
   // Goods can be sold at a price or auctioned to the highest bidder. A lot that
   // is already running is frozen: bidders bid on what they saw.
   const editingAuction = editing?.auction ?? null;
-  const auctionLocked =
-    !!editingAuction && editingAuction.status !== "draft" &&
-    ["scheduled", "live", "sold", "reserve_not_met"].includes(editingAuction.status);
-  const [saleMode, setSaleMode] = useState<SaleMode>(editing?.sale_mode ?? "fixed");
+  // HƏRRAC (disabled): only the sale-mode choice read this.
+  // const auctionLocked =
+  //   !!editingAuction && editingAuction.status !== "draft" &&
+  //   ["scheduled", "live", "sold", "reserve_not_met"].includes(editingAuction.status);
+  // HƏRRAC (disabled): always fixed-price; restore `editing?.sale_mode ?? "fixed"`.
+  const [saleMode, setSaleMode] = useState<SaleMode>("fixed");
   const isAuction = isGoods && saleMode === "auction";
   const [lotGrade, setLotGrade] = useState<LotGrade>(editing?.lot_grade ?? "reparable");
   // A lot filed into a dated sale closes with the sale, so it is not asked
@@ -229,7 +231,7 @@ export function AddListingDialog({
     setPhotoUrl(editing?.photo_url ?? "");
     setVideoUrl(editing?.video_url ?? "");
     setUnitMode(editing?.unit ? (UNIT_OPTIONS.includes(editing.unit) ? editing.unit : "other") : "");
-    setSaleMode(editing?.sale_mode ?? "fixed");
+    setSaleMode("fixed"); // HƏRRAC (disabled): restore `editing?.sale_mode ?? "fixed"`.
     setLotGrade(editing?.lot_grade ?? "reparable");
     setEventId("");
     setCity(initialCity(cities, editing, defaultRegion));
@@ -380,6 +382,7 @@ export function AddListingDialog({
               <div className={step === 3 ? "space-y-5" : "hidden"}>
               {/* Goods can be sold at a price or auctioned. Rentals and services
                   are always priced, so the choice only shows for goods. */}
+              {/* HƏRRAC (disabled): the fixed / auction choice. Uncomment to bring it back.
               {isGoods && (
                 <div>
                   <span className="mb-1.5 block text-sm font-semibold">{t.auction.form.saleMode}</span>
@@ -410,6 +413,7 @@ export function AddListingDialog({
                   )}
                 </div>
               )}
+              */}
 
               {isAuction && (
                 <div className="space-y-4">

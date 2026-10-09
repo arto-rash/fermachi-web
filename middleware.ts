@@ -10,12 +10,13 @@ const PROTECTED_PREFIXES = [
   "/farms",
   "/equipment",
   "/requests",
-  "/auctions/mine",
+  // HƏRRAC (disabled): "/auctions/mine",
   "/admin",
   "/messages",
   "/profile",
   "/support",
   "/notifications",
+  "/tractor",
 ];
 const TOKEN_COOKIE = "hf_token";
 
@@ -44,7 +45,7 @@ export const config = {
     "/farms/:path*",
     "/equipment/:path*",
     "/requests/:path*",
-    "/auctions/mine/:path*",
+    // HƏRRAC (disabled): "/auctions/mine/:path*",
     "/admin/:path*",
     "/messages/:path*",
     "/profile/:path*",

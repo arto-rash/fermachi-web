@@ -53,12 +53,15 @@ export function OrderWizard({
   listings,
   initialListingId = null,
   defaultRequest = false,
+  tractorOpen = false,
 }: {
   farms: Farm[];
   categories: Category[];
   listings: Listing[];
   initialListingId?: number | null;
   defaultRequest?: boolean;
+  /** Tractor work is ordered through the tractor-job wizard. */
+  tractorOpen?: boolean;
 }) {
   const t = useT();
   const [request, setRequest] = useState(defaultRequest && initialListingId == null);
@@ -76,7 +79,7 @@ export function OrderWizard({
         ]}
       />
       {request ? (
-        <PostRequest farms={farms} categories={categories} />
+        <PostRequest farms={farms} categories={categories} tractorOpen={tractorOpen} />
       ) : (
         <BookListing farms={farms} categories={categories} listings={listings} presetId={null} />
       )}
@@ -670,7 +673,7 @@ function BookListing({
 }
 
 // ---------------------------------------------------------------- Open request
-function PostRequest({ farms, categories }: { farms: Farm[]; categories: Category[] }) {
+function PostRequest({ farms, categories, tractorOpen }: { farms: Farm[]; categories: Category[]; tractorOpen: boolean }) {
   const t = useT();
   const F = t.bookFlow;
   const { locale } = useLocale();
@@ -758,6 +761,8 @@ function PostRequest({ farms, categories }: { farms: Farm[]; categories: Categor
               key={c.id}
               type="button"
               onClick={() => {
+                // Tractor work has its own order (offers, a date window, a price range).
+                if (tractorOpen && c.tractor_work) return router.push(`/tractor/new?work=${c.id}`);
                 setCategoryId(c.id);
                 setError(null);
                 setStep(2);

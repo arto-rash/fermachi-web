@@ -16,7 +16,7 @@ import { RealtimeBridge } from "./RealtimeBridge";
 import { WhatsAppHeaderLink } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
-import { adminInboxCounts, getContact, listConversations, listNotifications } from "@/lib/services";
+import { adminInboxCounts, getContact, getTractorCatalog, listConversations, listNotifications } from "@/lib/services";
 import { ADMIN_MARKET_HREF, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { loginHref } from "@/lib/guest";
 import type { User } from "@/lib/api-types";
@@ -36,7 +36,7 @@ type NavItem = { key: string; href: string; icon: IconName; exact?: boolean; mat
 const MEMBER_NAV: NavItem[] = [
   // Home is the marketplace, as in the app (one screen, not Əsas + Kəşf et).
   { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace", "/book"] },
-  { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions", "/auctions/mine"] },
+  // HƏRRAC (disabled): { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions", "/auctions/mine"] },
   { key: "news", href: "/blog", icon: "news" },
   { key: "myOrders", href: "/bookings", icon: "receipt" },
   { key: "myListings", href: "/listings", icon: "tags" },
@@ -53,7 +53,7 @@ const MEMBER_NAV: NavItem[] = [
 // the product. Everything else needs an account, so it isn't advertised here.
 const GUEST_NAV: NavItem[] = [
   { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace"] },
-  { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions"] },
+  // HƏRRAC (disabled): { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions"] },
   // The assistant is the product's differentiator, so guests see it too — the
   // link just goes through sign-in.
   { key: "ai", href: loginHref("/ai", "ai"), icon: "sparkles" },
@@ -81,7 +81,22 @@ export async function AppShell({
     ? GUEST_NAV
     : isAdmin
       ? MEMBER_NAV.map((n) => (n.key === "dashboard" ? { ...n, href: ADMIN_MARKET_HREF } : n))
-      : MEMBER_NAV;
+      : [...MEMBER_NAV];
+
+  // Tractor entries by account type: a farmer orders work (once it's open),
+  // an owner finds nearby jobs, an operator answers invites. Best-effort: no catalog, no farmer entry.
+  const tractorOpen = !!user?.is_farmer && !isAdmin && (await getTractorCatalog().then((c) => c.enabled).catch(() => false));
+  const tractor = { order: tractorOpen, jobs: !!user?.is_tractor_owner && !isAdmin, invites: !!user?.is_operator && !isAdmin };
+  const tractorNav: NavItem[] = [
+    ...(tractor.order ? [{ key: "tractorOrder", href: "/tractor/new", icon: "tractor" as const }] : []),
+    ...(tractor.jobs ? [{ key: "tractorJobs", href: "/tractor/jobs", icon: "navigate" as const }] : []),
+    ...(tractor.jobs ? [{ key: "tractorPlanning", href: "/tractor/planning", icon: "chart" as const }] : []),
+    ...(tractor.invites ? [{ key: "tractorInvites", href: "/tractor/invites", icon: "send" as const }] : []),
+  ];
+  if (tractorNav.length) {
+    const at = nav.findIndex((n) => n.key === "myEquipment") + 1;
+    nav.splice(at, 0, ...tractorNav);
+  }
 
   // Work waiting for an admin, for the nav badges. Best-effort like the bell.
   const inbox = isAdmin ? await adminInboxCounts().catch(() => null) : null;
@@ -219,7 +234,7 @@ export async function AppShell({
   // Tab screens (no back arrow) and the signed-in home, per kind of user.
   const home = isAdmin ? "/admin" : "/";
   const tabRoots = isGuest
-    ? ["/", "/auctions", "/ai"]
+    ? ["/", /* HƏRRAC (disabled): "/auctions", */ "/ai"]
     : isAdmin
       ? ["/admin", "/admin/listings", "/admin/support", "/admin/bookings", "/", "/profile", ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href))]
       : ["/", "/listings", "/bookings", "/profile"];
@@ -300,7 +315,7 @@ export async function AppShell({
         </main>
       </div>
       {/* Phone navigation, mirroring the app's tab bar. */}
-      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} inPanel={inPanel} inbox={inbox} registerHref="/register" />
+      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} inPanel={inPanel} inbox={inbox} registerHref="/register" tractor={tractor} />
       {/* Keeps the badges current for work that arrives without a
           notification (bookings, auctions). Paused while someone is typing. */}
       {isAdmin && <AutoRefresh seconds={60} />}

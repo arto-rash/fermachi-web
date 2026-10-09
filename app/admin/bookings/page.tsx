@@ -20,7 +20,7 @@ const SORTS = ["requested_at", "scheduled_for", "final_price"];
 export default async function AdminBookings({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; status?: string; attention?: string; q?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ page?: string; status?: string; attention?: string; q?: string; sort?: string; dir?: string; kind?: string }>;
 }) {
   await requireRole("admin");
   const sp = await searchParams;
@@ -33,10 +33,12 @@ export default async function AdminBookings({
   const q = param(sp.q);
   const sort = SORTS.includes(sp.sort ?? "") ? sp.sort : undefined;
   const dir = sp.dir === "asc" ? "asc" : undefined;
+  // Tractor jobs on their own (FLOWS.md "Traktor işi").
+  const kind = sp.kind === "tractor_job" ? "tractor_job" : undefined;
   const [t, locale, res, stats, inbox] = await Promise.all([
     getT(),
     getLocale(),
-    adminListBookings({ page, per_page: PAGE_SIZE, status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir }),
+    adminListBookings({ page, per_page: PAGE_SIZE, status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir, kind }),
     adminStats().catch(() => null),
     adminInboxCounts().catch(() => null),
   ]);
@@ -44,7 +46,7 @@ export default async function AdminBookings({
   const b = t.admin.bookings;
   const total = stats?.bookings?.total ?? res.meta.total;
   const active = (stats?.bookings?.accepted ?? 0) + (stats?.bookings?.in_progress ?? 0);
-  const params = { status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir };
+  const params = { status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir, kind };
 
   const columns: Column<Booking>[] = [
     {
@@ -103,13 +105,23 @@ export default async function AdminBookings({
           name="status"
           value={status}
           basePath="/admin/bookings"
-          params={{ q, sort, dir }}
+          params={{ q, sort, dir, kind }}
           options={STATUSES.map((s) => ({
             value: s,
             label: s === "all" ? t.admin.table.all : s === "attention" ? t.admin.table.attention : tStatus(t, s),
             count: s === "attention" ? inbox?.bookings_attention : s === "all" ? total : (stats?.bookings?.[s as "pending"] ?? undefined),
           }))}
           hrefFor={(s) => (s === "attention" ? { attention: 1, status: undefined } : undefined)}
+        />
+        <FilterPills
+          name="kind"
+          value={kind ?? ""}
+          basePath="/admin/bookings"
+          params={{ status: apiStatus, attention: attention ? 1 : undefined, q, sort, dir }}
+          options={[
+            { value: "", label: t.admin.table.all },
+            { value: "tractor_job", label: t.tractorJob.orderShort },
+          ]}
         />
       </div>
 

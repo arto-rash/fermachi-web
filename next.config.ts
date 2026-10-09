@@ -37,7 +37,8 @@ const nextConfig: NextConfig = {
       { source: "/farmer/farms/:path*", destination: "/farms/:path*", permanent: true },
       { source: "/farmer/equipment/:path*", destination: "/equipment/:path*", permanent: true },
       { source: "/farmer/requests/:path*", destination: "/requests/:path*", permanent: true },
-      { source: "/farmer/auctions/:path*", destination: "/auctions/mine/:path*", permanent: true },
+      // HƏRRAC (disabled): restore → destination: "/auctions/mine/:path*".
+      { source: "/farmer/auctions/:path*", destination: "/", permanent: true },
       { source: "/farmer/:path*", destination: "/", permanent: true },
       // The home is "/" (the marketplace, as in the app); listing pages keep
       // /marketplace/:id.
@@ -52,6 +53,12 @@ const nextConfig: NextConfig = {
       // was a Google sitelink and 404s now; the app's front door is the closest
       // honest answer. Permanent, so the old URL stops being crawled.
       { source: "/about", destination: "/", permanent: true },
+      // HƏRRAC (disabled): auctions are off; their pages are parked in
+      // app/_auctions and app/admin/_auctions. Remove these to bring them back.
+      { source: "/auctions", destination: "/", permanent: true },
+      { source: "/auctions/:path*", destination: "/", permanent: true },
+      { source: "/admin/auctions", destination: "/admin", permanent: true },
+      { source: "/admin/auctions/:path*", destination: "/admin", permanent: true },
     ];
   },
 };

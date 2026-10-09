@@ -37,7 +37,7 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
  * These rules only MIRROR the server's state machine (FLOWS.md) to hide what
  * it would reject.
  */
-type Panel = "accept" | "propose" | "withdraw" | "complete" | "review" | "pay" | "cancel";
+export type Panel = "accept" | "propose" | "withdraw" | "complete" | "review" | "pay" | "cancel";
 type Action = { id: string; label: string; icon: IconName; variant: "primary" | "outline" | "danger"; run: () => void };
 
 const TONE_BG: Record<BadgeTone, string> = {
@@ -275,9 +275,11 @@ export function BookingDetailView({
                 <div className="text-xs text-[var(--muted)]">{t.auction.payBy(fmtDateTime(b.auction_payment_due_at, locale))}</div>
               )}
             </div>
+            {/* HƏRRAC (disabled): the lot page is parked.
             <Link href={`/auctions/${b.auction_id}`} className="px-1.5 py-2.5 text-sm font-bold text-[var(--primary)]">
               {t.auction.lot}
             </Link>
+            */}
           </div>
         )}
 
@@ -500,7 +502,8 @@ const num = (s: string) => {
 };
 
 /** The action sheets (accept, propose, withdraw, complete, review, pay, cancel). */
-function Panels({
+/** The action sheets; the tractor job view reuses them (pay, cancel, complete, review). */
+export function Panels({
   panel,
   booking: b,
   meId,
@@ -508,7 +511,10 @@ function Panels({
   error,
   onClose,
   run,
+  reviewee = null,
 }: {
+  /** A tractor job: whom the review is for (owner or operator). */
+  reviewee?: { id: number; name: string } | null;
   panel: Panel | null;
   booking: Booking;
   meId: number;
@@ -521,6 +527,7 @@ function Panels({
   const B = t.booking;
   const { locale } = useLocale();
   const isOrder = b.kind === "order";
+  const tractor = b.kind === "tractor_job";
   const [quote, setQuote] = useState(b.quoted_price != null ? n(b.quoted_price) : "");
   const [price, setPrice] = useState(b.quoted_price != null ? n(b.quoted_price) : "");
   const [reason, setReason] = useState("");
@@ -593,8 +600,10 @@ function Panels({
         {err}
       </Sheet>
 
-      <Sheet open={panel === "complete"} onClose={onClose} title={isOrder ? B.fulfillOrder : B.completeAndInvoice}>
-        {b.agreed_price != null && (
+      <Sheet open={panel === "complete"} onClose={onClose} title={isOrder ? B.fulfillOrder : tractor ? B.markDone : B.completeAndInvoice}>
+        {/* A tractor job is billed on the hectares entered here, not a fixed sum. */}
+        {tractor && <p className="text-[13px] text-[var(--muted)]">{t.tractorJob.capHint}</p>}
+        {b.agreed_price != null && !tractor && (
           <div className="rounded-[14px] bg-[var(--border-soft)] p-3">
             <div className="text-[13px] text-[var(--muted)]">{B.agreedPrice}</div>
             <div className="text-xl font-extrabold">{fmtMoney(b.agreed_price, b.currency, locale)}</div>
@@ -613,7 +622,7 @@ function Panels({
         {err}
       </Sheet>
 
-      <Sheet open={panel === "review"} onClose={onClose} title={B.leaveReviewTitle}>
+      <Sheet open={panel === "review"} onClose={onClose} title={reviewee ? t.tractorJob.reviewPerson(reviewee.name) : B.leaveReviewTitle}>
         <div className="flex justify-center gap-2 py-2">
           {[1, 2, 3, 4, 5].map((i) => (
             <button key={i} type="button" aria-label={String(i)} onClick={() => setRating(i)} className="p-1 text-[var(--star)]">
@@ -624,7 +633,7 @@ function Panels({
         {field(B.comment, comment, setComment, { area: true, placeholder: B.commentPlaceholder })}
         {submit(B.submitReview, () => {
           if (!rating) return;
-          run(() => reviewBookingAction(b.id, { rating, comment: comment.trim() || undefined }));
+          run(() => reviewBookingAction(b.id, { rating, comment: comment.trim() || undefined, reviewee_id: reviewee?.id }));
         })}
         {err}
       </Sheet>

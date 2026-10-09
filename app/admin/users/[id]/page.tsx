@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { Avatar, Card, CardHeader, Chevron, Icon, Stat, StatusBadge } from "@/components/ui";
 import { SectorIcon } from "@/components/SectorIcon";
-import { adminGetUser } from "@/lib/services";
+import { adminGetUser, adminTractorAccount } from "@/lib/services";
+import { TractorAccountCard } from "../../approvals/TractorAccountCard";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate, fmtDateTime, fmtMoney, DEFAULT_CURRENCY } from "@/lib/format";
@@ -22,8 +23,9 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const [t, locale] = await Promise.all([getT(), getLocale()]);
 
   let detail;
+  let tractorSide;
   try {
-    detail = await adminGetUser(userId);
+    [detail, tractorSide] = await Promise.all([adminGetUser(userId), adminTractorAccount(userId).catch(() => null)]);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
@@ -200,6 +202,9 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           )}
         </Card>
       </div>
+
+      {/* The tractor side: owner company, operator licence, strikes, decisions. */}
+      {tractorSide && (tractorSide.owner || tractorSide.operator) && <TractorAccountCard account={tractorSide} linkUser={false} />}
 
       <HistoryCard subjectType="user" subjectId={u.id} />
     </div>

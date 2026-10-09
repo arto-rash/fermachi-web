@@ -11,6 +11,7 @@ import {
   mdiPackageVariantClosed,
   mdiSprout,
   mdiSpray,
+  mdiSteering,
   mdiStorefrontOutline,
   mdiTractorVariant,
 } from "@mdi/js";
@@ -108,7 +109,7 @@ export function RegisterWizard({
   const [resendIn, setResendIn] = useState(60);
 
   // Role — farmer, supplier, or both.
-  const [role, setRole] = useState({ farmer: false, seller: false });
+  const [role, setRole] = useState({ farmer: false, seller: false, owner: false, operator: false });
 
   // Optional profile photo (a File until the account exists, then uploaded).
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -273,7 +274,7 @@ export function RegisterWizard({
       return;
     }
     if (stepKey === "role") {
-      if (!role.farmer && !role.seller) {
+      if (!role.farmer && !role.seller && !role.owner && !role.operator) {
         setFieldErrors((p) => ({ ...p, role: t.wizard.rolePickOne }));
         return;
       }
@@ -331,6 +332,8 @@ export function RegisterWizard({
         locale,
         is_farmer: role.farmer,
         is_seller: role.seller,
+        is_tractor_owner: role.owner,
+        is_operator: role.operator,
         ...(point ? { home_lat: point.lat, home_lng: point.lng } : {}),
         accept_terms: accepted,
       });
@@ -481,7 +484,7 @@ export function RegisterWizard({
       {stepKey === "role" && (
         <div className="space-y-3">
           <RoleCard
-            iconPath={mdiTractorVariant}
+            iconPath={mdiSprout}
             title={t.wizard.roleFarmer}
             desc={t.wizard.roleFarmerDesc}
             on={role.farmer}
@@ -493,6 +496,20 @@ export function RegisterWizard({
             desc={t.wizard.roleSupplierDesc}
             on={role.seller}
             onClick={() => setRole((r) => ({ ...r, seller: !r.seller }))}
+          />
+          <RoleCard
+            iconPath={mdiTractorVariant}
+            title={t.wizard.roleOwner}
+            desc={t.wizard.roleOwnerDesc}
+            on={role.owner}
+            onClick={() => setRole((r) => ({ ...r, owner: !r.owner }))}
+          />
+          <RoleCard
+            iconPath={mdiSteering}
+            title={t.wizard.roleOperator}
+            desc={t.wizard.roleOperatorDesc}
+            on={role.operator}
+            onClick={() => setRole((r) => ({ ...r, operator: !r.operator }))}
           />
           {fieldErrors.role && <p className="text-xs text-[var(--danger)]">{fieldErrors.role}</p>}
         </div>

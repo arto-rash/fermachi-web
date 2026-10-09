@@ -24,8 +24,8 @@ const ROUTES: Record<string, RouteInfo> = {
   "/profile": { title: (t) => t.nav.profile, tab: true },
   "/admin": { title: (t) => t.nav.overview, tab: true },
   "/admin/stats": { title: (t) => t.nav.stats, tab: true },
-  "/auctions": { title: (t) => t.nav.auctions },
-  "/auctions/mine": { title: (t) => t.nav.myAuctions },
+  // HƏRRAC (disabled): "/auctions": { title: (t) => t.nav.auctions },
+  // HƏRRAC (disabled): "/auctions/mine": { title: (t) => t.nav.myAuctions },
   "/farms": { title: (t) => t.nav.myFarms },
   "/equipment": { title: (t) => t.nav.myEquipment },
   "/requests": { title: (t) => t.nav.openRequests },
@@ -45,7 +45,7 @@ const ROUTES: Record<string, RouteInfo> = {
   "/admin/legal": { title: (t) => t.nav.legal },
   "/admin/banners": { title: (t) => t.nav.banners },
   "/admin/settings": { title: (t) => t.nav.settings },
-  "/admin/auctions": { title: (t) => t.nav.adminAuctions },
+  // HƏRRAC (disabled): "/admin/auctions": { title: (t) => t.nav.adminAuctions },
 };
 
 /** Where the back arrow goes when there's no in-app history (a shared link). */

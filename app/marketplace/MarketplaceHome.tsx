@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Icon } from "@/components/ui";
 import { AiBanner } from "@/components/AiBanner";
-import { AuctionsStrip } from "@/components/AuctionsStrip";
+// HƏRRAC (disabled): import { AuctionsStrip } from "@/components/AuctionsStrip";
 import { NewsStrip } from "@/components/NewsStrip";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { HomeHero } from "@/components/HomeHero";
@@ -59,7 +59,7 @@ export async function MarketplaceHome({ type }: { type?: string }) {
             />
             {/* The forecast is for the member's own land; a guest has none. */}
             {!isGuest && <WeatherStrip />}
-            <AuctionsStrip />
+            {/* HƏRRAC (disabled): <AuctionsStrip /> */}
             <NewsStrip />
           </HomeHero>
         }

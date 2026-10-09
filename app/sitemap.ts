@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { abs } from "@/lib/site";
-import { listAuctions, searchListings } from "@/lib/services";
+// HƏRRAC (disabled): restore listAuctions in this import.
+import { searchListings } from "@/lib/services";
 import { getNews } from "@/lib/news-feed";
 
 /**
@@ -23,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The apex is the marketplace for guests and members (only admins are
     // sent to their console), so it is the front door for a crawler too.
     { url: abs("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: abs("/auctions"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    // HƏRRAC (disabled): { url: abs("/auctions"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: abs("/blog"), lastModified: now, changeFrequency: "daily", priority: 0.6 },
     { url: abs("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: abs("/privacy"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
@@ -54,21 +55,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // fall through with whatever was collected
   }
 
+  // HƏRRAC (disabled): live lots, restore to list them again.
   const auctions: MetadataRoute.Sitemap = [];
-  try {
-    const res = await listAuctions({ status: "live", per_page: 100 });
-    for (const a of res.data ?? []) {
-      auctions.push({
-        url: abs(`/auctions/${a.id}`),
-        lastModified: now,
-        // A lot's price moves with every bid, right up to the close.
-        changeFrequency: "hourly",
-        priority: 0.8,
-      });
-    }
-  } catch {
-    // fall through
-  }
+  // try {
+  //   const res = await listAuctions({ status: "live", per_page: 100 });
+  //   for (const a of res.data ?? []) {
+  //     auctions.push({
+  //       url: abs(`/auctions/${a.id}`),
+  //       lastModified: now,
+  //       // A lot's price moves with every bid, right up to the close.
+  //       changeFrequency: "hourly",
+  //       priority: 0.8,
+  //     });
+  //   }
+  // } catch {
+  //   // fall through
+  // }
 
   // The news section carries URLs that were indexed under the old marketing
   // site, so they belong in the sitemap rather than being left to be re-found.

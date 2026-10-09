@@ -36,6 +36,8 @@ function buildBody(formData: FormData): EquipmentBody {
     ? fnRaw.split(",").map((s) => Number(s)).filter((n) => Number.isFinite(n))
     : [];
 
+  const n = (k: string) => (get(k) ? Number(get(k).replace(",", ".")) : null);
+  const servicesRaw = get("services");
   return {
     name: get("name"),
     serial_number: get("serial_number") || null,
@@ -43,6 +45,19 @@ function buildBody(formData: FormData): EquipmentBody {
     type_other: isOther ? get("type_other") || null : null,
     function_ids,
     notes: get("notes") || null,
+    // Tractor details: present only when the type is tractor.
+    ...(servicesRaw
+      ? {
+          services: JSON.parse(servicesRaw),
+          make: get("make") || null,
+          model: get("model") || null,
+          year: n("year"),
+          horsepower: n("horsepower"),
+          plate_number: get("plate_number") || null,
+          service_radius_km: n("service_radius_km"),
+          ...(get("base_lat") ? { base_lat: n("base_lat"), base_lng: n("base_lng") } : {}),
+        }
+      : {}),
   };
 }
 

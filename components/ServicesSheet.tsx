@@ -13,7 +13,16 @@ import { Icon, type IconName } from "@/components/ui";
  */
 type Row = { key: string; label: string; icon: IconName; href: string };
 
-export function ServicesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ServicesSheet({
+  open,
+  onClose,
+  tractor,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Tractor rows by account type; they sit after the three "create" rows. */
+  tractor?: { order: boolean; jobs: boolean; invites: boolean };
+}) {
   const t = useT();
 
   // Close on ESC, and don't let the page scroll behind the sheet.
@@ -31,10 +40,14 @@ export function ServicesSheet({ open, onClose }: { open: boolean; onClose: () =>
     { key: "order", label: t.home.placeAnOrder, icon: "cart", href: "/book" },
     { key: "request", label: t.request.tabRequest, icon: "megaphone", href: "/book?request=1" },
     { key: "listing", label: t.home.postListing, icon: "tag", href: "/listings?new=1" },
-    { key: "auctions", label: t.auction.title, icon: "gavel", href: "/auctions" },
+    ...(tractor?.order ? [{ key: "tractorOrder", label: t.tractorJob.orderTitle, icon: "tractor" as const, href: "/tractor/new" }] : []),
+    ...(tractor?.jobs ? [{ key: "tractorJobs", label: t.tractorJob.nearbyTitle, icon: "navigate" as const, href: "/tractor/jobs" }] : []),
+    ...(tractor?.jobs ? [{ key: "tractorPlanning", label: t.planning.title, icon: "chart" as const, href: "/tractor/planning" }] : []),
+    ...(tractor?.invites ? [{ key: "tractorInvites", label: t.tractorJob.invitesTitle, icon: "send" as const, href: "/tractor/invites" }] : []),
+    // HƏRRAC (disabled): { key: "auctions", label: t.auction.title, icon: "gavel", href: "/auctions" },
     { key: "weather", label: t.weather.title, icon: "partlySunny", href: "/weather" },
     { key: "news", label: t.nav.news, icon: "news", href: "/blog" },
-    { key: "myAuctions", label: t.auction.mine, icon: "ribbon", href: "/auctions/mine" },
+    // HƏRRAC (disabled): { key: "myAuctions", label: t.auction.mine, icon: "ribbon", href: "/auctions/mine" },
     { key: "ai", label: t.ai.title, icon: "sparkles", href: "/ai?new=1" },
     { key: "farms", label: t.nav.myFarms, icon: "map", href: "/farms" },
     { key: "equipment", label: t.nav.myEquipment, icon: "wrench", href: "/equipment" },

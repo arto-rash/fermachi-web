@@ -4,7 +4,7 @@ export type Role = "member" | "admin";
 
 export type ListingType = "rental" | "service" | "goods";
 
-export type BookingKind = "booking" | "order";
+export type BookingKind = "booking" | "order" | "tractor_job";
 
 export type BookingStatus =
   | "pending"
@@ -130,6 +130,13 @@ export interface User {
   /** How the member self-identified at signup (fermer / təchizatçı). */
   is_farmer?: boolean;
   is_seller?: boolean;
+  /** Tractor side (FLOWS.md "Traktor işi"); owner/operator need admin approval. */
+  is_tractor_owner?: boolean;
+  is_operator?: boolean;
+  owner_status?: ApprovalState;
+  operator_status?: ApprovalState;
+  owner_rejection_reason?: string | null;
+  operator_rejection_reason?: string | null;
   /** True once they may publish a Goods listing (a VÖEN on the seller profile). */
   can_sell_goods?: boolean;
   /** The supplier business identity, present when eager-loaded (e.g. /me). */
@@ -159,6 +166,8 @@ export interface Category {
   icon: string | null;
   description: string | null;
   is_active: boolean;
+  /** Ordered through the tractor-job flow, not as an open request (once it's open). */
+  tractor_work?: boolean;
   /** Nested subtree (three levels max); present on the categories index. */
   children?: Category[];
 }
@@ -257,6 +266,64 @@ export interface Equipment {
   is_active: boolean;
   notes: string | null;
   created_at: string;
+  /** Tractor details and per-work rates. */
+  services?: EquipmentService[];
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  horsepower?: number | null;
+  plate_number?: string | null;
+  photos?: string[];
+  base_lat?: number | null;
+  base_lng?: number | null;
+  service_radius_km?: number | null;
+  ha_per_day?: number | null;
+}
+
+/** One work a machine does, with its own rate and pace. */
+export interface EquipmentService {
+  category_id: number;
+  slug: string;
+  name: string;
+  price_per_ha: number | null;
+  ha_per_day: number | null;
+}
+
+export type ApprovalState = "none" | "pending" | "approved" | "rejected";
+
+/** A tractor work with its reference economics per hectare. */
+export interface TractorService {
+  is_active?: boolean;
+  id: number;
+  category_id: number;
+  slug: string;
+  name: string;
+  parent_slug: string | null;
+  reference_price_per_ha: number;
+  fuel_l_per_ha: number;
+  operator_rate_per_ha: number | null;
+  icon: string | null;
+  sort_order: number;
+}
+
+export interface TractorCatalog {
+  data: TractorService[];
+  fuel_price_per_l: number;
+  commission_rate: number;
+  enabled: boolean;
+}
+
+export interface OperatorProfile {
+  experience_years: number | null;
+  licence_number: string | null;
+  licence_photo_url: string | null;
+  bio: string | null;
+  home_lat: number | null;
+  home_lng: number | null;
+  radius_km: number;
+  is_available: boolean;
+  min_rate_per_ha: number | null;
+  machine_type_ids?: number[];
 }
 
 export interface Listing {
@@ -632,6 +699,138 @@ export interface Booking {
   farm: Farm | null;
   category: Category | null;
   listing: Listing | null;
+  // ---- Tractor jobs (kind "tractor_job"; FLOWS.md "Traktor işi") ----
+  stage?: TractorStage | null;
+  window_start?: string | null;
+  window_end?: string | null;
+  price_min_per_ha?: number | null;
+  price_max_per_ha?: number | null;
+  price_per_ha?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  proposed_start_date?: string | null;
+  proposed_end_date?: string | null;
+  dates_proposed_by?: number | null;
+  funding_due_at?: string | null;
+  operator_rate_per_ha?: number | null;
+  operator_pay?: number | null;
+  offers_count?: number | null;
+  reference_price_per_ha?: number | null;
+  my_role?: "customer" | "provider" | "operator" | null;
+  tractor?: JobTractor | null;
+  operator?: User | null;
+  matching_equipment?: MatchingTractor[];
+  my_offer?: JobOffer | null;
+  /** Billing: hectares billed (actual, capped at paid), owner's net, commission, refund. */
+  billed_hectares?: number | null;
+  owner_net?: number | null;
+  commission_amount?: number | null;
+  refunded_amount?: number | null;
+  /** Finished jobs: whom I can rate (the farmer rates owner and operator apart). */
+  review_targets?: { id: number; name: string; role: "owner" | "operator" | "farmer"; reviewed: boolean }[];
+}
+
+export type TractorStage =
+  | "open"
+  | "needs_operator"
+  | "awaiting_funding"
+  | "ready"
+  | "in_progress"
+  | "awaiting_confirmation"
+  | "completed"
+  | "cancelled";
+
+/** The tractor on a job (summary). */
+export interface JobTractor {
+  id: number;
+  name: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  horsepower: number | null;
+  plate_number: string | null;
+}
+
+/** A person on an invite (no contacts). */
+export interface InvitePerson {
+  id: number;
+  name: string;
+  avatar_url: string | null;
+  rating_avg: number;
+  rating_count: number;
+}
+
+/** An owner's invite to an operator to drive a job; the job comes in short. */
+export interface OperatorInvite {
+  id: number;
+  booking_id: number;
+  status: "pending" | "accepted" | "declined" | "expired" | "cancelled";
+  rate_per_ha: number;
+  total_pay: number;
+  expires_at: string | null;
+  responded_at: string | null;
+  created_at: string | null;
+  distance_km: number | null;
+  owner: InvitePerson | null;
+  operator: InvitePerson | null;
+  job: {
+    id: number;
+    reference: string;
+    category: { id: number; slug: string; name: string } | null;
+    hectares: number;
+    start_date: string | null;
+    end_date: string | null;
+    place: string | null;
+    tractor: { id: number; name: string; make: string | null; model: string | null; horsepower: number | null } | null;
+  };
+}
+
+/** An operator the owner can invite. */
+export interface OperatorCandidate {
+  id: number;
+  name: string;
+  avatar_url: string | null;
+  rating_avg: number;
+  rating_count: number;
+  experience_years: number | null;
+  min_rate_per_ha: number | null;
+  machine_types: string[];
+  distance_km: number;
+}
+
+export interface OperatorCandidates {
+  data: OperatorCandidate[];
+  suggested_rate_per_ha: number | null;
+  live_invite: OperatorInvite | null;
+}
+
+/** One of my tractors that fits a nearby job. */
+export interface MatchingTractor {
+  id: number;
+  name: string;
+  rate: number | null;
+  distance_km: number;
+  /** At least one day of the window is still open. */
+  free: boolean;
+  /** Days already committed inside the window. */
+  busy?: { start: string; end: string }[];
+}
+
+/** An owner's offer on a tractor job. */
+export interface JobOffer {
+  id: number;
+  booking_id: number;
+  status: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+  price_per_ha: number;
+  start_date: string;
+  end_date: string;
+  self_operated: boolean;
+  note: string | null;
+  total_price: number | null;
+  outside_range: boolean;
+  provider?: User | null;
+  equipment: (Omit<JobTractor, "plate_number"> & { photos: string[] }) | null;
+  created_at: string | null;
 }
 
 export interface Payment {
@@ -657,6 +856,10 @@ export interface Payment {
   processed_at?: string | null;
   refunded_at: string | null;
   created_at: string;
+  /** The escrow's split (tractor jobs: operator / commission / owner). */
+  commission_amount?: number | null;
+  payout_amount?: number | null;
+  operator_payout_amount?: number | null;
 }
 
 export interface Notification {
@@ -961,7 +1164,31 @@ export interface AdminInboxCounts {
   support_awaiting: number;
   bookings_attention: number;
   auctions_attention: number;
+  /** Owners and operators waiting for approval. */
+  approvals_pending: number;
   total: number;
+}
+
+/** One account's tractor side, as admins review it. */
+export interface TractorAccount {
+  user: User;
+  tractor_strikes: number;
+  owner: {
+    status: ApprovalState;
+    business_name: string | null;
+    voen: string | null;
+    tractors: number;
+    reviewed_at: string | null;
+    rejection_reason: string | null;
+    submitted_at: string | null;
+  } | null;
+  operator: {
+    status: ApprovalState;
+    profile: (OperatorProfile & { machine_types?: Category[] }) | null;
+    reviewed_at: string | null;
+    rejection_reason: string | null;
+    submitted_at: string | null;
+  } | null;
 }
 
 export interface AdminInbox {
@@ -971,6 +1198,7 @@ export interface AdminInbox {
   bookings: Booking[];
   auctions: Auction[];
   sales: AuctionEvent[];
+  approvals: TractorAccount[];
 }
 
 export interface AdminActivity {
@@ -980,4 +1208,42 @@ export interface AdminActivity {
   subject: { type: string; id: number | null; label: string | null };
   meta: Record<string, unknown>;
   created_at: string;
+}
+
+/** One work in an owner's planning view: economics per ha and demand by month (index 0 = January). */
+export interface PlanningService {
+  category_id: number;
+  slug: string;
+  name: string;
+  reference_price_per_ha: number;
+  my_price_per_ha: number | null;
+  price_per_ha: number;
+  fuel_l_per_ha: number;
+  fuel_cost_per_ha: number;
+  operator_per_ha: number;
+  commission_per_ha: number;
+  net_per_ha: number;
+  demand: { open: number[]; won_by_others: number[]; mine: number[]; last_year: number[] };
+}
+
+/** One of my tractors: monthly capacity and booked hectares (index 0 = January). */
+export interface PlanningTractor {
+  id: number;
+  name: string;
+  make: string | null;
+  model: string | null;
+  horsepower: number | null;
+  ha_per_day: number;
+  ha_per_day_estimated: boolean;
+  capacity_per_month: number;
+  booked: number[];
+}
+
+export interface OwnerPlanning {
+  year: number;
+  fuel_price_per_l: number;
+  commission_rate: number;
+  working_days_per_month: number;
+  services: PlanningService[];
+  tractors: PlanningTractor[];
 }

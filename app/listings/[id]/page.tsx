@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardHeader, Stat, StatusBadge, Field, Avatar, Badge } from "@/components/ui";
 import { MapView } from "@/components/MapView";
-import { getProviderListing, listAuctionEvents, listCategories, listCities } from "@/lib/services";
+import { getProviderListing, /* HƏRRAC (disabled): listAuctionEvents, */ listCategories, listCities } from "@/lib/services";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
@@ -21,14 +21,15 @@ export default async function ListingDetail({
   params: Promise<{ id: string }>;
 }) {
   await requireUser();
-  const [t, locale, categories, salesRes, cities] = await Promise.all([
+  const [t, locale, categories, /* HƏRRAC (disabled): salesRes, */ cities] = await Promise.all([
     getT(),
     getLocale(),
     listCategories(),
-    listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
+    // HƏRRAC (disabled): restore listAuctionEvents({ status: "open", per_page: 20 }).catch(() => null),
     listCities().catch(() => []),
   ]);
-  const sales = salesRes?.data ?? [];
+  // HƏRRAC (disabled): no sales to file a lot into; restore `salesRes?.data ?? []`.
+  const sales: never[] = [];
   const { id } = await params;
   let listing;
   try {
@@ -111,9 +112,11 @@ export default async function ListingDetail({
             <div className="text-xs text-[var(--muted)]">{t.auction.bids(listing.auction.bid_count)}</div>
             <div className="font-semibold">{fmtDateTime(listing.auction.ends_at, locale)}</div>
           </div>
+          {/* HƏRRAC (disabled): the lot page is parked.
           <Link href={`/auctions/${listing.auction.id}`} className="btn btn-outline btn-sm ml-auto">
             {t.auction.browse}
           </Link>
+          */}
         </div>
       ) : (
         <div className="mb-4">

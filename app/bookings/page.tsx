@@ -17,7 +17,12 @@ export default async function FarmerBookings() {
     /* Room for the FAB so it never sits on top of the last card. */
     <div className="pb-16 lg:pb-0">
       <PageHeader title={t.farmer.bookings.title} />
-      <BookingsList bookings={pickArray(res)} initialMeta={res.meta} meId={user.id} />
+      <BookingsList
+        bookings={pickArray(res)}
+        initialMeta={res.meta}
+        meId={user.id}
+        roles={[...(user.is_tractor_owner ? (["provider"] as const) : []), ...(user.is_operator ? (["operator"] as const) : [])]}
+      />
       <Fab href="/book" label={t.home.placeAnOrder} />
     </div>
   );

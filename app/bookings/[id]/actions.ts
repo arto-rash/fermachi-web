@@ -52,7 +52,7 @@ export async function agreePriceAction(id: number): Promise<Result> {
 
 export async function reviewBookingAction(
   id: number,
-  body: { rating: number; comment?: string },
+  body: { rating: number; comment?: string; reviewee_id?: number },
 ): Promise<Result> {
   try {
     await reviewBooking(id, body);

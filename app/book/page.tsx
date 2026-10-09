@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { OrderWizard } from "./OrderWizard";
-import { listCategories, listFarms, searchListings, pickArray } from "@/lib/services";
+import { getTractorCatalog, listCategories, listFarms, searchListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 
@@ -18,10 +18,12 @@ export default async function BookListing({
   const t = await getT();
 
   const { listing_id, request } = await searchParams;
-  const [categories, farmsRes, listingsRes] = await Promise.all([
+  const [categories, farmsRes, listingsRes, tractorOpen] = await Promise.all([
     listCategories(),
     listFarms(),
     searchListings({ per_page: 50 }),
+    // Tractor work moves to its own order once that side is open.
+    getTractorCatalog().then((c) => c.enabled).catch(() => false),
   ]);
   const farms = pickArray(farmsRes);
   const listings = pickArray(listingsRes);
@@ -34,6 +36,7 @@ export default async function BookListing({
       <OrderWizard
         farms={farms}
         categories={categories}
+        tractorOpen={tractorOpen}
         listings={listings}
         initialListingId={initialListingId}
         defaultRequest={request === "1" || request === "true"}

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "./LocaleProvider";
-import { confirmSimaAction, startSimaAction } from "@/app/auctions/actions";
+import { confirmSimaAction, startSimaAction } from "@/app/_auctions/actions";
 
 /**
  * The identity step in front of bidding. Signing up and browsing run on a

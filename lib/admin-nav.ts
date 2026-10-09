@@ -24,6 +24,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: "inbox", href: "/admin", icon: "home", exact: true, badge: "total" },
       { key: "adminListings", href: "/admin/listings", icon: "shield", badge: "listings_pending" },
       { key: "support", href: "/admin/support", icon: "help", badge: "support_awaiting" },
+      // Owners and operators waiting for approval (the tractor side).
+      { key: "approvals", href: "/admin/approvals", icon: "tractor", badge: "approvals_pending" },
     ],
   },
   {
@@ -32,7 +34,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: "adminBookings", href: "/admin/bookings", icon: "receipt", badge: "bookings_attention" },
       { key: "payments", href: "/admin/payments", icon: "card" },
       { key: "users", href: "/admin/users", icon: "users" },
-      { key: "adminAuctions", href: "/admin/auctions", icon: "gavel", badge: "auctions_attention" },
+      // HƏRRAC (disabled): { key: "adminAuctions", href: "/admin/auctions", icon: "gavel", badge: "auctions_attention" },
       { key: "conversations", href: "/admin/conversations", icon: "eye" },
     ],
   },
@@ -42,6 +44,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: "banners", href: "/admin/banners", icon: "image" },
       { key: "legal", href: "/admin/legal", icon: "doc" },
       { key: "contact", href: "/admin/settings", icon: "call" },
+      { key: "tractorPrices", href: "/admin/tractor-prices", icon: "cash" },
     ],
   },
   {

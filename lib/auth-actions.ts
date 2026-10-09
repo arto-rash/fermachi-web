@@ -152,6 +152,9 @@ export async function registerUserAction(input: {
   /** How the member self-identified in the wizard (fermer / təchizatçı). */
   is_farmer?: boolean;
   is_seller?: boolean;
+  /** Tractor side; owner and operator finish their setup from Profile. */
+  is_tractor_owner?: boolean;
+  is_operator?: boolean;
   accept_terms: boolean;
 }): Promise<AuthState> {
   if (!input.name || !input.phone || !input.password) {
