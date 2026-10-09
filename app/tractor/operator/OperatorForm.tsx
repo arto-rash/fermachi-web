@@ -1,51 +1,41 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
 import { Card, pillClass } from "@/components/ui";
-import { shrinkImage } from "@/lib/image-resize";
 import { tService } from "@/lib/i18n";
 import type { Category, OperatorProfile, User } from "@/lib/api-types";
-import { uploadImageAction } from "@/app/profile/actions";
 import { saveOperatorAction } from "../actions";
+import { DocumentPicker } from "../DocumentPicker";
 
 export function OperatorForm({ user, profile, types }: { user: User; profile: OperatorProfile | null; types: Category[] }) {
   const t = useT();
   const o = t.operatorSetup;
   const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [machines, setMachines] = useState<number[]>(profile?.machine_type_ids ?? []);
-  const [photo, setPhoto] = useState<string | null>(profile?.licence_photo_url ?? null);
+  // A new licence goes to private storage; one already on file counts.
+  const [licenceDoc, setLicenceDoc] = useState<string | null>(null);
+  const hasLicence = !!(profile?.has_licence_document || profile?.licence_photo_url);
   const [licence, setLicence] = useState(profile?.licence_number ?? "");
   const [experience, setExperience] = useState(profile?.experience_years?.toString() ?? "");
   const [radius, setRadius] = useState(String(profile?.radius_km ?? 50));
   const [minRate, setMinRate] = useState(profile?.min_rate_per_ha?.toString() ?? "");
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [available, setAvailable] = useState(profile?.is_available ?? true);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
 
-  async function pick(file: File) {
-    setUploading(true);
-    const fd = new FormData();
-    fd.append("file", await shrinkImage(file));
-    const r = await uploadImageAction(fd);
-    setUploading(false);
-    if (r.ok) setPhoto(r.url);
-    else setError(r.message);
-  }
-
   function save() {
     if (machines.length === 0) return setError(o.needMachine);
-    if (!photo) return setError(o.needPhoto);
+    if (!licenceDoc && !hasLicence) return setError(o.needPhoto);
     setError(null);
     start(async () => {
       const r = await saveOperatorAction({
         machine_type_ids: machines,
-        licence_photo_url: photo,
+        licence_document: licenceDoc,
         licence_number: licence.trim() || null,
         experience_years: experience ? Number(experience) : null,
         radius_km: Number(radius) || 50,
@@ -90,29 +80,8 @@ export function OperatorForm({ user, profile, types }: { user: User; profile: Op
           })}
         </div>
       </div>
-      <div>
-        <div className="mb-2 font-semibold">{o.licencePhoto}</div>
-        <div className="flex items-center gap-3">
-          {photo && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" className="h-16 w-24 rounded-lg object-cover" />
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void pick(f);
-              e.target.value = "";
-            }}
-          />
-          <button type="button" className="btn btn-outline btn-sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
-            {uploading ? "…" : photo ? o.changePhoto : o.addPhoto}
-          </button>
-        </div>
-      </div>
+      <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicenceDoc} onError={setError} />
+      <p className="text-xs text-[var(--muted)]">{t.ownerSetup.privacy}</p>
       <Card className="space-y-3 p-4">
         {field(o.licenceNumber, licence, setLicence)}
         {field(o.experience, experience, setExperience, true)}
@@ -129,9 +98,14 @@ export function OperatorForm({ user, profile, types }: { user: User; profile: Op
       </Card>
       {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
       {saved && !error && <p className="text-sm font-medium text-[var(--primary)]">{o.saved}</p>}
-      <button type="button" className="btn btn-primary" disabled={pending} onClick={save}>
-        {o.save}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-primary" disabled={pending} onClick={save}>
+          {o.save}
+        </button>
+        <Link href="/" className="btn btn-ghost">
+          {o.later}
+        </Link>
+      </div>
     </div>
   );
 }

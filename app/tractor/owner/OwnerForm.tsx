@@ -4,56 +4,150 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
-import { Card } from "@/components/ui";
-import type { User } from "@/lib/api-types";
+import { Card, Icon, SegmentedPills } from "@/components/ui";
+import type { OwnerKind, User } from "@/lib/api-types";
 import { submitOwnerAction } from "../actions";
+import { DocumentPicker } from "../DocumentPicker";
 
-export function OwnerForm({ user }: { user: User }) {
+/**
+ * "Traktorum var": one form, one review. A company gives its name and VÖEN,
+ * a person their FIN and ID card; whoever drives their own tractor adds the
+ * licence here too, so the operator side comes with it.
+ */
+export function OwnerForm({ user, hasLicence }: { user: User; hasLicence: boolean }) {
   const t = useT();
+  const o = t.ownerSetup;
   const router = useRouter();
-  const [name, setName] = useState(user.seller_profile?.business_name ?? "");
-  const [voen, setVoen] = useState(user.seller_profile?.voen ?? "");
+  const p = user.owner_profile;
+  const [kind, setKind] = useState<OwnerKind>(p?.kind ?? "person");
+  const [name, setName] = useState(p?.business_name ?? "");
+  const [voen, setVoen] = useState(p?.voen ?? "");
+  // The FIN comes back masked; an edit leaves it empty to keep it.
+  const [fin, setFin] = useState("");
+  const [idDoc, setIdDoc] = useState<string | null>(null);
+  const [drives, setDrives] = useState(p?.drives_self ?? true);
+  const [licence, setLicence] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
   const status = user.owner_status ?? "none";
+  const hasId = !!p?.has_id_document;
+  const keepFin = kind === "person" && p?.kind === "person" && !!p.fin;
 
   function submit() {
+    if (kind === "person" && !idDoc && !hasId) return setError(o.needId);
+    if (drives && !licence && !hasLicence) return setError(o.needLicence);
     setError(null);
     start(async () => {
-      const r = await submitOwnerAction({ business_name: name.trim(), voen: voen.trim() });
+      const r = await submitOwnerAction({
+        kind,
+        business_name: kind === "company" ? name.trim() : null,
+        voen: kind === "company" ? voen.trim() : null,
+        fin: kind === "person" ? fin.trim() || null : null,
+        id_document: idDoc,
+        drives_self: drives,
+        licence_document: drives ? licence : null,
+      });
       if (!r.ok) return setError(r.message);
       setSent(true);
       router.refresh();
     });
   }
 
+  if (sent) {
+    return (
+      <Card className="space-y-3 p-5 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+          <Icon name="checkCircle" size={30} />
+        </span>
+        <div className="text-lg font-bold">{o.sentTitle}</div>
+        <p className="text-sm text-[var(--muted)]">{o.sentBody}</p>
+        <div className="flex flex-col gap-2 pt-1">
+          <Link href="/equipment" className="btn btn-primary justify-center">
+            {o.addTractor}
+          </Link>
+          <Link href="/" className="btn btn-ghost justify-center">
+            {o.later}
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  const ready =
+    kind === "company" ? !!name.trim() && !!voen.trim() : !!fin.trim() || keepFin;
+
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[var(--muted)]">{t.ownerSetup.intro}</p>
+      <p className="text-sm text-[var(--muted)]">{o.intro}</p>
       {status === "rejected" && user.owner_rejection_reason && (
         <div className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{t.accountTypes.reason(user.owner_rejection_reason)}</div>
       )}
-      {(sent || status === "pending") && (
-        <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--amber)]">{t.ownerSetup.sent}</div>
-      )}
-      <Card className="space-y-3 p-4">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.ownerSetup.businessName}</span>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.ownerSetup.businessNamePlaceholder} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.ownerSetup.voen}</span>
-          <input className="input" value={voen} onChange={(e) => setVoen(e.target.value)} inputMode="numeric" placeholder="1234567890" />
-        </label>
+      {status === "pending" && <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--amber)]">{o.sent}</div>}
+
+      <Card className="space-y-4 p-4">
+        <div>
+          <div className="mb-2 font-semibold">{o.kindLabel}</div>
+          <SegmentedPills
+            options={[
+              { value: "person", label: o.kindPerson },
+              { value: "company", label: o.kindCompany },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
+        </div>
+        {kind === "company" ? (
+          <>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{o.businessName}</span>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={o.businessNamePlaceholder} />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{o.voen}</span>
+              <input className="input" value={voen} onChange={(e) => setVoen(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={10} placeholder="1234567890" />
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{o.fin}</span>
+              <input
+                className="input uppercase"
+                value={fin}
+                onChange={(e) => setFin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                maxLength={7}
+                placeholder={keepFin ? p?.fin ?? "" : "5HK2L7P"}
+              />
+              <span className="mt-1 block text-xs text-[var(--muted)]">{o.finHint}</span>
+            </label>
+            <DocumentPicker label={o.idPhoto} hasFile={hasId} onFile={setIdDoc} onError={setError} />
+          </>
+        )}
       </Card>
+
+      <Card className="space-y-3 p-4">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--primary)]" checked={drives} onChange={(e) => setDrives(e.target.checked)} />
+          <span>
+            <span className="block font-semibold">{o.drivesSelf}</span>
+            <span className="block text-sm text-[var(--muted)]">{o.drivesSelfHint}</span>
+          </span>
+        </label>
+        {drives && <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicence} onError={setError} />}
+      </Card>
+
+      <p className="flex items-center gap-2 text-xs text-[var(--muted)]">
+        <Icon name="lock" size={14} />
+        {o.privacy}
+      </p>
       {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={submit} disabled={pending || !name.trim() || !voen.trim()} className="btn btn-primary">
-          {t.ownerSetup.submit}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={submit} disabled={pending || !ready} className="btn btn-primary">
+          {o.submit}
         </button>
-        <Link href="/equipment" className="btn btn-outline">
-          {t.ownerSetup.myTractors}
+        <Link href="/" className="btn btn-ghost">
+          {o.later}
         </Link>
       </div>
     </div>

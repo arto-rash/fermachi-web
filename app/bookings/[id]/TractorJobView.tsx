@@ -72,7 +72,7 @@ export function TractorJobView({
       {b.notes && <p className="text-sm text-[var(--muted)]">{b.notes}</p>}
 
       {stage === "open" && isCustomer && <Offers job={b} offers={offers} />}
-      {stage === "open" && !isCustomer && <MyOffer job={b} offers={offers} canDrive={canDrive} />}
+      {stage === "open" && !isCustomer && <MyOffer job={b} offers={offers} canDrive={canDrive} drivesSelf={!!me.owner_profile?.drives_self} />}
       {stage !== "open" && (
         <>
           <Card className="p-4">
@@ -95,8 +95,8 @@ export function TractorJobView({
 
       <TractorJobActions job={b} meId={meId} />
 
-      {/* The chat is between the farmer and the owner. */}
-      {conversationId != null && b.my_role !== "operator" && (
+      {/* The job's own chat: the farmer, the owner and the operator. */}
+      {conversationId != null && (
         <Link href={`/messages/${conversationId}`} className="btn btn-outline w-full justify-center">
           {t.booking.message}
         </Link>
@@ -210,7 +210,7 @@ function Offers({ job, offers }: { job: Booking; offers: JobOffer[] }) {
 }
 
 /** An owner looking at an open job: their pending offer (change / withdraw) or a way to send one. */
-function MyOffer({ job, offers, canDrive }: { job: Booking; offers: JobOffer[]; canDrive: boolean }) {
+function MyOffer({ job, offers, canDrive, drivesSelf }: { job: Booking; offers: JobOffer[]; canDrive: boolean; drivesSelf: boolean }) {
   const t = useT();
   const j = t.tractorJob;
   const { locale } = useLocale();
@@ -261,6 +261,7 @@ function MyOffer({ job, offers, canDrive }: { job: Booking; offers: JobOffer[]; 
           job={job}
           referencePrice={job.reference_price_per_ha ?? null}
           canDrive={canDrive}
+          drivesSelf={drivesSelf}
           existing={mine}
           open
           onClose={() => setEditing(false)}

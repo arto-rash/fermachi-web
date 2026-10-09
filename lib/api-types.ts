@@ -141,6 +141,8 @@ export interface User {
   can_sell_goods?: boolean;
   /** The supplier business identity, present when eager-loaded (e.g. /me). */
   seller_profile?: SellerProfile | null;
+  /** A tractor owner's identity (themselves and admins only). */
+  owner_profile?: OwnerProfile | null;
   /** Distinct farming sectors across the user's farms (admin user list only). */
   sectors?: Array<{ slug: string; name: string; icon: string | null }>;
   created_at: string;
@@ -313,10 +315,24 @@ export interface TractorCatalog {
   enabled: boolean;
 }
 
+export type OwnerKind = "company" | "person";
+
+/** Who stands behind a tractor owner's account, and whether they drive. */
+export interface OwnerProfile {
+  kind: OwnerKind;
+  business_name: string | null;
+  voen: string | null;
+  /** Masked (•••••7P) on the member's own view. */
+  fin: string | null;
+  has_id_document: boolean;
+  drives_self: boolean;
+}
+
 export interface OperatorProfile {
   experience_years: number | null;
   licence_number: string | null;
   licence_photo_url: string | null;
+  has_licence_document?: boolean;
   bio: string | null;
   home_lat: number | null;
   home_lng: number | null;
@@ -1175,8 +1191,12 @@ export interface TractorAccount {
   tractor_strikes: number;
   owner: {
     status: ApprovalState;
+    kind: OwnerKind | null;
     business_name: string | null;
     voen: string | null;
+    fin: string | null;
+    has_id_document: boolean;
+    drives_self: boolean;
     tractors: number;
     reviewed_at: string | null;
     rejection_reason: string | null;
@@ -1185,6 +1205,7 @@ export interface TractorAccount {
   operator: {
     status: ApprovalState;
     profile: (OperatorProfile & { machine_types?: Category[] }) | null;
+    has_licence_document: boolean;
     reviewed_at: string | null;
     rejection_reason: string | null;
     submitted_at: string | null;

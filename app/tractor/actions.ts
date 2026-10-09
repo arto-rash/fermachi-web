@@ -14,10 +14,12 @@ import {
   sendJobOffer,
   submitOwnerProfile,
   updateJobOffer,
+  uploadDocument,
   updateProfile,
   withdrawJobOffer,
   type JobOfferBody,
   type OperatorProfileBody,
+  type OwnerProfileBody,
   type TractorJobBody,
 } from "@/lib/services";
 
@@ -35,8 +37,20 @@ export async function setAccountTypeAction(
   }
 }
 
-/** Send the owner's company for review. */
-export async function submitOwnerAction(body: { business_name: string; voen: string }): Promise<ActionResult> {
+/** Upload an ID card or licence privately; returns the path the forms send. */
+export async function uploadDocumentAction(formData: FormData): Promise<ActionResult & { path?: string }> {
+  try {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) return { ok: false, message: "No file selected." };
+    const r = await uploadDocument(file);
+    return { ok: true, path: r.path };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** Send the owner's identity (and licence, if they drive) for review. */
+export async function submitOwnerAction(body: OwnerProfileBody): Promise<ActionResult> {
   try {
     await submitOwnerProfile(body);
     revalidatePath("/profile");

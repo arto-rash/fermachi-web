@@ -2,9 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { actionError, type ActionResult } from "@/lib/action-result";
-import { adminDecideTractor, adminUpdateTractorService, adminUpdateTractorSettings } from "@/lib/services";
+import { adminDecideTractor, adminDocumentUrl, adminUpdateTractorService, adminUpdateTractorSettings } from "@/lib/services";
 
-/** Approve or reject an owner (company + VÖEN) or an operator (licence). */
+/** A short-lived link to an applicant's ID card or licence. */
+export async function documentUrlAction(userId: number, kind: "id" | "licence"): Promise<ActionResult & { url?: string }> {
+  try {
+    const r = await adminDocumentUrl(userId, kind);
+    return { ok: true, url: r.url };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** Approve or reject an owner (company or person) or an operator (licence). */
 export async function decideTractorAction(
   userId: number,
   side: "owner" | "operator",

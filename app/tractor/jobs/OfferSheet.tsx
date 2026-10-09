@@ -15,6 +15,7 @@ export function OfferSheet({
   job,
   referencePrice,
   canDrive,
+  drivesSelf = false,
   existing,
   open,
   onClose,
@@ -23,6 +24,8 @@ export function OfferSheet({
   referencePrice: number | null;
   /** An approved operator can drive the tractor themselves. */
   canDrive: boolean;
+  /** They drive their own tractor: offers start as "I'll drive it myself". */
+  drivesSelf?: boolean;
   existing?: JobOffer | null;
   open: boolean;
   onClose: () => void;
@@ -40,7 +43,7 @@ export function OfferSheet({
   const last = job.window_end ?? undefined;
   const [from, setFrom] = useState(existing?.start_date ?? "");
   const [to, setTo] = useState(existing?.end_date ?? "");
-  const [self, setSelf] = useState(existing?.self_operated ?? false);
+  const [self, setSelf] = useState(existing?.self_operated ?? (canDrive && drivesSelf));
   const [note, setNote] = useState(existing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

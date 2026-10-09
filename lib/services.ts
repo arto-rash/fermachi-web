@@ -177,7 +177,17 @@ export async function getTractorCatalog() {
   return apiFetch<TractorCatalog>("/tractor-services");
 }
 /** Become (or update) a Texnika sahibi; goes to an admin for approval. */
-export async function submitOwnerProfile(body: { business_name: string; voen: string }) {
+export interface OwnerProfileBody {
+  kind: "company" | "person";
+  business_name?: string | null;
+  voen?: string | null;
+  fin?: string | null;
+  /** A path from uploadDocument; omit to keep the one on file. */
+  id_document?: string | null;
+  drives_self: boolean;
+  licence_document?: string | null;
+}
+export async function submitOwnerProfile(body: OwnerProfileBody) {
   const r = await apiFetch<Envelope<User>>("/owner-profile", { method: "PUT", body });
   return r.data;
 }
@@ -188,7 +198,9 @@ export async function getOperatorProfile() {
 export interface OperatorProfileBody {
   experience_years?: number | null;
   licence_number?: string | null;
-  licence_photo_url: string;
+  /** A private upload (uploadDocument); older profiles kept a public URL. */
+  licence_document?: string | null;
+  licence_photo_url?: string | null;
   bio?: string | null;
   radius_km?: number | null;
   is_available?: boolean;
@@ -622,6 +634,16 @@ export async function uploadImage(file: File) {
   const form = new FormData();
   form.append("file", file);
   return apiUpload<{ url: string; path: string }>("/uploads/image", form);
+}
+/** A private identity document (ID card, licence): only admins can open it. */
+export async function uploadDocument(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ path: string }>("/uploads/document", form);
+}
+/** A short-lived link to an applicant's document (admins). */
+export async function adminDocumentUrl(userId: number, kind: "id" | "licence") {
+  return apiFetch<{ url: string }>(`/admin/users/${userId}/documents/${kind}`);
 }
 /**
  * Re-frame a picture that is already stored, into a new file.

@@ -14,11 +14,13 @@ export function NearbyJobs({
   works,
   work,
   canDrive,
+  drivesSelf,
 }: {
   jobs: Booking[];
   works: TractorService[];
   work: number | null;
   canDrive: boolean;
+  drivesSelf: boolean;
 }) {
   const t = useT();
   const j = t.tractorJob;
@@ -86,6 +88,7 @@ export function NearbyJobs({
           job={offering}
           referencePrice={reference(offering)}
           canDrive={canDrive}
+          drivesSelf={drivesSelf}
           existing={offering.my_offer?.status === "pending" ? offering.my_offer : null}
           open
           onClose={() => setOffering(null)}

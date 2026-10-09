@@ -47,7 +47,10 @@ export function AccountTypesCard({ user }: { user: User }) {
     });
   }
 
-  const rows: { flag: Flag; title: string; desc: string; status?: string; reason?: string | null; href?: string }[] = [
+  // An owner who drives their own tractor got the operator side with the
+  // same form and review: one row, not two.
+  const drivesSelf = !!user.is_tractor_owner && !!user.owner_profile?.drives_self;
+  const all: { flag: Flag; title: string; desc: string; status?: string; reason?: string | null; href?: string }[] = [
     { flag: "is_farmer", title: t.wizard.roleFarmer, desc: t.wizard.roleFarmerDesc },
     { flag: "is_seller", title: t.wizard.roleSupplier, desc: t.wizard.roleSupplierDesc },
     {
@@ -67,6 +70,7 @@ export function AccountTypesCard({ user }: { user: User }) {
       href: "/tractor/operator",
     },
   ];
+  const rows = drivesSelf ? all.filter((r) => r.flag !== "is_operator") : all;
 
   return (
     <Card className="p-4">
@@ -99,6 +103,9 @@ export function AccountTypesCard({ user }: { user: User }) {
               {on && r.status && r.href && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <StatusBadge status={r.status} />
+                  {r.flag === "is_tractor_owner" && drivesSelf && (
+                    <span className="text-[var(--muted)]">· {t.accountTypes.drivesSelf}</span>
+                  )}
                   {r.status === "rejected" && r.reason && (
                     <span className="text-[var(--muted)]">{t.accountTypes.reason(r.reason)}</span>
                   )}

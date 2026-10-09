@@ -145,6 +145,12 @@ function Picker({ job, candidates, onClose }: { job: Booking; candidates: Operat
             {value != null && !Number.isNaN(value) && (
               <p className="text-sm text-[var(--muted)]">{j.payTotal(trimNum(Math.round(value * ha * 100) / 100))}</p>
             )}
+            {/* A heads-up, never a block: the owner decides the pay. */}
+            {value != null && !Number.isNaN(value) && picked.min_rate_per_ha != null && value < picked.min_rate_per_ha ? (
+              <p className="rounded-lg bg-[var(--amber-soft)] p-2 text-sm text-[var(--amber)]">{j.payBelowMin(picked.name, trimNum(picked.min_rate_per_ha))}</p>
+            ) : value != null && !Number.isNaN(value) && candidates.suggested_rate_per_ha != null && value < candidates.suggested_rate_per_ha ? (
+              <p className="rounded-lg bg-[var(--amber-soft)] p-2 text-sm text-[var(--amber)]">{j.payLow(trimNum(candidates.suggested_rate_per_ha))}</p>
+            ) : null}
           </div>
         )}
         {error && <p className="text-sm text-[var(--danger)]">{error}</p>}

@@ -376,8 +376,10 @@ export function RegisterWizard({
           sector_ids: picked,
         }).catch(() => undefined);
       }
-      // Back to whatever they were trying to do before signing up.
-      router.push(next ?? "/");
+      // Back to whatever they were trying to do before signing up. A new
+      // tractor owner or operator finishes their setup first: nothing on the
+      // tractor side opens until an admin has checked it.
+      router.push(next ?? (role.owner ? "/tractor/owner" : role.operator ? "/tractor/operator" : "/"));
     });
   }
 

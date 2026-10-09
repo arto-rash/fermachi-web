@@ -34,7 +34,7 @@ export default async function NearbyJobsPage({ searchParams }: { searchParams: P
   return (
     <div>
       <PageHeader title={t.tractorJob.nearbyTitle} />
-      <NearbyJobs jobs={jobs} works={catalog.data} work={workId ?? null} canDrive={canDrive} />
+      <NearbyJobs jobs={jobs} works={catalog.data} work={workId ?? null} canDrive={canDrive} drivesSelf={!!user.owner_profile?.drives_self} />
     </div>
   );
 }

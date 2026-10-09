@@ -49,6 +49,7 @@ export default async function ConversationThread({
   // Backend returns newest-first; show oldest at top, newest at the bottom.
   const ordered = [...messages].reverse();
   const title = threadTitle(conversation, user.id, t.messages.conversation);
+  const group = (conversation.participants ?? []).length > 2;
 
   // WhatsApp-style day separators: Today / Yesterday / the date.
   const todayKey = bakuDayKey(new Date().toISOString());
@@ -88,7 +89,7 @@ export default async function ConversationThread({
               return (
                 <Fragment key={m.id}>
                   {newDay && <DaySeparator label={dayLabel(m.created_at)} />}
-                  <Bubble message={m} mine={m.sender_id === user.id} sender={m.sender} locale={locale} />
+                  <Bubble message={m} mine={m.sender_id === user.id} sender={m.sender} locale={locale} group={group} />
                 </Fragment>
               );
             })
@@ -111,7 +112,7 @@ function DaySeparator({ label }: { label: string }) {
 
 /** The app's ChatBubble: green and mine on the right, card-coloured on the
  *  left with the sender's photo; the corner on the speaker's side is tight. */
-function Bubble({ message, mine, sender, locale }: { message: Message; mine: boolean; sender?: User; locale: Locale }) {
+function Bubble({ message, mine, sender, locale, group }: { message: Message; mine: boolean; sender?: User; locale: Locale; group: boolean }) {
   return (
     <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
       {!mine && <Avatar name={sender?.name ?? "?"} src={sender?.avatar_url} size={28} />}
@@ -122,6 +123,8 @@ function Bubble({ message, mine, sender, locale }: { message: Message; mine: boo
             : "rounded-bl-[4px] border border-[var(--border)] bg-[var(--card)]"
         }`}
       >
+        {/* A job chat has three people: say who's talking. */}
+        {group && !mine && sender && <div className="mb-0.5 text-xs font-bold text-[var(--primary)]">{sender.name}</div>}
         {message.attachment_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={message.attachment_url} alt="" className={`max-w-[220px] rounded-[10px] ${message.body ? "mb-1.5" : ""}`} />
