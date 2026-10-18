@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
-import { Badge, Card, CardHeader, Field } from "@/components/ui";
+import { Badge, Card, CardHeader, Field, Icon } from "@/components/ui";
 import { getTractorCatalog, listCategories, listEquipment, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -25,15 +25,18 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
 
   return (
     <div>
+      {/* One way to add: the empty card's button, then the header's once there is a list. */}
       <PageHeader
         title={t.farmer.equipment.title}
-        subtitle={t.farmer.equipment.subtitle}
-        actions={<EquipmentDialog types={types} functions={functions} works={works} />}
+        actions={equipment.length > 0 ? <EquipmentDialog types={types} functions={functions} works={works} /> : undefined}
       />
 
       {equipment.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-sm text-[var(--muted)] mb-4">{t.farmer.equipment.noEquipmentBlurb}</p>
+        <Card className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+          <span className="tile h-14 w-14">
+            <Icon name="tractor" size={28} />
+          </span>
+          <p className="max-w-[300px] text-[15px] text-[var(--subtle)]">{t.farmer.equipment.noEquipmentBlurb}</p>
           <EquipmentDialog types={types} functions={functions} works={works} />
         </Card>
       ) : (
@@ -59,10 +62,6 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
                       : t.farmer.equipment.none
                   }
                 />
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[var(--muted)]">{t.farmer.equipment.trackingLabel}</span>
-                  <span className="badge badge-amber">{t.farmer.equipment.trackingComingSoon}</span>
-                </div>
               </div>
             </Card>
           ))}

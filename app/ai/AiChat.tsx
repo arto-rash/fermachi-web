@@ -738,7 +738,7 @@ function Welcome({ intro, onPick, children }: { intro?: AiIntro; onPick: (text: 
             key={c.label}
             type="button"
             onClick={() => onPick(c.ask)}
-            className="group flex items-start gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--card)] p-3.5 text-left transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
+            className="group flex items-center gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--card)] p-3.5 text-left transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
           >
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"

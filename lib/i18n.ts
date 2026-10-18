@@ -9,6 +9,13 @@ export const LOCALE_LABEL: Record<Locale, string> = {
   ru: "RU",
 };
 
+/** Each language in its own words, for the language menu. */
+export const LOCALE_NAME: Record<Locale, string> = {
+  az: "Azərbaycanca",
+  en: "English",
+  ru: "Русский",
+};
+
 export const INTL_TAG: Record<Locale, string> = {
   az: "az-AZ",
   en: "en-GB",
@@ -1326,15 +1333,15 @@ const az = {
   },
   farmer: {
     equipment: {
-      title: "Mənim texnikam",
+      title: "Traktorlarım",
       subtitle: "İşləri qəbul etmək üçün texnikanızı qeydiyyatdan keçirin",
-      add: "+ Texnika əlavə et",
+      add: "Traktor əlavə et",
       editTitle: "Texnikanı redaktə et",
-      dialogTitle: "Texnika əlavə et",
+      dialogTitle: "Traktor əlavə et",
       save: "Yadda saxla",
       saving: "Yadda saxlanılır…",
       deleteConfirm: "Bu texnika silinsin? Geri qaytarmaq olmaz.",
-      noEquipmentBlurb: "Hələ texnika əlavə etməmisiniz. Traktor, dron və ya digər texnikanızı əlavə edin – yalnız uyğun texnikası olanlar həmin işi qəbul edə bilər.",
+      noEquipmentBlurb: "Hələ traktor yoxdur. Əlavə et, yaxınlıqdakı işlər görünsün.",
       typeLabel: "Texnikanın növü",
       typeOther: "Digər",
       otherTypeLabel: "Növün adı",
@@ -3961,15 +3968,15 @@ const en: typeof az = {
   },
   farmer: {
     equipment: {
-      title: "My equipment",
+      title: "My tractors",
       subtitle: "Register your machinery so you can take on jobs",
-      add: "+ Add equipment",
+      add: "Add a tractor",
       editTitle: "Edit equipment",
-      dialogTitle: "Add equipment",
+      dialogTitle: "Add a tractor",
       save: "Save",
       saving: "Saving…",
       deleteConfirm: "Delete this equipment? This can't be undone.",
-      noEquipmentBlurb: "You haven't added any equipment yet. Add your tractor, drone or other machinery – only owners of the matching equipment can take that job.",
+      noEquipmentBlurb: "No tractors yet. Add one to see jobs nearby.",
       typeLabel: "Equipment type",
       typeOther: "Other",
       otherTypeLabel: "Type name",
@@ -6600,15 +6607,15 @@ const ru: typeof az = {
   },
   farmer: {
     equipment: {
-      title: "Моя техника",
+      title: "Мои тракторы",
       subtitle: "Зарегистрируйте технику, чтобы брать заказы",
-      add: "+ Добавить технику",
+      add: "Добавить трактор",
       editTitle: "Редактировать технику",
-      dialogTitle: "Добавить технику",
+      dialogTitle: "Добавить трактор",
       save: "Сохранить",
       saving: "Сохранение…",
       deleteConfirm: "Удалить эту технику? Действие необратимо.",
-      noEquipmentBlurb: "Вы ещё не добавили технику. Добавьте трактор, дрон или другую технику – только владельцы подходящей техники могут взять такой заказ.",
+      noEquipmentBlurb: "Тракторов пока нет. Добавьте трактор, чтобы видеть работы рядом.",
       typeLabel: "Тип техники",
       typeOther: "Другое",
       otherTypeLabel: "Название типа",

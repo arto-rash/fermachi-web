@@ -384,6 +384,10 @@ a, button, summary, [role="button"] {
      white text on a white pill read as an empty box. */
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .btn-outline { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .locale-toggle { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
+  /* The language menu is a white card even over the photo: its items keep the normal colours. */
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .locale-item { color: var(--foreground); }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .locale-item:hover { background: var(--border-soft); }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .locale-item[aria-checked="true"] { color: var(--primary); background: var(--primary-soft); }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) h1 { text-overflow: clip; }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-brand { display: inline; }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-back {

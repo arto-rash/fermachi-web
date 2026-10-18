@@ -8,6 +8,7 @@ import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
 import { addEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
 import type { Category, Equipment, TractorService } from "@/lib/api-types";
+import { Select } from "@/components/Select";
 
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), { ssr: false });
 
@@ -58,8 +59,10 @@ export function EquipmentDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // Tractor first: it's what owners add. A new machine starts as a tractor.
+  const tractorType = types.find((c) => c.slug === "tractor");
   const [typeValue, setTypeValue] = useState<string>(
-    equipment ? (equipment.category_id ? String(equipment.category_id) : "other") : "",
+    equipment ? (equipment.category_id ? String(equipment.category_id) : "other") : tractorType ? String(tractorType.id) : "",
   );
   const [typeOther, setTypeOther] = useState(equipment?.type_other ?? "");
   const [fnIds, setFnIds] = useState<number[]>(equipment?.function_ids ?? []);
@@ -175,25 +178,25 @@ export function EquipmentDialog({
               {isTractor && base && <input type="hidden" name="base_lng" value={base.lng} />}
 
               {/* Type */}
-              <label className="block">
+              <div>
                 <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                   {t.farmer.equipment.typeLabel}
                 </span>
-                <select
+                <Select
                   name="category_id"
                   value={typeValue}
-                  onChange={(e) => pickType(e.target.value)}
-                  className="input mt-1.5"
-                >
-                  {typeValue === "" && <option value="">{t.common.choose}</option>}
-                  {types.map((c) => (
-                    <option key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </option>
-                  ))}
-                  <option value="other">{t.farmer.equipment.typeOther}</option>
-                </select>
-              </label>
+                  onChange={pickType}
+                  placeholder={t.common.choose}
+                  ariaLabel={t.farmer.equipment.typeLabel}
+                  className="mt-1.5"
+                  options={[
+                    ...[...types]
+                      .sort((a, b) => Number(b.slug === "tractor") - Number(a.slug === "tractor"))
+                      .map((c) => ({ value: String(c.id), label: c.name })),
+                    { value: "other", label: t.farmer.equipment.typeOther },
+                  ]}
+                />
+              </div>
 
               {typeValue === "other" && (
                 <Input

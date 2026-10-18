@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
 import type { ContactSettings, SocialLink, SocialPlatform } from "@/lib/api-types";
 import { saveContactAction } from "./actions";
+import { Select } from "@/components/Select";
 
 const PLATFORMS: SocialPlatform[] = [
   "instagram",
@@ -112,22 +113,16 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
                 key={i}
                 className="grid grid-cols-[9rem_minmax(0,1fr)_2.25rem] items-center gap-2"
               >
-                <select
-                  className="select"
+                {/* Hide platforms already used on another row, so the list
+                    can't end up with two Instagrams. */}
+                <Select
                   value={s.platform}
-                  onChange={(e) => updateSocial(i, { platform: e.target.value })}
-                  aria-label={t.admin.settings.platform}
-                >
-                  {/* Hide platforms already used on another row, so the list
-                      can't end up with two Instagrams. */}
-                  {PLATFORMS.filter(
+                  onChange={(v) => updateSocial(i, { platform: v as SocialPlatform })}
+                  ariaLabel={t.admin.settings.platform}
+                  options={PLATFORMS.filter(
                     (p) => p === s.platform || !socials.some((o, j) => j !== i && o.platform === p),
-                  ).map((p) => (
-                    <option key={p} value={p}>
-                      {platformName(p)}
-                    </option>
-                  ))}
-                </select>
+                  ).map((p) => ({ value: p, label: platformName(p) }))}
+                />
                 <input
                   className="input"
                   value={s.url}
