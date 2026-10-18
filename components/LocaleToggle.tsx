@@ -11,7 +11,7 @@ export function LocaleToggle() {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <div className="flex items-center gap-0.5 p-0.5 border rounded-lg bg-[var(--card)] text-xs">
+    <div className="locale-toggle flex items-center gap-0.5 p-0.5 border rounded-lg bg-[var(--card)] text-xs">
       {LOCALES.map((l) => (
         <button
           key={l}

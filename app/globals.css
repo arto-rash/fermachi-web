@@ -380,6 +380,10 @@ a, button, summary, [role="button"] {
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) :is(a, button, h1) { color: #fff; }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) :is(a, button):hover { background: rgba(255, 255, 255, 0.16); }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-title { visibility: hidden; }
+  /* Outline pills (the guest's "Daxil ol", the language switch) turn to glass over the photo:
+     white text on a white pill read as an empty box. */
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .btn-outline { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .locale-toggle { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) h1 { text-overflow: clip; }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-brand { display: inline; }
   .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-back {
