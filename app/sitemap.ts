@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { abs } from "@/lib/site";
 // HƏRRAC (disabled): restore listAuctions in this import.
-import { searchListings } from "@/lib/services";
+// MARKET (disabled): import { searchListings } from "@/lib/services";
 import { getNews } from "@/lib/news-feed";
 
 /**
@@ -14,8 +14,8 @@ import { getNews } from "@/lib/news-feed";
 export const revalidate = 21600;
 
 /** The sitemap protocol caps a file at 50,000 URLs; stay well inside it. */
-const MAX_LISTINGS = 5000;
-const PER_PAGE = 100;
+// MARKET (disabled): const MAX_LISTINGS = 5000;
+// MARKET (disabled): const PER_PAGE = 100;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -32,28 +32,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: abs("/delete-account"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 
-  // Best-effort: a sitemap that throws takes the whole route down, and a stale
-  // one is far better than a 500 in Search Console.
+  // MARKET (disabled): listing pages are parked; restore this loop with them.
   const listings: MetadataRoute.Sitemap = [];
-  try {
-    for (let page = 1; listings.length < MAX_LISTINGS; page++) {
-      // `source` keeps the partner rows out server-side. Without it this pages
-      // through tens of thousands of imports to find our own few hundred.
-      const res = await searchListings({ source: "fermachi", per_page: PER_PAGE, page });
-      const rows = res.data ?? [];
-      for (const l of rows) {
-        if (l.is_external) continue;
-        listings.push({
-          url: abs(`/marketplace/${l.id}`),
-          changeFrequency: "weekly",
-          priority: 0.6,
-        });
-      }
-      if (rows.length < PER_PAGE || page >= res.meta.last_page) break;
-    }
-  } catch {
-    // fall through with whatever was collected
-  }
+  // try {
+  //   for (let page = 1; listings.length < MAX_LISTINGS; page++) {
+  //     // `source` keeps the partner rows out server-side. Without it this pages
+  //     // through tens of thousands of imports to find our own few hundred.
+  //     const res = await searchListings({ source: "fermachi", per_page: PER_PAGE, page });
+  //     const rows = res.data ?? [];
+  //     for (const l of rows) {
+  //       if (l.is_external) continue;
+  //       listings.push({
+  //         url: abs(`/marketplace/${l.id}`),
+  //         changeFrequency: "weekly",
+  //         priority: 0.6,
+  //       });
+  //     }
+  //     if (rows.length < PER_PAGE || page >= res.meta.last_page) break;
+  //   }
+  // } catch {
+  //   // fall through with whatever was collected
+  // }
 
   // HƏRRAC (disabled): live lots, restore to list them again.
   const auctions: MetadataRoute.Sitemap = [];

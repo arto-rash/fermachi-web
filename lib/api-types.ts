@@ -306,6 +306,15 @@ export interface TractorService {
   operator_rate_per_ha: number | null;
   icon: string | null;
   sort_order: number;
+  /** The group's name (the parent category, e.g. "Şumlama"). */
+  parent_name?: string | null;
+  /** Admin-uploaded photo; null = the bundled one (lib/photos.ts). */
+  image_url?: string | null;
+  /** Months 1–12 the work is in season, and whether this month is one. */
+  season_months?: number[];
+  in_season?: boolean;
+  /** Tractor jobs posted for it in the last 90 days (public catalogue only). */
+  orders_last_90d?: number;
 }
 
 export interface TractorCatalog {
@@ -622,6 +631,8 @@ export interface WeatherDay {
 export interface Weather {
   /** The farm's name when there is one, else the nearest settlement. */
   place: string | null;
+  /** Always the nearest settlement (the home chip, "Şəki · 18°"). */
+  town?: string | null;
   /** Whether the coordinates came from a farm or from the account. */
   source: "farm" | "home";
   lat: number;
@@ -830,6 +841,11 @@ export interface MatchingTractor {
   free: boolean;
   /** Days already committed inside the window. */
   busy?: { start: string; end: string }[];
+  /** Whole days the area takes this tractor (at least 1). */
+  days_needed?: number;
+  /** The first run of free days for the work: what the offer form starts with. */
+  suggested_start?: string | null;
+  suggested_end?: string | null;
 }
 
 /** An owner's offer on a tractor job. */

@@ -18,7 +18,6 @@ import type { Notification } from "@/lib/api-types";
 export function hrefFor(n: Notification): string | null {
   const d = (n.data ?? {}) as Record<string, unknown>;
   const bookingId = d.booking_id as number | string | undefined;
-  const listingId = d.listing_id as number | string | undefined;
   const threadId = d.support_thread_id as number | string | undefined;
   const auctionId = d.auction_id as number | string | undefined;
   // Auction notifications: the ones that are really about money point at the
@@ -33,17 +32,18 @@ export function hrefFor(n: Notification): string | null {
     return null;
   }
   switch (n.type) {
+    // MARKET (disabled): open requests and listings had their own pages.
     case "open_request":
-      return "/requests";
+      return "/bookings";
     case "support_reply":
       return "/support";
     case "support_message":
       return threadId ? `/admin/support/${threadId}` : "/admin/support";
     case "listing_submitted":
-      return listingId ? `/admin/listings/${listingId}` : "/admin/listings";
+      return "/admin";
     case "listing_approved":
     case "listing_rejected":
-      return listingId ? `/listings/${listingId}` : "/listings";
+      return "/bookings";
     default:
       // booking_* / request_claimed / price_* — the merged booking detail.
       return bookingId ? `/bookings/${bookingId}` : null;

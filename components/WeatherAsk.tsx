@@ -114,7 +114,8 @@ export function WeatherAsk() {
   // The slot never empties, so the row never jumps from three cards to four:
   // a browser that already answered holds it with a placeholder until its
   // forecast lands, and one that refused gets something useful instead.
-  if (denied) return <HomeCard href="/listings?new=1" icon="tag" title={t.home.postListing} subtitle={t.home.sellBlurb} />;
+  // MARKET (disabled): this offered "post a listing"; now the tractor order.
+  if (denied) return <HomeCard href="/tractor/new" icon="tractor" title={t.simple.callTractor} subtitle={t.simple.howItWorks} />;
   if (remembered) return <HomeCardSkeleton />;
 
   return (

@@ -13,15 +13,14 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 export const viewport: Viewport = {
   width: "device-width",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1512" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e7" },
+    { media: "(prefers-color-scheme: dark)", color: "#12160e" },
   ],
   initialScale: 1,
   interactiveWidget: "resizes-content",
 };
 
-const DESCRIPTION =
-  "Marketplace fermerləri, texnika sahiblərini və idarəçiləri birləşdirən platforma.";
+const DESCRIPTION = "Traktor çağır: yaxındakı traktor sahibləri qiymət təklif edir, sən birini seçirsən.";
 
 export const metadata: Metadata = {
   // Resolves the file-based opengraph-image and every page's canonical to an
@@ -29,7 +28,7 @@ export const metadata: Metadata = {
   // app.fermachi.com, which now only redirects here.
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Fermachi – Traktor marketplace",
+    default: "Fermachi – Traktor çağır",
     // A page sets a short title; it renders as "MTZ Belarus 80 · Fermachi".
     template: `%s · ${SITE_NAME}`,
   },
@@ -39,7 +38,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE_NAME,
     url: SITE_URL,
-    title: "Fermachi – Traktor marketplace",
+    title: "Fermachi – Traktor çağır",
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },

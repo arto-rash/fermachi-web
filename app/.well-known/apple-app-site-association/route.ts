@@ -14,7 +14,7 @@ export function GET() {
         {
           appIDs: [`${team}.${BUNDLE_ID}`],
           components: [
-            { "/": "/marketplace/*" },
+            // MARKET (disabled): { "/": "/marketplace/*" },
             // HƏRRAC (disabled): { "/": "/auctions" },
             // HƏRRAC (disabled): { "/": "/auctions/*" },
             { "/": "/blog" },

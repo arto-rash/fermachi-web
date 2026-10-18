@@ -12,23 +12,28 @@ export function resolveAiLink(url: string | null | undefined): string | null {
 
   const [pathPart, queryPart] = m[1].split("?");
   const segs = pathPart.split("/").filter(Boolean);
-  const type = queryParam(queryPart, "type");
+  // MARKET (disabled): `?type=` filtered Bazar; nothing reads it now.
+  void queryParam(queryPart, "type");
 
   switch (segs[0]) {
+    case "tractor":
+      // fermachi:tractor/new: order tractor work.
+      return "/tractor/new";
+    case "weather":
+      return "/weather";
+    // MARKET (disabled): these opened Bazar, a listing, open requests and
+    // "sell". Old chats still hold them, so they land on Əsas.
     case "discover":
-      return type ? `/?type=${encodeURIComponent(type)}` : "/";
     case "listing":
-      return segs[1] ? `/marketplace/${encodeURIComponent(segs[1])}` : null;
+    case "requests":
+    case "sell":
+      return "/";
     case "orders":
       return "/bookings";
-    case "requests":
-      return "/requests";
     case "farms":
       return "/farms";
     case "equipment":
-      return "/listings";
-    case "sell":
-      return "/listings";
+      return "/equipment";
     case "support":
       return "/support";
     case "ai":

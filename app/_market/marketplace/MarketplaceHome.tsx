@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/AppShell";
 import { Icon } from "@/components/ui";
-import { AiBanner } from "@/components/AiBanner";
-// HƏRRAC (disabled): import { AuctionsStrip } from "@/components/AuctionsStrip";
-import { NewsStrip } from "@/components/NewsStrip";
-import { WeatherStrip } from "@/components/WeatherStrip";
-import { HomeHero } from "@/components/HomeHero";
+import { BannerStrip } from "@/components/BannerStrip";
 import { GuestBar } from "@/components/GuestBar";
 import { listBanners, listCategories, searchListings, pickArray, type ListingSearch } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
@@ -15,11 +11,12 @@ import { MARKET_PAGE_SIZE } from "@/lib/pagination";
 import { MarketplaceBrowser } from "./MarketplaceBrowser";
 
 /**
- * Home ("Əsas"): the marketplace, as in the app. Hero (banners, FermachiAI,
- * weather, auctions, news), then everything for sale. Browsing is public: a
- * guest sees the same catalogue, with actions routed through sign-in.
+ * Bazar: the marketplace, as in the app's Bazar tab. The promo banners, then
+ * everything for sale. Browsing is public: a guest sees the same catalogue,
+ * with actions routed through sign-in. (FermachiAI, weather and news live on
+ * Əsas, HomeLanding.)
  */
-export async function MarketplaceHome({ type }: { type?: string }) {
+export async function MarketplaceHome({ type, q }: { type?: string; q?: string }) {
   const user = await getCurrentUser();
   const t = await getT();
   // Existing deep links say ?type=rental; they mean the Texnika shelf.
@@ -37,8 +34,10 @@ export async function MarketplaceHome({ type }: { type?: string }) {
   // Fetch page 1 matching the browser's initial filter state (type from the
   // deep-link), so the client renders instantly. "Near me" is resolved from
   // the device's position in the browser, which the server cannot know.
+  const initialQuery = q?.trim() ?? "";
   const initialSearch: ListingSearch = { per_page: MARKET_PAGE_SIZE };
   if (initialSegment) initialSearch.segment = initialSegment;
+  if (initialQuery) initialSearch.q = initialQuery;
   const [categories, listingsRes, banners] = await Promise.all([
     listCategories(),
     searchListings(initialSearch),
@@ -48,24 +47,14 @@ export async function MarketplaceHome({ type }: { type?: string }) {
 
   return (
     <div>
-      <PageHeader title={user?.roles.includes("admin") ? t.nav.discover : t.nav.dashboard} />
-      {isGuest && <GuestBar next="/" />}
+      <PageHeader title={t.nav.bazar} />
+      {isGuest && <GuestBar next="/bazar" />}
       <MarketplaceBrowser
-        aiBanner={
-          <HomeHero banners={banners}>
-            <AiBanner
-              href={isGuest ? loginHref("/ai", "ai") : "/ai?new=1"}
-              blurb={isGuest ? t.guest.aiBlurb : t.home.aiSubtitle}
-            />
-            {/* The forecast is for the member's own land; a guest has none. */}
-            {!isGuest && <WeatherStrip />}
-            {/* HƏRRAC (disabled): <AuctionsStrip /> */}
-            <NewsStrip />
-          </HomeHero>
-        }
+        aiBanner={banners[0] ? <BannerStrip banner={banners[0]} /> : undefined}
+        initialQuery={initialQuery}
         requestAction={
           canOrder || isGuest ? (
-            <Link href={canOrder ? "/book?request=1" : loginHref("/", "request")} className="btn btn-outline btn-sm">
+            <Link href={canOrder ? "/book?request=1" : loginHref("/bazar", "request")} className="btn btn-outline btn-sm">
               <Icon name="megaphone" size={16} />
               {t.request.tabRequest}
             </Link>

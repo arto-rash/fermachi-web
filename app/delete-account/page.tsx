@@ -74,7 +74,7 @@ export default async function DeleteAccountPage() {
   const c = COPY[locale] ?? COPY.az;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[var(--bg,#f6f8f3)] px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--background)] px-4 py-10">
       <div className="w-full max-w-md rounded-3xl bg-[var(--card)] p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
         <div className="mb-5 flex items-center gap-2.5">
           <BrandMark size={34} />

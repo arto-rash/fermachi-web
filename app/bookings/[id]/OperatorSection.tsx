@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
-import { Avatar, Card, Icon, InfoRow, Stars } from "@/components/ui";
+import { Avatar, Card, Icon, IconButton, InfoRow, Stars } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import type { Booking, OperatorCandidate, OperatorCandidates, User } from "@/lib/api-types";
@@ -17,17 +17,24 @@ const OPEN = ["needs_operator", "awaiting_funding", "ready"];
  * The operator block on a tractor job (operator_hire.dart): the owner hires,
  * everyone sees who drives, the operator sees their pay and can step off.
  */
-export function OperatorSection({ job, me, candidates }: { job: Booking; me: User; candidates: OperatorCandidates | null }) {
-  const t = useT();
+export function OperatorSection({
+  job,
+  me,
+  candidates,
+  conversationId = null,
+}: {
+  job: Booking;
+  me: User;
+  candidates: OperatorCandidates | null;
+  /** The job's chat, reached from the operator card. */
+  conversationId?: number | null;
+}) {
   if (!OPEN.includes(job.stage ?? "") && !job.operator) return null;
   if (!job.operator) {
-    return job.my_role === "provider" && candidates ? (
-      <Hire job={job} me={me} candidates={candidates} />
-    ) : (
-      <Card className="p-4 text-sm text-[var(--muted)]">{t.tractorJob.hintWaitOperator}</Card>
-    );
+    // The others see "waiting for a driver" in the next-step line already.
+    return job.my_role === "provider" && candidates ? <Hire job={job} me={me} candidates={candidates} /> : null;
   }
-  return <Assigned job={job} />;
+  return <Assigned job={job} conversationId={conversationId} />;
 }
 
 function useRun() {
@@ -100,7 +107,8 @@ function Picker({ job, candidates, onClose }: { job: Booking; candidates: Operat
   const t = useT();
   const j = t.tractorJob;
   const { pending, error, run } = useRun();
-  const [picked, setPicked] = useState<OperatorCandidate | null>(null);
+  // One driver to choose from: already chosen.
+  const [picked, setPicked] = useState<OperatorCandidate | null>(candidates.data.length === 1 ? candidates.data[0] : null);
   const [rate, setRate] = useState(candidates.suggested_rate_per_ha != null ? trimNum(candidates.suggested_rate_per_ha) : "");
   const value = rate.trim() === "" ? null : Number(rate.replace(",", "."));
   const ha = job.estimated_hectares ?? 0;
@@ -168,7 +176,7 @@ function Picker({ job, candidates, onClose }: { job: Booking; candidates: Operat
 }
 
 /** Who drives; the farmer sees the phone once the job is paid. */
-function Assigned({ job }: { job: Booking }) {
+function Assigned({ job, conversationId }: { job: Booking; conversationId: number | null }) {
   const t = useT();
   const j = t.tractorJob;
   const { locale } = useLocale();
@@ -179,21 +187,70 @@ function Assigned({ job }: { job: Booking }) {
   const mine = job.my_role === "operator";
   const phone = op.phone;
 
+  // The driver never sees a card about themselves: only their pay (until the
+  // settlement shows it) and the way out.
+  if (mine) {
+    const showPay = (job.operator_rate_per_ha ?? 0) > 0 && !["awaiting_confirmation", "completed"].includes(job.stage ?? "");
+    const canLeave = OPEN.includes(job.stage ?? "");
+    if (!showPay && !canLeave) return null;
+    return (
+      <Card className="space-y-2 p-3">
+        {showPay && (
+          <InfoRow
+            icon="cash"
+            label={j.yourPay}
+            value={`${fmtMoney(job.operator_pay, job.currency, locale)} · ${j.perHa(trimNum(job.operator_rate_per_ha))}`}
+          />
+        )}
+        {canLeave && (
+          <button type="button" onClick={() => setConfirming(true)} className="btn btn-outline btn-sm">
+            {j.withdrawOperator}
+          </button>
+        )}
+        {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+        <Sheet open={confirming} onClose={() => setConfirming(false)} title={j.withdrawOperatorTitle}>
+          <p className="mb-4 text-sm text-[var(--muted)]">{j.withdrawOperatorBody}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setConfirming(false)} className="btn btn-outline flex-1 justify-center">
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => withdrawOperatorAction(job.id), () => router.push("/bookings"))}
+              className="btn btn-danger flex-1 justify-center disabled:opacity-50"
+            >
+              {j.withdrawOperator}
+            </button>
+          </div>
+        </Sheet>
+      </Card>
+    );
+  }
+
   return (
-    <Card className="space-y-2 p-4">
-      <div className="font-bold">{j.operator}</div>
+    <Card className="space-y-2 p-3">
       <div className="flex items-center gap-3">
-        <Avatar name={op.name} src={op.avatar_url} size={40} />
+        <Avatar name={op.name} src={op.avatar_url} size={52} />
         <div className="min-w-0 flex-1">
-          <div className="font-bold">{op.name}</div>
-          {(op.rating_count ?? 0) > 0 && <Stars value={op.rating_avg} count={op.rating_count ?? undefined} size={12} />}
+          <div className="text-xs font-bold text-[var(--muted)]">{j.operator}</div>
+          <div className="truncate text-[15px] font-extrabold">
+            {op.name}
+            {(op.rating_count ?? 0) > 0 && ` · ★ ${op.rating_avg.toFixed(1)}`}
+          </div>
         </div>
         {!mine && phone && (
-          <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="btn btn-outline btn-sm">
-            <Icon name="call" size={16} />
-            {j.call}
+          <a
+            href={`tel:${phone.replace(/[^0-9+]/g, "")}`}
+            aria-label={j.call}
+            title={j.call}
+            className="icon-btn icon-btn-outline"
+          >
+            <Icon name="call" size={18} />
           </a>
         )}
+        {/* Olive with a light icon: the icon takes the button's on-colour. */}
+        {conversationId != null && <IconButton icon="chat" label={t.booking.message} tone="primary" href={`/messages/${conversationId}`} size={18} />}
       </div>
       {!mine && !phone && job.my_role === "customer" && job.stage !== "cancelled" && <p className="text-sm text-[var(--muted)]">{j.phoneAfterFunding}</p>}
       {job.my_role !== "customer" && (job.operator_rate_per_ha ?? 0) > 0 && (

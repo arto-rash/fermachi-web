@@ -8,11 +8,11 @@ import type { getT } from "@/lib/locale";
 export const STATUS_COLORS: Record<string, string> = {
   pending: "#f0a92e",
   accepted: "#2f9ed6",
-  in_progress: "#1f6b3a",
+  in_progress: "#2d4a1e",
   completed: "#9aa394",
   cancelled: "#c0392b",
 };
-export const SECTOR_COLORS = ["#1f6b3a", "#b7791f", "#2f5fa0", "#a13656", "#0e9488", "#7b4fae"];
+export const SECTOR_COLORS = ["#2d4a1e", "#b7791f", "#2f5fa0", "#a13656", "#0e9488", "#7b4fae"];
 
 /**
  * The all-time marketplace picture: bookings by status and farms by sector.

@@ -14,7 +14,7 @@ import { DocumentPicker } from "../DocumentPicker";
  * a person their FIN and ID card; whoever drives their own tractor adds the
  * licence here too, so the operator side comes with it.
  */
-export function OwnerForm({ user, hasLicence }: { user: User; hasLicence: boolean }) {
+export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; hasLicence: boolean; drivesDefault?: boolean }) {
   const t = useT();
   const o = t.ownerSetup;
   const router = useRouter();
@@ -25,7 +25,7 @@ export function OwnerForm({ user, hasLicence }: { user: User; hasLicence: boolea
   // The FIN comes back masked; an edit leaves it empty to keep it.
   const [fin, setFin] = useState("");
   const [idDoc, setIdDoc] = useState<string | null>(null);
-  const [drives, setDrives] = useState(p?.drives_self ?? true);
+  const [drives, setDrives] = useState(p?.drives_self ?? drivesDefault ?? true);
   const [licence, setLicence] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);

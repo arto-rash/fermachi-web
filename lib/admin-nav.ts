@@ -22,7 +22,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     key: "work",
     items: [
       { key: "inbox", href: "/admin", icon: "home", exact: true, badge: "total" },
-      { key: "adminListings", href: "/admin/listings", icon: "shield", badge: "listings_pending" },
+      // MARKET (disabled): { key: "adminListings", href: "/admin/listings", icon: "shield", badge: "listings_pending" },
       { key: "support", href: "/admin/support", icon: "help", badge: "support_awaiting" },
       // Owners and operators waiting for approval (the tractor side).
       { key: "approvals", href: "/admin/approvals", icon: "tractor", badge: "approvals_pending" },
@@ -56,5 +56,5 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
 ];
 
-/** Where "Bazara keç" lands: the marketplace, past the admin redirect on "/". */
-export const ADMIN_MARKET_HREF = "/?browse=1";
+/** MARKET (disabled): where "Bazara keç" landed; nothing links it now. */
+export const ADMIN_MARKET_HREF = "/bazar";

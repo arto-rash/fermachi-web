@@ -33,6 +33,7 @@ export default async function NearbyJobsPage({ searchParams }: { searchParams: P
   const canDrive = !!user.is_operator && user.operator_status === "approved";
   return (
     <div>
+      {/* The page says its own title (E · Tarla); the bar keeps it for the back stack. */}
       <PageHeader title={t.tractorJob.nearbyTitle} />
       <NearbyJobs jobs={jobs} works={catalog.data} work={workId ?? null} canDrive={canDrive} drivesSelf={!!user.owner_profile?.drives_self} />
     </div>

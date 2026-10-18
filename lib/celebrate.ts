@@ -6,7 +6,7 @@ export function celebrate(originX?: number, originY?: number) {
   if (typeof document === "undefined") return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
 
-  const colors = ["#1f6b3a", "#5fb83d", "#f0a92e", "#2f9ed6", "#199e7e"];
+  const colors = ["#2d4a1e", "#5fb83d", "#f0a92e", "#2f9ed6", "#199e7e"];
   const x = originX ?? window.innerWidth / 2;
   const y = originY ?? window.innerHeight / 3;
   const count = 90;

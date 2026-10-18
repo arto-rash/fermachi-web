@@ -4,130 +4,117 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
-import { Badge, Card, SectionHeader } from "@/components/ui";
+import { Sheet } from "@/components/Sheet";
+import { Card, Icon, Tag } from "@/components/ui";
+import { PHOTOS } from "@/lib/photos";
+import { roleOf, type Role } from "@/lib/role";
 import type { User } from "@/lib/api-types";
-import { setAccountTypeAction } from "@/app/tractor/actions";
-
-type Flag = "is_farmer" | "is_seller" | "is_tractor_owner" | "is_operator";
+import { setRoleAction } from "@/app/tractor/actions";
 
 /**
- * Profile → Hesab növləri, as in the app (features/tractor/account_types_card):
- * which sides of Fermachi this account is on. Owner and operator need an
- * admin's approval, so each shows where it stands and links to its setup.
+ * Profil → Rolum: one role per account (lib/role.ts), shown with where its
+ * approval stands, and "Dəyiş" to switch (the same three cards as sign-up).
+ * MARKET (disabled): the supplier (Təchizatçı) toggle was here.
  */
 export function AccountTypesCard({ user }: { user: User }) {
   const t = useT();
+  const z = t.simple;
   const router = useRouter();
-  const [busy, setBusy] = useState<Flag | null>(null);
+  const role = roleOf(user);
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<Role>(role);
   const [error, setError] = useState<string | null>(null);
-  const [, start] = useTransition();
+  const [pending, start] = useTransition();
 
-  const values: Record<Flag, boolean> = {
-    is_farmer: !!user.is_farmer,
-    is_seller: !!user.is_seller,
-    is_tractor_owner: !!user.is_tractor_owner,
-    is_operator: !!user.is_operator,
-  };
+  const ROLES: { key: Role; title: string; desc: string; photo: string }[] = [
+    { key: "farmer", title: z.roleFarmer, desc: z.roleFarmerSub, photo: PHOTOS.hands },
+    { key: "owner", title: z.roleOwner, desc: z.roleOwnerSub, photo: PHOTOS.plough },
+    { key: "driver", title: z.roleDriver, desc: z.roleDriverSub, photo: PHOTOS.cab },
+  ];
+  const current = ROLES.find((r) => r.key === role)!;
+  const status = role === "owner" ? user.owner_status : role === "driver" ? user.operator_status : null;
+  const reason = role === "owner" ? user.owner_rejection_reason : role === "driver" ? user.operator_rejection_reason : null;
+  const setup = role === "owner" ? "/tractor/owner" : "/tractor/operator";
+  const drivesSelf = role === "owner" && !!user.owner_profile?.drives_self;
 
-  function toggle(flag: Flag, on: boolean) {
-    if (!Object.values({ ...values, [flag]: on }).includes(true)) {
-      setError(t.accountTypes.atLeastOne);
-      return;
-    }
+  function save() {
+    if (picked === role) return setOpen(false);
     setError(null);
-    setBusy(flag);
     start(async () => {
-      const r = await setAccountTypeAction(flag, on);
-      setBusy(null);
+      const r = await setRoleAction(picked);
       if (!r.ok) return setError(r.message);
-      // Switching on a side that needs approval goes straight to its setup.
-      if (on && flag === "is_tractor_owner" && !["approved", "pending"].includes(r.ownerStatus ?? "")) return router.push("/tractor/owner");
-      if (on && flag === "is_operator" && !["approved", "pending"].includes(r.operatorStatus ?? "")) return router.push("/tractor/operator");
+      setOpen(false);
+      // A new owner or driver finishes their setup first (an admin checks it).
+      if (picked === "owner" && !["approved", "pending"].includes(r.ownerStatus ?? "")) return router.push("/tractor/owner");
+      if (picked === "driver" && !["approved", "pending"].includes(r.operatorStatus ?? "")) return router.push("/tractor/operator");
+      router.push("/");
       router.refresh();
     });
   }
 
-  // An owner who drives their own tractor got the operator side with the
-  // same form and review: one row, not two.
-  const drivesSelf = !!user.is_tractor_owner && !!user.owner_profile?.drives_self;
-  const all: { flag: Flag; title: string; desc: string; status?: string; reason?: string | null; href?: string }[] = [
-    { flag: "is_farmer", title: t.wizard.roleFarmer, desc: t.wizard.roleFarmerDesc },
-    { flag: "is_seller", title: t.wizard.roleSupplier, desc: t.wizard.roleSupplierDesc },
-    {
-      flag: "is_tractor_owner",
-      title: t.wizard.roleOwner,
-      desc: t.wizard.roleOwnerDesc,
-      status: user.owner_status ?? "none",
-      reason: user.owner_rejection_reason,
-      href: "/tractor/owner",
-    },
-    {
-      flag: "is_operator",
-      title: t.wizard.roleOperator,
-      desc: t.wizard.roleOperatorDesc,
-      status: user.operator_status ?? "none",
-      reason: user.operator_rejection_reason,
-      href: "/tractor/operator",
-    },
-  ];
-  const rows = drivesSelf ? all.filter((r) => r.flag !== "is_operator") : all;
-
   return (
-    <Card className="p-4">
-      <SectionHeader title={t.accountTypes.title} />
-      <p className="-mt-1 mb-2 text-sm text-[var(--muted)]">{t.accountTypes.hint}</p>
-      <ul className="divide-y divide-[var(--border)]">
-        {rows.map((r) => {
-          const on = values[r.flag];
-          return (
-            <li key={r.flag} className="py-3">
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold">{r.title}</div>
-                  <div className="text-sm text-[var(--muted)]">{r.desc}</div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={r.title}
-                  disabled={busy !== null}
-                  onClick={() => toggle(r.flag, !on)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-[var(--primary)]" : "bg-[var(--border)]"}`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-6 w-6 rounded-full bg-[var(--card)] shadow transition-[left] ${on ? "left-[22px]" : "left-0.5"}`}
-                  />
-                </button>
-              </div>
-              {on && r.status && r.href && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                  <StatusBadge status={r.status} />
-                  {r.flag === "is_tractor_owner" && drivesSelf && (
-                    <span className="text-[var(--muted)]">· {t.accountTypes.drivesSelf}</span>
-                  )}
-                  {r.status === "rejected" && r.reason && (
-                    <span className="text-[var(--muted)]">{t.accountTypes.reason(r.reason)}</span>
-                  )}
-                  <Link href={r.href} className="ml-auto font-semibold text-[var(--primary)]">
-                    {r.status === "none" || r.status === "rejected" ? t.accountTypes.complete : t.accountTypes.edit}
-                  </Link>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {error && <p className="mt-2 text-sm text-[var(--danger)]">{error}</p>}
-    </Card>
+    <>
+      <Card className="p-3.5">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={current.photo} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-bold text-[var(--muted)]">{z.myRole}</div>
+            <div className="text-[16px] font-extrabold">
+              {current.title}
+              {drivesSelf && <span className="text-sm font-semibold text-[var(--muted)]"> · {t.accountTypes.drivesSelf}</span>}
+            </div>
+          </div>
+          <button type="button" onClick={() => { setPicked(role); setOpen(true); }} className="btn btn-outline btn-sm">
+            {z.change}
+          </button>
+        </div>
+        {status && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
+            <StatusBadge status={status} />
+            {status === "rejected" && reason && <span className="text-[var(--muted)]">{t.accountTypes.reason(reason)}</span>}
+            <Link href={setup} className="ml-auto font-semibold text-[var(--primary)]">
+              {status === "none" || status === "rejected" ? t.accountTypes.complete : t.accountTypes.edit}
+            </Link>
+          </div>
+        )}
+      </Card>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title={z.whoAreYou}>
+        <div className="space-y-2.5">
+          {ROLES.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              aria-pressed={picked === r.key}
+              onClick={() => setPicked(r.key)}
+              className={`card flex w-full items-center gap-3 p-3 text-left ${picked === r.key ? "ring-2 ring-[var(--primary)] border-[var(--primary)]" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.photo} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-extrabold">{r.title}</span>
+                <span className="block text-sm text-[var(--muted)]">{r.desc}</span>
+              </span>
+              <Icon name={picked === r.key ? "radioOn" : "radioOff"} size={22} className={picked === r.key ? "text-[var(--primary)]" : "text-[var(--muted)]"} />
+            </button>
+          ))}
+          {picked !== role && <p className="text-sm text-[var(--muted)]">{z.switchHint}</p>}
+          {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+          <button type="button" disabled={pending} onClick={save} className="btn btn-primary w-full justify-center disabled:opacity-50">
+            {picked === role ? t.common.cancel : z.switchTo(ROLES.find((r) => r.key === picked)!.title)}
+          </button>
+        </div>
+      </Sheet>
+    </>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
   const t = useT();
   const a = t.accountTypes;
-  if (status === "approved") return <Badge tone="green">{a.statusApproved}</Badge>;
-  if (status === "pending") return <Badge tone="amber">{a.statusPending}</Badge>;
-  if (status === "rejected") return <Badge tone="red">{a.statusRejected}</Badge>;
-  return <Badge tone="gray">{a.statusNone}</Badge>;
+  if (status === "approved") return <Tag tone="ok">{a.statusApproved}</Tag>;
+  if (status === "pending") return <Tag tone="warn">{t.tarla.checking}</Tag>;
+  if (status === "rejected") return <Tag tone="warn">{a.statusRejected}</Tag>;
+  return <Tag>{a.statusNone}</Tag>;
 }

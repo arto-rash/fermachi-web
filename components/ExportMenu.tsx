@@ -102,7 +102,7 @@ export function ExportMenu({
           .meta{color:#6b7167;font-size:12px;margin-bottom:16px}
           table{width:100%;border-collapse:collapse}
           th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #e3e6dd;font-size:12px}
-          thead th{background:#1f6b3a;color:#fff;border-bottom:none}
+          thead th{background:#2d4a1e;color:#fff;border-bottom:none}
           tbody tr:nth-child(even){background:#f4f7f1}
           @media print{thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
         </style></head>

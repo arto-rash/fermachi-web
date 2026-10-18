@@ -4,22 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/LocaleProvider";
-import { ServicesSheet } from "@/components/ServicesSheet";
 import { Sheet } from "@/components/Sheet";
 import { Icon, type IconName } from "@/components/ui";
-import { ADMIN_MARKET_HREF, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import type { AdminInboxCounts } from "@/lib/api-types";
 
 /**
  * The app's navigation by width (lib/app/shell.dart):
- * - under 600px, the bottom tab bar with the raised green "+";
- * - 600–1023px, a navigation rail with the "+" on top;
+ * - under 600px, the bottom tab bar;
+ * - 600–1023px, a navigation rail;
  * - from 1024px the sidebar (AppShell) takes over.
- * Members get Home, Listings, "+", Orders, Profile. A visitor has nothing to
- * create and an admin never places orders, so neither gets the "+".
- * In the panel an admin gets the three work queues and orders, each with its
- * count, plus "Menyu" for the rest of the panel. Out of it (in the
- * marketplace) they get the marketplace tabs and a way back to the panel.
+ * Members get Əsas, İşlərim, Mesajlar, Profil (no "+": Əsas holds the one
+ * thing to do). A visitor gets Əsas and the way in.
+ * In the panel an admin gets the work queues, each with its count, plus
+ * "Menyu" for the rest of the panel. Out of it they get a way back.
  */
 type Tab = {
   href: string;
@@ -28,15 +26,17 @@ type Tab = {
   match?: string[];
   exact?: boolean;
   badge?: keyof AdminInboxCounts;
+  /** A count of its own (unread messages). */
+  count?: number;
 };
 
-function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerHref: string): Tab[] {
+function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerHref: string, unreadMessages = 0): Tab[] {
   const t = useT();
   if (isGuest) {
     return [
-      { href: "/", label: t.nav.dashboard, icon: "home", exact: true, match: ["/marketplace"] },
+      { href: "/", label: t.nav.dashboard, icon: "home", exact: true },
+      // MARKET (disabled): { href: "/bazar", label: t.nav.bazar, icon: "store", match: ["/bazar", "/marketplace"] },
       // HƏRRAC (disabled): { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
-      { href: "/ai", label: t.ai.navLabel, icon: "sparkles", match: ["/ai"] },
       { href: registerHref, label: t.login.register, icon: "register", match: ["/register"] },
       { href: "/login", label: t.login.signIn, icon: "login", match: ["/login"] },
     ];
@@ -44,24 +44,24 @@ function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerH
   if (isAdmin && inPanel) {
     return [
       { href: "/admin", label: t.nav.inboxShort, icon: "home", exact: true, badge: "total" },
-      { href: "/admin/listings", label: t.nav.adminListings, icon: "shield", match: ["/admin/listings"], badge: "listings_pending" },
+      // MARKET (disabled): the listings queue; tractor approvals take its place.
+      { href: "/admin/approvals", label: t.nav.approvals, icon: "shield", match: ["/admin/approvals"], badge: "approvals_pending" },
       { href: "/admin/support", label: t.nav.support, icon: "help", match: ["/admin/support"], badge: "support_awaiting" },
       { href: "/admin/bookings", label: t.nav.adminBookings, icon: "receipt", match: ["/admin/bookings"] },
     ];
   }
   if (isAdmin) {
     return [
-      { href: ADMIN_MARKET_HREF, label: t.nav.dashboard, icon: "home", match: ["/marketplace"] },
-      // HƏRRAC (disabled): { href: "/auctions", label: t.nav.auctions, icon: "gavel", match: ["/auctions"] },
-      { href: "/listings", label: t.nav.myListings, icon: "tags", match: ["/listings"] },
+      // MARKET (disabled): the marketplace tabs (Bazar, my listings).
+      { href: "/messages", label: t.nav.messages, icon: "chat", match: ["/messages"] },
       { href: "/profile", label: t.nav.profile, icon: "profile", match: ["/profile"] },
       { href: "/admin", label: t.nav.backToPanel, icon: "shield", exact: true, badge: "total" },
     ];
   }
   return [
-    { href: "/", label: t.nav.dashboard, icon: "home", exact: true, match: ["/marketplace"] },
-    { href: "/listings", label: t.nav.myListings, icon: "tags", match: ["/listings"] },
-    { href: "/bookings", label: t.nav.myOrders, icon: "receipt", match: ["/bookings"] },
+    { href: "/", label: t.nav.dashboard, icon: "home", exact: true },
+    { href: "/bookings", label: t.nav.myWork, icon: "receipt", match: ["/bookings", "/tractor"] },
+    { href: "/messages", label: t.nav.messages, icon: "chat", match: ["/messages"], count: unreadMessages },
     { href: "/profile", label: t.nav.profile, icon: "profile", match: ["/profile"] },
   ];
 }
@@ -124,34 +124,11 @@ function AdminMenuSheet({ open, onClose, inbox }: { open: boolean; onClose: () =
           </div>
         ))}
         <div className="border-t border-[var(--border)] pt-2">
-          {row(ADMIN_MARKET_HREF, "store", t.nav.goMarket)}
+          {/* MARKET (disabled): {row(ADMIN_MARKET_HREF, "store", t.nav.goMarket)} */}
           {row("/profile", "profile", t.nav.profile)}
         </div>
       </div>
     </Sheet>
-  );
-}
-
-/** The green "+": raised out of the tab bar, flat at the top of the rail. */
-function CreateButton({ open, onToggle, raised }: { open: boolean; onToggle: () => void; raised: boolean }) {
-  const t = useT();
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={t.home.services}
-      aria-expanded={open}
-      className={raised ? "flex flex-1 min-w-0 justify-center" : "grid place-items-center"}
-    >
-      <span
-        className={`flex h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-[var(--card)] bg-[var(--primary)] text-[var(--primary-foreground)] transition-transform duration-200 active:scale-[0.92] ${
-          raised ? "-mt-5" : ""
-        }`}
-        style={{ boxShadow: "var(--shadow-primary)", transform: open ? "rotate(45deg)" : undefined }}
-      >
-        <Icon name="plus" size={32} />
-      </span>
-    </button>
   );
 }
 
@@ -161,7 +138,7 @@ export function MobileTabBar({
   inPanel = false,
   inbox = null,
   registerHref,
-  tractor,
+  unreadMessages = 0,
 }: {
   isGuest: boolean;
   isAdmin?: boolean;
@@ -170,17 +147,15 @@ export function MobileTabBar({
   /** Admin work counts for the tab badges. */
   inbox?: AdminInboxCounts | null;
   registerHref: string;
-  /** Which tractor rows the "+" sheet shows (by account type). */
-  tractor?: { order: boolean; jobs: boolean; invites: boolean };
+  /** Unread messages, on the Mesajlar tab. */
+  unreadMessages?: number;
 }) {
   const t = useT();
-  const tabs = useTabs(isGuest, isAdmin, inPanel, registerHref);
+  const tabs = useTabs(isGuest, isAdmin, inPanel, registerHref, unreadMessages);
   const isActive = useIsActive();
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const withCreate = !isGuest && !isAdmin;
   const withMenu = isAdmin && inPanel;
-  const countOf = (tab: Tab) => (tab.badge ? inbox?.[tab.badge] : undefined);
+  const countOf = (tab: Tab) => tab.count ?? (tab.badge ? inbox?.[tab.badge] : undefined);
 
   const item = (tab: Tab) => {
     const active = isActive(tab);
@@ -194,7 +169,7 @@ export function MobileTabBar({
         }`}
       >
         <TabIcon icon={tab.icon} count={countOf(tab)} />
-        <span className="mt-0.5 max-w-full truncate px-0.5 text-[11px] font-semibold leading-[1.2]">{tab.label}</span>
+        <span className={`mt-0.5 max-w-full truncate px-0.5 text-[11px] leading-[1.2] ${active ? "font-extrabold" : "font-semibold"}`}>{tab.label}</span>
       </Link>
     );
   };
@@ -226,17 +201,7 @@ export function MobileTabBar({
         className="tab-bar min-[600px]:hidden fixed bottom-0 inset-x-0 z-30 flex items-start border-t-[0.5px] border-[var(--border)] bg-[var(--card)]"
         style={{ height: "calc(52px + env(safe-area-inset-bottom))", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        {withCreate ? (
-          <>
-            {item(tabs[0])}
-            {item(tabs[1])}
-            <CreateButton raised open={sheetOpen} onToggle={() => setSheetOpen((v) => !v)} />
-            {item(tabs[2])}
-            {item(tabs[3])}
-          </>
-        ) : (
-          tabs.map(item)
-        )}
+        {tabs.map(item)}
         {withMenu && (
           <button
             type="button"
@@ -250,11 +215,7 @@ export function MobileTabBar({
         )}
       </nav>
       <nav className="order-first hidden min-[600px]:flex lg:hidden w-20 shrink-0 flex-col items-center gap-3 border-r border-[var(--border)] bg-[var(--card)] pt-2">
-        {withCreate && (
-          <div className="pt-2 pb-4">
-            <CreateButton raised={false} open={sheetOpen} onToggle={() => setSheetOpen((v) => !v)} />
-          </div>
-        )}
+        <div className="h-2" />
         {tabs.map(rail)}
         {withMenu && (
           <button
@@ -270,7 +231,6 @@ export function MobileTabBar({
           </button>
         )}
       </nav>
-      <ServicesSheet open={sheetOpen} onClose={() => setSheetOpen(false)} tractor={tractor} />
       {withMenu && <AdminMenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} inbox={inbox} />}
     </>
   );

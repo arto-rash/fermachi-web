@@ -170,7 +170,7 @@ export function FarmMap({
     const map = mapRef.current!;
     const el = document.createElement("div");
     el.style.cssText =
-      "width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #1f6b3a;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:move;";
+      "width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2d4a1e;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:move;";
     const marker = new ml.Marker({ element: el, draggable: true })
       .setLngLat(ll)
       .addTo(map as never) as unknown as MlMarker;
@@ -258,7 +258,7 @@ export function FarmMap({
           id: "draw-fill",
           type: "fill",
           source: "draw-fill",
-          paint: { "fill-color": "#1f6b3a", "fill-opacity": 0.25 },
+          paint: { "fill-color": "#2d4a1e", "fill-opacity": 0.25 },
         });
         map.addSource("draw-line", {
           type: "geojson",
@@ -268,7 +268,7 @@ export function FarmMap({
           id: "draw-line",
           type: "line",
           source: "draw-line",
-          paint: { "line-color": "#1f6b3a", "line-width": 3 },
+          paint: { "line-color": "#2d4a1e", "line-width": 3 },
         });
 
         // Seed from initial boundary (read-only display or editing existing farm).

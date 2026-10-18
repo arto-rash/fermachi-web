@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound /* HƏRRAC (disabled): , redirect */ } from "next/navigation";
 import { PageHeader } from "@/components/AppShell";
 import { ContactReveal } from "./ContactReveal";
-import { Avatar, Card, Icon, SectionHeader, Stars, StatusBadge } from "@/components/ui";
+import { Avatar, Card, Icon, SectionHeader, Stars, StatusBadge, Tag } from "@/components/ui";
 import { ListingCard } from "@/components/ListingCard";
 import { ListingGallery } from "@/components/ListingGallery";
 import { sceneFor } from "@/components/placeholder-art";
@@ -122,9 +122,9 @@ export default async function ListingDetailPage({
         {category.toLocaleUpperCase(locale)}
       </div>
       <div className="mt-1.5 flex items-start gap-2">
-        <h2 className="min-w-0 flex-1 text-[22px] font-extrabold leading-tight">{l.title}</h2>
+        <h2 className="display min-w-0 flex-1 text-[26px]">{l.title}</h2>
         {l.is_premium && (
-          <span className="mt-1 inline-flex shrink-0 items-center gap-[3px] rounded-full bg-[var(--accent)] px-2 py-[3px] text-xs font-extrabold text-white">
+          <span className="mt-1 inline-flex shrink-0 items-center gap-[3px] rounded-full bg-[var(--accent)] px-2 py-[3px] text-xs font-extrabold text-[var(--on-accent)]">
             <Icon name="star" filled size={11} />
             {t.premium.badge}
           </span>
@@ -135,7 +135,7 @@ export default async function ListingDetailPage({
           </span>
         )}
       </div>
-      <div className="mt-1.5 text-[26px] font-extrabold text-[var(--primary)]">{price}</div>
+      <div className="display mt-1.5 text-[28px]">{price}</div>
       {/* A rating only once someone left one: "0.0" reads as bad. */}
       {l.rating_count > 0 && (
         <div className="mt-1.5">
@@ -207,9 +207,9 @@ export default async function ListingDetailPage({
 
   // A fact tile; in the side card (compact) a long value stays on one line.
   const factTile = (label: string, value: string, compact = false) => (
-    <div key={label} className="min-w-0 rounded-[12px] bg-[var(--border-soft)] px-3 py-2.5">
-      <div className="truncate text-xs text-[var(--muted)]">{label}</div>
-      <div className={`mt-0.5 text-[15px] font-bold leading-snug ${compact ? "truncate" : "break-words"}`} title={value}>
+    <div key={label} className="min-w-0 rounded-[16px] border border-[var(--border)] bg-[var(--card)] px-3 py-2.5">
+      <div className="truncate text-[11px] font-bold text-[var(--muted)]">{label}</div>
+      <div className={`mt-0.5 text-[15px] font-extrabold leading-snug ${compact ? "truncate" : "break-words"}`} title={value}>
         {value}
       </div>
     </div>
@@ -218,7 +218,6 @@ export default async function ListingDetailPage({
   return (
     <div>
       <PageHeader title={l.title} />
-      {isGuest && <GuestBar next={`/marketplace/${l.id}`} reason="order" />}
 
       {/* Phone: the app's screen, top to bottom, with the action in a fixed
           bar. Laptop: a product header (the picture beside the title, price,
@@ -238,7 +237,8 @@ export default async function ListingDetailPage({
             scene={sceneFor(l.type, l.category_path)}
             alt={l.title}
             noPhotoLabel={t.card.noPhoto}
-            className="-mx-4 -mt-2 h-60 min-[600px]:mx-0 min-[600px]:mt-0 min-[600px]:h-80 min-[600px]:rounded-[20px] lg:absolute lg:inset-0 lg:h-full"
+            cover={!l.is_external}
+            className="photo-under-bar -mx-4 -mt-2 h-[380px] min-[600px]:-mx-6 min-[600px]:h-[420px] lg:absolute lg:inset-0 lg:mx-0 lg:mt-0 lg:h-full lg:rounded-[22px]"
           />
         </div>
         {/* As tall as the picture: the seller sits on the card's floor. */}
@@ -260,11 +260,44 @@ export default async function ListingDetailPage({
         </Card>
       </div>
 
-      <div className="mt-3 space-y-3 lg:mt-6">
-        <div className="pt-1 lg:hidden">{head}</div>
+      {/* Phone and tablet: the paper sheet over the photo's foot. */}
+      <div className="relative -mx-4 -mt-7 rounded-t-[28px] bg-[var(--background)] px-[22px] pt-[22px] min-[600px]:-mx-6 min-[600px]:px-6 lg:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <Tag tone="ok">{tListingType(t, l.type)}</Tag>
+          {l.location.city_name && (
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--muted)]">
+              <Icon name="pin" size={14} />
+              {l.location.city_name}
+            </span>
+          )}
+          {l.is_premium && (
+            <Tag tone="accent">
+              <Icon name="star" filled size={11} />
+              {t.premium.badge}
+            </Tag>
+          )}
+          {l.status !== "available" && <StatusBadge status={l.status} />}
+        </div>
+        <h2 className="display mt-2 text-[30px]">{l.title}</h2>
+        <div className="mt-0.5 text-[15px] font-semibold text-[var(--muted)]">{category}</div>
+        {l.rating_count > 0 && (
+          <div className="mt-1.5">
+            <Stars value={l.rating_avg} count={l.rating_count} />
+          </div>
+        )}
+        {keyFacts.length > 0 && (
+          <div className="mt-4 grid grid-cols-3 gap-2">{keyFacts.slice(0, 3).map(([label, value]) => factTile(label, value, true))}</div>
+        )}
+        {seller && <div className="card mt-3 p-3">{seller}</div>}
+      </div>
 
+      <div className="mt-3 space-y-3 lg:mt-6">
+        {/* Below the photo: over it, the floating bar would cover the invitation. */}
+        {isGuest && <GuestBar next={`/marketplace/${l.id}`} reason="order" />}
+
+        {/* The full list; on a phone only when there is more than the three tiles. */}
         {facts.length > 0 && (
-          <Card className="p-4">
+          <Card className={`p-4 ${facts.length <= 3 ? "hidden lg:block" : ""}`}>
             <SectionHeader title={attrs.length ? t.listingView.specs : t.listingView.details} />
             <div className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3 lg:grid-cols-4">
               {facts.map(([label, value]) => factTile(label, value))}
@@ -289,12 +322,6 @@ export default async function ListingDetailPage({
           />
         )}
 
-        {seller && (
-          <Card className="p-4 lg:hidden">
-            <SectionHeader title={t.listingView.provider} />
-            {seller}
-          </Card>
-        )}
 
         {similar.length > 0 && (
           <section className="pt-3">
@@ -308,7 +335,24 @@ export default async function ListingDetailPage({
         )}
       </div>
 
-      {action && <BottomActionBar>{action}</BottomActionBar>}
+      {/* The price in reach with the one action. */}
+      {action && (
+        <BottomActionBar>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 shrink-0">
+              {l.price != null ? (
+                <>
+                  <span className="display text-[28px]">{fmtMoney(l.price, l.currency, locale)}</span>
+                  <span className="text-[13px] font-semibold text-[var(--muted)]"> {suffix}</span>
+                </>
+              ) : (
+                <span className="text-sm font-bold text-[var(--muted)]">{t.listingView.priceOnRequest}</span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">{action}</div>
+          </div>
+        </BottomActionBar>
+      )}
     </div>
   );
 }

@@ -1,40 +1,60 @@
 @import "tailwindcss";
 
-/* The mobile app's palette (lib/core/theme/tokens.dart: AppColors /
-   AppColorsDark), light and dark. Pages follow the device by default;
-   Profile > Appearance pins one via data-theme on <html> (hf_theme cookie). */
+/* Fonts (E · Tarla): Onest for text, Geologica for headlines and prices.
+   Self-hosted variable woff2, subset to Latin, Azerbaijani, Cyrillic and ₼
+   (public/fonts, OFL). */
+@font-face {
+  font-family: "Onest";
+  src: url("/fonts/onest.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geologica";
+  src: url("/fonts/geologica.woff2") format("woff2");
+  font-weight: 500 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The E · Tarla palette, the same values as the mobile app's AppTokens
+   (lib/core/theme/tokens.dart), light and dark. Pages follow the device by
+   default; Profile > Appearance pins one via data-theme on <html> (hf_theme
+   cookie). The two dark blocks below must stay identical. */
 :root {
-  --background: #f6f7f3;
-  --foreground: #0f1a14;
+  --background: #f6f1e7;
+  --foreground: #1f2a17;
   --card: #ffffff;
-  --muted: #6b7167;
-  /* The dropdown chevron, in the muted colour (a data URL can't read a var). */
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7167' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --muted-soft: #9aa094;
-  --border: #e3e6dd;
-  --border-soft: #eef1ea;
-  --primary: #1f6b3a;
-  --primary-dark: #19582f;
-  --primary-foreground: #f4fbf3;
-  --primary-soft: #e3f3e7;
-  --accent: #d8a23b;
-  --accent-soft: #fbedd2;
-  --on-accent: #0f1a14;
-  --danger: #c0392b;
-  --danger-soft: #fbe1de;
-  --info: #2c6fb0;
-  --info-soft: #dfeaf8;
-  --amber: #8a5a14;
-  --amber-soft: #fbedd2;
-  --green: #19582f;
-  --green-soft: #e3f3e7;
+  --muted: #67635a;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2367635a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --muted-soft: #9c9684;
+  /* Flat surfaces, no shadows: a slightly firmer border does the separating. */
+  --border: #dcd2be;
+  --border-soft: #efe8da;
+  --surface-2: #efe8da;
+  --subtle: #4e5a42;
+  --primary: #2d4a1e;
+  --primary-dark: #223916;
+  --primary-foreground: #f6f1e7;
+  --primary-soft: #e4edd5;
+  --accent: #f2c66d;
+  --accent-soft: #fbebc6;
+  --on-accent: #1f2a17;
+  --danger: #a8361f;
+  --danger-soft: #f6e0d6;
+  --info: #2e5e86;
+  --info-soft: #dce7ee;
+  --amber: #9a4a1c;
+  --amber-soft: #f6e2d2;
+  --green: #376b25;
+  --green-soft: #e4edd5;
   --red: #8a2418;
-  --red-soft: #fbe1de;
-  --blue: #194d80;
-  --blue-soft: #dfeaf8;
-  --gray: #4b5048;
-  --gray-soft: #ecedea;
-  /* Extra avatar shades (the photoless farmer). */
+  --red-soft: #f6ddd5;
+  --blue: #254e73;
+  --blue-soft: #dce7ee;
+  --gray: #4e5a42;
+  --gray-soft: #efe8da;
   --cyan: #11605c;
   --cyan-soft: #dcf1ef;
   --rose: #8a2f3c;
@@ -43,110 +63,121 @@
   --purple-soft: #ebe4f6;
   --star: #e0a92e;
   --whatsapp: #25d366;
-  --scrim: rgba(12, 23, 16, 0.45);
-  /* Mobile's shadows (AppShadow): soft card, green-tinted listing, raised sheets, the primary glow. */
-  --shadow-card: 0 3px 10px rgba(16, 35, 26, 0.05);
-  --shadow-listing: 0 1px 3px rgba(16, 35, 26, 0.05), 0 12px 24px -8px rgba(31, 107, 58, 0.22);
-  --shadow-raised: 0 10px 22px rgba(16, 35, 26, 0.12);
-  --shadow-primary: 0 6px 14px rgba(31, 107, 58, 0.3);
+  --scrim: rgba(20, 24, 14, 0.55);
+  --photo-fade: rgba(20, 24, 14, 0.88);
+  --shadow-card: none;
+  --shadow-listing: none;
+  --shadow-raised: none;
+  --shadow-primary: none;
+  --focus-ring: rgba(45, 74, 30, 0.28);
   /* Kept so older markup still resolves; all on-brand now. */
   --lime: var(--primary);
   --teal: var(--primary);
   --sky: var(--info);
   --gold: var(--accent);
+  /* The brand olive, the same in both appearances (auth headers). */
+  --auth-green: #2d4a1e;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aaa9f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --background: #0f1512;
-  --foreground: #e6ede7;
-  --card: #172019;
-  --muted: #9aaa9f;
-  --muted-soft: #6f7f74;
-  --border: #2b3a31;
-  --border-soft: #1f2a23;
-  --primary: #6fcb8c;
-  --primary-dark: #8fd3a5;
-  --primary-foreground: #0b2614;
-  --primary-soft: #1e3527;
-  --accent: #e0ad4f;
-  --accent-soft: #3a2e17;
-  --on-accent: #1a1305;
-  --danger: #ef8274;
-  --danger-soft: #3a1f1b;
-  --info: #8db8e8;
-  --info-soft: #1b2a3a;
-  --amber: #e8b561;
-  --amber-soft: #3a2e17;
-  --green: #8fd3a5;
-  --green-soft: #1e3527;
-  --red: #f0978b;
-  --red-soft: #3a1f1b;
-  --blue: #8db8e8;
-  --blue-soft: #1b2a3a;
-  --gray: #b7bfb4;
-  --gray-soft: #262e28;
+  --background: #12160e;
+  --foreground: #f1ece0;
+  --card: #1c2216;
+  --muted: #a9a592;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9a592' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --muted-soft: #7c7969;
+  --border: #323b29;
+  --border-soft: #252c1e;
+  --surface-2: #252c1e;
+  --subtle: #c9c6b4;
+  --primary: #b9d69a;
+  --primary-dark: #cfe3b8;
+  --primary-foreground: #12160e;
+  --primary-soft: #26331c;
+  --accent: #f2c66d;
+  --accent-soft: #3a2f17;
+  --on-accent: #1f2a17;
+  --danger: #ef8b74;
+  --danger-soft: #3a1f18;
+  --info: #9cc2e0;
+  --info-soft: #1a2733;
+  --amber: #ee9a6a;
+  --amber-soft: #3a2418;
+  --green: #9bcb7a;
+  --green-soft: #22301a;
+  --red: #f09a88;
+  --red-soft: #3a1f18;
+  --blue: #9cc2e0;
+  --blue-soft: #1a2733;
+  --gray: #c9c6b4;
+  --gray-soft: #252c1e;
   --cyan: #86d4cc;
   --cyan-soft: #163330;
   --rose: #eba3ad;
   --rose-soft: #3a1e23;
   --purple: #c3aeea;
   --purple-soft: #2a2238;
-  --star: #e8b84a;
+  --star: #f2c66d;
   --whatsapp: #25d366;
   --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.25);
-  --shadow-listing: 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.45);
-  --shadow-raised: 0 10px 22px rgba(0, 0, 0, 0.45);
-  --shadow-primary: 0 6px 14px rgba(111, 203, 140, 0.22);
+  --photo-fade: rgba(12, 15, 9, 0.9);
+  --shadow-card: none;
+  --shadow-listing: none;
+  --shadow-raised: none;
+  --shadow-primary: none;
+  --focus-ring: rgba(185, 214, 154, 0.35);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0f1512;
-    --foreground: #e6ede7;
-    --card: #172019;
-    --muted: #9aaa9f;
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aaa9f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    --muted-soft: #6f7f74;
-    --border: #2b3a31;
-    --border-soft: #1f2a23;
-    --primary: #6fcb8c;
-    --primary-dark: #8fd3a5;
-    --primary-foreground: #0b2614;
-    --primary-soft: #1e3527;
-    --accent: #e0ad4f;
-    --accent-soft: #3a2e17;
-    --on-accent: #1a1305;
-    --danger: #ef8274;
-    --danger-soft: #3a1f1b;
-    --info: #8db8e8;
-    --info-soft: #1b2a3a;
-    --amber: #e8b561;
-    --amber-soft: #3a2e17;
-    --green: #8fd3a5;
-    --green-soft: #1e3527;
-    --red: #f0978b;
-    --red-soft: #3a1f1b;
-    --blue: #8db8e8;
-    --blue-soft: #1b2a3a;
-    --gray: #b7bfb4;
-    --gray-soft: #262e28;
+    --background: #12160e;
+    --foreground: #f1ece0;
+    --card: #1c2216;
+    --muted: #a9a592;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9a592' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --muted-soft: #7c7969;
+    --border: #323b29;
+    --border-soft: #252c1e;
+    --surface-2: #252c1e;
+    --subtle: #c9c6b4;
+    --primary: #b9d69a;
+    --primary-dark: #cfe3b8;
+    --primary-foreground: #12160e;
+    --primary-soft: #26331c;
+    --accent: #f2c66d;
+    --accent-soft: #3a2f17;
+    --on-accent: #1f2a17;
+    --danger: #ef8b74;
+    --danger-soft: #3a1f18;
+    --info: #9cc2e0;
+    --info-soft: #1a2733;
+    --amber: #ee9a6a;
+    --amber-soft: #3a2418;
+    --green: #9bcb7a;
+    --green-soft: #22301a;
+    --red: #f09a88;
+    --red-soft: #3a1f18;
+    --blue: #9cc2e0;
+    --blue-soft: #1a2733;
+    --gray: #c9c6b4;
+    --gray-soft: #252c1e;
     --cyan: #86d4cc;
     --cyan-soft: #163330;
     --rose: #eba3ad;
     --rose-soft: #3a1e23;
     --purple: #c3aeea;
     --purple-soft: #2a2238;
-    --star: #e8b84a;
+    --star: #f2c66d;
     --whatsapp: #25d366;
     --scrim: rgba(0, 0, 0, 0.6);
-    --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.25);
-    --shadow-listing: 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.45);
-    --shadow-raised: 0 10px 22px rgba(0, 0, 0, 0.45);
-    --shadow-primary: 0 6px 14px rgba(111, 203, 140, 0.22);
+    --photo-fade: rgba(12, 15, 9, 0.9);
+    --shadow-card: none;
+    --shadow-listing: none;
+    --shadow-raised: none;
+    --shadow-primary: none;
+    --focus-ring: rgba(185, 214, 154, 0.35);
     color-scheme: dark;
   }
 }
@@ -159,6 +190,8 @@
   --color-muted-soft: var(--muted-soft);
   --color-border: var(--border);
   --color-border-soft: var(--border-soft);
+  --color-surface-2: var(--surface-2);
+  --color-subtle: var(--subtle);
   --color-primary: var(--primary);
   --color-primary-dark: var(--primary-dark);
   --color-primary-foreground: var(--primary-foreground);
@@ -186,8 +219,9 @@
   --color-teal: var(--teal);
   --color-sky: var(--sky);
   --color-gold: var(--gold);
-  /* The device's own font, like the app (SF on Apple, Roboto on Android). */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Onest for text, Geologica for headlines and prices (font-display). */
+  --font-sans: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Geologica", "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -228,6 +262,8 @@ a, button, summary, [role="button"] {
   transition: box-shadow 220ms ease, border-color 200ms ease, transform 200ms ease;
 }
 
+/* Buttons are pills (E · Tarla). Default 48px, -lg 54px for the main action
+   in a bottom bar, -sm 38px. One wheat .btn-accent per screen at most. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -235,20 +271,21 @@ a, button, summary, [role="button"] {
   gap: 0.5rem;
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 9999px;
   /* Large, easy-to-hit targets (≥44px) for less-confident users. */
-  min-height: 44px;
-  padding: 0.6rem 1.1rem;
-  font-weight: 600;
+  min-height: 48px;
+  padding: 0.6rem 1.35rem;
+  font-weight: 700;
   font-size: 0.95rem;
   line-height: 1.2;
+  white-space: nowrap;
   transition: background-color 160ms ease, border-color 160ms ease,
     color 160ms ease, box-shadow 160ms ease, transform 100ms ease;
   border: 1px solid transparent;
   cursor: pointer;
 }
 .btn:active { transform: translateY(1px) scale(0.99); }
-.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(31,107,58,0.25); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
 .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
@@ -256,26 +293,116 @@ a, button, summary, [role="button"] {
 }
 .btn-primary:hover { background: var(--primary-dark); }
 .btn-primary:disabled, .btn-primary[aria-disabled="true"] { opacity: 0.5; box-shadow: none; }
+.btn-accent { background: var(--accent); color: var(--on-accent); }
+.btn-accent:hover { filter: brightness(0.96); }
+.btn-accent:disabled, .btn-accent[aria-disabled="true"] { opacity: 0.5; }
 .btn-outline { background: var(--card); border-color: var(--border); color: var(--foreground); }
 .btn-outline:hover { background: var(--border-soft); }
 .btn-ghost { background: transparent; color: var(--foreground); }
 .btn-ghost:hover { background: var(--border-soft); }
 .btn-danger { background: var(--danger); color: var(--card); }
 .btn-danger:hover { filter: brightness(0.92); }
-.btn-sm { min-height: 38px; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
-.btn-lg { min-height: 54px; padding: 0.85rem 1.4rem; font-size: 1.05rem; border-radius: 14px; }
+/* Only on photos: frosted white over the picture, white text. */
+.btn-glass {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.btn-glass:hover { background: rgba(255, 255, 255, 0.26); }
+.btn-sm { min-height: 38px; padding: 0.4rem 0.95rem; font-size: 0.85rem; }
+.btn-lg { min-height: 54px; padding: 0.85rem 1.6rem; font-size: 1rem; }
 .btn-block { width: 100%; }
+
+/* Round icon buttons (IconButton in ui.tsx). The icon colour always comes
+   from the tone, never from the parent: an olive button gets a light icon. */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.icon-btn:active { transform: scale(0.96); }
+.icon-btn-outline { background: var(--card); border-color: var(--border); color: var(--foreground); }
+.icon-btn-outline:hover { background: var(--border-soft); }
+.icon-btn-plain { background: transparent; color: var(--foreground); }
+.icon-btn-plain:hover { background: var(--border-soft); }
+.icon-btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.icon-btn-primary:hover { background: var(--primary-dark); }
+.icon-btn-accent { background: var(--accent); color: var(--on-accent); }
+.icon-btn-glass {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Small status labels (Tag in ui.tsx). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+.tag-ok { background: var(--green-soft); color: var(--green); }
+.tag-warn { background: var(--amber-soft); color: var(--amber); }
+.tag-accent { background: var(--accent); color: var(--on-accent); }
+.tag-neutral { background: var(--surface-2); color: var(--subtle); }
+.tag-glass { background: rgba(20, 24, 14, 0.55); color: #fff; }
+
+/* PhotoHeader heights (set per header as CSS variables). */
+.photo-header { height: var(--ph-h, 360px); }
+@media (min-width: 64rem) {
+  .photo-header { height: var(--ph-lg-h, 320px); }
+}
+
+/* On a phone or tablet the top bar floats over a page that opens on a
+   photo (PhotoHeader, the listing gallery: both carry .photo-under-bar): clear with white icons (the back arrow a glass circle) over the
+   picture, paper again once the photo scrolls away. Pure CSS, so the first
+   paint is right. A laptop keeps the normal bar above the banner. */
+@media (max-width: 63.999rem) {
+  .app-col:has(.photo-under-bar) > .top-bar { position: absolute; inset-inline: 0; top: 0; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) { background: transparent; color: #fff; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) :is(a, button, h1) { color: #fff; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) :is(a, button):hover { background: rgba(255, 255, 255, 0.16); }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-title { visibility: hidden; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) h1 { text-overflow: clip; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-brand { display: inline; }
+  .app-col:has(.photo-under-bar) > .top-bar:not([data-solid]) .tb-back {
+    width: 44px; height: 44px; margin: 0 2px 0 8px;
+    background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+}
+
+/* Headlines and prices. */
+.display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 
 .input, .select, textarea.input {
   background: var(--card);
   border: 1px solid var(--border);
-  /* Mobile's field: card fill, 1px border, radius 10. */
-  border-radius: 10px;
+  /* Mobile's field: card fill, 1px border, radius 16. */
+  border-radius: 16px;
   padding: 0.7rem 0.85rem;
   width: 100%;
   /* 16px keeps iOS from zooming in when a field is focused. */
   font-size: 1rem;
-  min-height: 46px;
+  min-height: 50px;
   outline: none;
   /* Explicit: fields must never inherit a light text color from a dark parent. */
   color: var(--foreground);
@@ -409,9 +536,9 @@ textarea.input { min-height: auto; }
   .fab { display: none; }
 }
 
-/* Gentle lift on tappable cards/rows. */
-.card-hover { transition: box-shadow 200ms ease, transform 200ms ease; }
-.card-hover:hover { box-shadow: var(--shadow-raised); transform: translateY(-2px); }
+/* Tappable cards/rows: the border firms up on hover (flat, no lift). */
+.card-hover { transition: border-color 160ms ease; }
+.card-hover:hover { border-color: var(--muted); }
 /* Product cards sit a little higher than the rest of the UI: a soft, green-
    tinted shadow in the same family as .glow-primary, stronger on hover. */
 .card-listing { box-shadow: var(--shadow-listing); }
@@ -455,7 +582,7 @@ textarea.input { min-height: auto; }
 
 /* Springy press for interactive tiles/cards. */
 .press { transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease; }
-.press:hover { transform: translateY(-2px); }
+
 .press:active { transform: scale(0.97); }
 
 /* Gentle float for accents/icons. */
@@ -523,7 +650,7 @@ textarea.input { min-height: auto; }
   font-size: 0.85em; background: var(--border-soft); padding: 0.1rem 0.3rem; border-radius: 4px;
 }
 .ai-markdown pre {
-  background: #0f1a14; color: #eaf2e6; padding: 0.75rem 0.9rem; border-radius: 10px;
+  background: var(--surface-2); color: var(--foreground); padding: 0.75rem 0.9rem; border-radius: 12px;
   overflow-x: auto; margin: 0.6rem 0; font-size: 0.82rem;
 }
 .ai-markdown pre code { background: transparent; padding: 0; color: inherit; }
@@ -556,8 +683,3 @@ body:has(.bottom-action-bar) .tab-bar { display: none; }
 
 /* Chat screens hide the tab bar too, as the app does. */
 body:has(.hide-tab-bar) .tab-bar { display: none; }
-
-
-
-
-

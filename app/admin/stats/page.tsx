@@ -29,7 +29,7 @@ const WINDOWS = [0, 30, 7] as const;
 // Palette validated for colorblind safety against the light card surface.
 const PLATFORM_ORDER = ["web", "lp", "mobile", "unknown"] as const;
 const PLATFORM_COLORS: Record<string, string> = {
-  web: "#1f6b3a",
+  web: "#2d4a1e",
   lp: "#b7791f",
   mobile: "#2f5fa0",
   unknown: "#a13656",

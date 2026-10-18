@@ -52,7 +52,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       {/* Identity */}
       <Card className="p-5">
         <div className="flex items-start gap-4 flex-wrap">
-          <Avatar name={u.name} src={u.avatar_url} color="#1f6b3a" size={56} />
+          <Avatar name={u.name} src={u.avatar_url} size={56} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold">{u.name}</h1>

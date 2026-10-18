@@ -12,7 +12,6 @@ import {
   mdiSprout,
   mdiSpray,
   mdiSteering,
-  mdiStorefrontOutline,
   mdiTractorVariant,
 } from "@mdi/js";
 import { useLocale, useT } from "@/components/LocaleProvider";
@@ -108,8 +107,14 @@ export function RegisterWizard({
   const [otpToken, setOtpToken] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(60);
 
-  // Role — farmer, supplier, or both.
+  // One role per account: farmer, tractor owner or driver (MARKET (disabled):
+  // the supplier role is gone). An owner also says whether they drive.
   const [role, setRole] = useState({ farmer: false, seller: false, owner: false, operator: false });
+  const [drivesSelf, setDrivesSelf] = useState<boolean | null>(null);
+  const pickRole = (r: "farmer" | "owner" | "operator") => {
+    setRole({ farmer: r === "farmer", seller: false, owner: r === "owner", operator: r === "operator" });
+    if (r !== "owner") setDrivesSelf(null);
+  };
 
   // Optional profile photo (a File until the account exists, then uploaded).
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -151,12 +156,11 @@ export function RegisterWizard({
       "credentials",
       "otp",
       "role",
-      ...(role.farmer ? (["farming"] as StepKey[]) : []),
-      ...(role.seller ? (["seller"] as StepKey[]) : []),
+      // KISS: no sector or seller steps; the farm comes from the location.
       "photo",
       "location",
     ],
-    [role.farmer, role.seller],
+    [],
   );
   const total = steps.length;
   const stepKey = steps[Math.min(step, total) - 1];
@@ -274,8 +278,12 @@ export function RegisterWizard({
       return;
     }
     if (stepKey === "role") {
-      if (!role.farmer && !role.seller && !role.owner && !role.operator) {
+      if (!role.farmer && !role.owner && !role.operator) {
         setFieldErrors((p) => ({ ...p, role: t.wizard.rolePickOne }));
+        return;
+      }
+      if (role.owner && drivesSelf === null) {
+        setFieldErrors((p) => ({ ...p, role: t.simple.drivesSelfQ }));
         return;
       }
       setFieldErrors((p) => ({ ...p, role: "" }));
@@ -379,14 +387,14 @@ export function RegisterWizard({
       // Back to whatever they were trying to do before signing up. A new
       // tractor owner or operator finishes their setup first: nothing on the
       // tractor side opens until an admin has checked it.
-      router.push(next ?? (role.owner ? "/tractor/owner" : role.operator ? "/tractor/operator" : "/"));
+      router.push(role.owner ? `/tractor/owner?drives=${drivesSelf ? 1 : 0}` : role.operator ? "/tractor/operator" : (next ?? "/"));
     });
   }
 
   const TITLES: Record<StepKey, { title: string; subtitle: string }> = {
     credentials: { title: t.login.createTitle, subtitle: t.login.createBlurb },
     otp: { title: t.login.otpTitle, subtitle: t.login.otpSentTo(phone) },
-    role: { title: t.wizard.roleTitle, subtitle: t.wizard.roleHint },
+    role: { title: t.simple.whoAreYou, subtitle: "" },
     farming: { title: t.wizard.sectorsTitle, subtitle: t.wizard.sectorsHint },
     seller: { title: t.wizard.sellerTitle, subtitle: t.wizard.sellerHint },
     photo: { title: t.wizard.photoTitle, subtitle: t.wizard.photoHint },
@@ -403,7 +411,7 @@ export function RegisterWizard({
       {/* The app's green step header: back and skip, the step's title and
           hint. Full bleed on phones; plain text beside the brand panel on a
           laptop. */}
-      <div className="rounded-b-[26px] bg-[#1f6b3a] px-6 pb-4 pt-4 text-white lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0 lg:text-[var(--foreground)]">
+      <div className="rounded-b-[26px] bg-[var(--auth-green)] px-6 pb-4 pt-4 text-white lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0 lg:text-[var(--foreground)]">
         <div className="flex items-center justify-between pr-[150px] lg:pr-0">
           <button type="button" onClick={back} className="-ml-1.5 flex min-h-11 items-center gap-1 px-1.5 text-[13px] text-white/90 lg:text-[var(--muted)]">
             <Icon name="chevronForward" size={20} className="rotate-180" />
@@ -416,7 +424,7 @@ export function RegisterWizard({
             </button>
           )}
         </div>
-        <h1 className="mt-2 text-[28px] font-extrabold tracking-[-0.4px]">{title}</h1>
+        <h1 className="display mt-2 text-[28px]">{title}</h1>
         <p className="mt-1 text-[13px] text-white/85 lg:text-[var(--muted)]">{subtitle}</p>
       </div>
 
@@ -485,34 +493,29 @@ export function RegisterWizard({
 
       {stepKey === "role" && (
         <div className="space-y-3">
-          <RoleCard
-            iconPath={mdiSprout}
-            title={t.wizard.roleFarmer}
-            desc={t.wizard.roleFarmerDesc}
-            on={role.farmer}
-            onClick={() => setRole((r) => ({ ...r, farmer: !r.farmer }))}
-          />
-          <RoleCard
-            iconPath={mdiStorefrontOutline}
-            title={t.wizard.roleSupplier}
-            desc={t.wizard.roleSupplierDesc}
-            on={role.seller}
-            onClick={() => setRole((r) => ({ ...r, seller: !r.seller }))}
-          />
-          <RoleCard
-            iconPath={mdiTractorVariant}
-            title={t.wizard.roleOwner}
-            desc={t.wizard.roleOwnerDesc}
-            on={role.owner}
-            onClick={() => setRole((r) => ({ ...r, owner: !r.owner }))}
-          />
-          <RoleCard
-            iconPath={mdiSteering}
-            title={t.wizard.roleOperator}
-            desc={t.wizard.roleOperatorDesc}
-            on={role.operator}
-            onClick={() => setRole((r) => ({ ...r, operator: !r.operator }))}
-          />
+          <RoleCard iconPath={mdiSprout} title={t.simple.roleFarmer} desc={t.simple.roleFarmerSub} on={role.farmer} onClick={() => pickRole("farmer")} />
+          <RoleCard iconPath={mdiTractorVariant} title={t.simple.roleOwner} desc={t.simple.roleOwnerSub} on={role.owner} onClick={() => pickRole("owner")} />
+          <RoleCard iconPath={mdiSteering} title={t.simple.roleDriver} desc={t.simple.roleDriverSub} on={role.operator} onClick={() => pickRole("operator")} />
+          {role.owner && (
+            <div className="card space-y-2.5 p-4">
+              <div className="text-base font-extrabold">{t.simple.drivesSelfQ}</div>
+              <div className="flex gap-2">
+                {([true, false] as const).map((v) => (
+                  <button
+                    key={String(v)}
+                    type="button"
+                    aria-pressed={drivesSelf === v}
+                    onClick={() => setDrivesSelf(v)}
+                    className={`flex-1 rounded-full border py-2.5 text-[15px] font-bold ${
+                      drivesSelf === v ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" : "border-[var(--border)] bg-[var(--card)]"
+                    }`}
+                  >
+                    {v ? t.simple.yes : t.simple.no}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {fieldErrors.role && <p className="text-xs text-[var(--danger)]">{fieldErrors.role}</p>}
         </div>
       )}

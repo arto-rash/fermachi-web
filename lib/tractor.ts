@@ -1,6 +1,6 @@
 // Small helpers shared by the tractor job screens (same as mobile's
 // tractor_order_screen.dart helpers).
-import { fmtDate } from "@/lib/format";
+import { fmtDate, MONTHS_SHORT_TABLE } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 
 /** 67 → "67", 67.5 → "67.5", 67.25 → "67.25". */
@@ -31,4 +31,19 @@ export function tractorLabel(e: { name: string; make?: string | null; model?: st
   if (!e) return "–";
   const s = [e.make, e.model, e.horsepower ? `${e.horsepower} hp` : null].filter(Boolean).join(" ");
   return s || e.name;
+}
+
+/** "12 Okt" (a Y-m-d day, no year): the headline on photo headers. */
+export function dayMonth(iso: string | null | undefined, locale: Locale): string {
+  if (!iso) return "–";
+  const [, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${d} ${MONTHS_SHORT_TABLE[locale][m - 1]}`;
+}
+
+/** "12–24 Okt", or "28 Okt – 3 Noy" across months (Y-m-d days). */
+export function shortRange(a: string | null | undefined, b: string | null | undefined, locale: Locale): string {
+  if (!a) return "–";
+  if (!b || a === b) return dayMonth(a, locale);
+  if (a.slice(0, 7) === b.slice(0, 7)) return `${Number(a.slice(8, 10))}–${dayMonth(b, locale)}`;
+  return `${dayMonth(a, locale)} – ${dayMonth(b, locale)}`;
 }

@@ -16,6 +16,7 @@ import type { ThemeMode } from "@/lib/theme";
 import type { User } from "@/lib/api-types";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
 import { AccountTypesCard } from "./AccountTypesCard";
+import { roleOf } from "@/lib/role";
 
 /**
  * Profile, as in the app (features/profile/profile_screen.dart): the photo,
@@ -40,11 +41,21 @@ export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
       <div className="space-y-4">
       <AccountCard user={user} country={country} onSaved={() => router.refresh()} />
 
-      {user.is_seller && <SellerCard user={user} onSaved={() => router.refresh()} />}
+      {/* MARKET (disabled): {user.is_seller && <SellerCard user={user} onSaved={() => router.refresh()} />} */}
 
-      {/* Fermer / Təchizatçı / Texnika sahibi / Operator. */}
-      <AccountTypesCard user={user} />
+      {/* One role: Fermer / Traktor sahibi / Sürücü. Admins have the panel instead. */}
+      {!isAdmin && <AccountTypesCard user={user} />}
 
+      {/* The extras that used to sit on Əsas. */}
+      <LinkCard
+        rows={[
+          { icon: "sparkles", label: "FermachiAI", href: "/ai?new=1" },
+          { icon: "news", label: t.nav.news, href: "/blog" },
+          { icon: "water", label: t.simple.weather, href: "/weather" },
+        ]}
+      />
+
+      <div className="eyebrow px-1 pt-2 text-[var(--muted)]">{t.tarla.settings}</div>
       <Card className="p-4">
         <SectionHeader title={t.profile.language} />
         <LanguagePills />
@@ -61,9 +72,9 @@ export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
 
       <LinkCard
         rows={[
-          { icon: "tags", label: t.nav.myListings, href: "/listings" },
-          { icon: "map", label: t.nav.myFarms, href: "/farms" },
-          { icon: "wrench", label: t.nav.myEquipment, href: "/equipment" },
+          // MARKET (disabled): { icon: "tags", label: t.nav.myListings, href: "/listings" },
+          ...(roleOf(user) === "farmer" ? [{ icon: "map" as IconName, label: t.nav.myFarms, href: "/farms" }] : []),
+          ...(roleOf(user) === "owner" ? [{ icon: "tractor" as IconName, label: t.nav.myTractors, href: "/equipment" }] : []),
           { icon: "card", label: t.profile.billing, href: "/profile/billing" },
           { icon: "bell", label: t.nav.notifications, href: "/notifications" },
         ]}
@@ -77,13 +88,13 @@ export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
         ]}
       />
 
-      {/* Sign out: an unmissable red row. */}
+      {/* Sign out: the last row of the settings, in the warning rust. */}
       <form action={logoutAction}>
         <button
           type="submit"
-          className="flex w-full items-center gap-3 rounded-[20px] bg-[var(--danger-soft)] p-4 text-left text-base font-bold text-[var(--danger)] shadow-[var(--shadow-card)] active:opacity-70"
+          className="card flex w-full items-center gap-3 px-4 py-[13px] text-left text-[15px] font-bold text-[var(--amber)] active:opacity-70"
         >
-          <Icon name="logout" size={22} />
+          <Icon name="logout" size={20} />
           {t.common.signOut}
         </button>
       </form>
@@ -138,7 +149,10 @@ function Header({ user, onSaved }: { user: User; onSaved: () => void }) {
         className="relative rounded-full"
       >
         <span className={`block rounded-full ${busy ? "opacity-50" : ""}`}>
-          <Avatar name={user.name} src={user.avatar_url} size={98} />
+          {/* The wheat ring (E · Tarla). */}
+          <span className="block rounded-full border-[3px] border-[var(--accent)] p-[2px]">
+            <Avatar name={user.name} src={user.avatar_url} size={92} />
+          </span>
         </span>
         <span className="absolute bottom-0.5 right-0.5 grid h-8 w-8 place-items-center rounded-full border-[3px] border-[var(--background)] bg-[var(--primary)] text-[var(--primary-foreground)]">
           <Icon name="camera" size={15} />
@@ -155,8 +169,8 @@ function Header({ user, onSaved }: { user: User; onSaved: () => void }) {
         }}
       />
       {err && <p className="mt-2 text-xs text-[var(--danger)]">{err}</p>}
-      <div className="mt-2 text-[22px] font-extrabold">{user.name}</div>
-      <div className="mt-1 text-[13px] text-[var(--muted)]">{user.phone ?? "–"}</div>
+      <div className="display mt-2 text-[26px]">{user.name}</div>
+      <div className="mt-1 text-sm font-semibold text-[var(--muted)]">{user.phone ?? "–"}</div>
       {(user.rating_count ?? 0) > 0 && (
         <div className="mt-2">
           <Stars value={user.rating_avg} count={user.rating_count ?? undefined} />
@@ -274,6 +288,8 @@ function AccountCard({ user, country, onSaved }: { user: User; country: string; 
 }
 
 /** The VÖEN gates the first Goods sale, so this is where a member adds it. */
+// MARKET (disabled): shown again for sellers when the marketplace returns.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function SellerCard({ user, onSaved }: { user: User; onSaved: () => void }) {
   const t = useT();
   const sp = user.seller_profile ?? null;
@@ -356,14 +372,12 @@ function LanguagePills() {
 
 function LinkCard({ rows }: { rows: { icon: IconName; label: string; href: string }[] }) {
   return (
-    <Card className="px-4 py-1">
+    <Card className="divide-soft px-4">
       {rows.map((r) => (
-        <Link key={r.href} href={r.href} className="flex items-center gap-3 py-[11px] active:opacity-60">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--primary-soft)] text-[var(--primary)]">
-            <Icon name={r.icon} filled size={19} />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-base font-semibold">{r.label}</span>
-          <Icon name="chevronForward" size={18} className="text-[var(--muted-soft)]" />
+        <Link key={r.href} href={r.href} className="flex items-center gap-3 py-[13px] active:opacity-60">
+          <Icon name={r.icon} size={20} className="shrink-0 text-[var(--subtle)]" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{r.label}</span>
+          <Icon name="chevronForward" size={16} className="text-[var(--muted)]" />
         </Link>
       ))}
     </Card>

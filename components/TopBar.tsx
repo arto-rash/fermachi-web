@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/components/LocaleProvider";
 import { usePageTitle } from "@/components/PageTitle";
 import { Icon } from "@/components/ui";
@@ -19,8 +19,8 @@ type RouteInfo = { title: (t: Dict) => string; tab?: boolean };
 
 const ROUTES: Record<string, RouteInfo> = {
   "/": { title: (t) => t.nav.dashboard, tab: true },
-  "/listings": { title: (t) => t.nav.myListings, tab: true },
-  "/bookings": { title: (t) => t.nav.myOrders, tab: true },
+  // MARKET (disabled): "/bazar", "/listings" (tabs).
+  "/bookings": { title: (t) => t.nav.myWork, tab: true },
   "/profile": { title: (t) => t.nav.profile, tab: true },
   "/admin": { title: (t) => t.nav.overview, tab: true },
   "/admin/stats": { title: (t) => t.nav.stats, tab: true },
@@ -28,16 +28,15 @@ const ROUTES: Record<string, RouteInfo> = {
   // HƏRRAC (disabled): "/auctions/mine": { title: (t) => t.nav.myAuctions },
   "/farms": { title: (t) => t.nav.myFarms },
   "/equipment": { title: (t) => t.nav.myEquipment },
-  "/requests": { title: (t) => t.nav.openRequests },
-  "/book": { title: (t) => t.nav.placeOrder },
-  "/messages": { title: (t) => t.nav.messages },
+  // MARKET (disabled): "/requests", "/book".
+  "/tractor/new": { title: (t) => t.simple.callTractor },
+  "/messages": { title: (t) => t.nav.messages, tab: true },
   "/notifications": { title: (t) => t.nav.notifications },
   "/blog": { title: (t) => t.nav.news },
   "/weather": { title: (t) => t.weather.title },
   "/ai": { title: (t) => t.nav.ai },
   "/support": { title: (t) => t.nav.support },
   "/admin/users": { title: (t) => t.nav.users },
-  "/admin/listings": { title: (t) => t.nav.moderation },
   "/admin/bookings": { title: (t) => t.nav.bookings },
   "/admin/payments": { title: (t) => t.nav.payments },
   "/admin/support": { title: (t) => t.nav.support },
@@ -47,6 +46,21 @@ const ROUTES: Record<string, RouteInfo> = {
   "/admin/settings": { title: (t) => t.nav.settings },
   // HƏRRAC (disabled): "/admin/auctions": { title: (t) => t.nav.adminAuctions },
 };
+
+/** True once the main scroller has scrolled past `px`. */
+function useScrolledPast(px: number) {
+  const [past, setPast] = useState(false);
+  const path = usePathname();
+  useEffect(() => {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const on = () => setPast(main.scrollTop > px);
+    on();
+    main.addEventListener("scroll", on, { passive: true });
+    return () => main.removeEventListener("scroll", on);
+  }, [px, path]);
+  return past;
+}
 
 /** Where the back arrow goes when there's no in-app history (a shared link). */
 function parentOf(path: string, home: string) {
@@ -80,6 +94,11 @@ export function TopBar({
   const isTab = tabRoots.includes(path);
   const isDetail = !route;
   const title = pageTitle ?? route?.title(t) ?? "";
+  // Any page that opens on a PhotoHeader gets a bar floating over the photo
+  // on phones (CSS: .app-col:has(.photo-header) > .top-bar). It turns solid
+  // once the photo has scrolled away; Əsas shows the brand word over it.
+  const solid = useScrolledPast(220);
+  const isHome = path === "/";
 
   const back = () => {
     if (window.history.length > 1) router.back();
@@ -87,13 +106,16 @@ export function TopBar({
   };
 
   return (
-    <header className="h-14 shrink-0 bg-[var(--background)] sticky top-0 z-20 flex items-center gap-1 pl-1 pr-1 min-[600px]:pl-3 lg:px-6 lg:border-b lg:border-[var(--border)]">
+    <header
+      data-solid={solid ? "" : undefined}
+      className={`top-bar h-14 shrink-0 bg-[var(--background)] sticky top-0 z-20 flex items-center gap-1 pl-1 pr-1 min-[600px]:pl-3 lg:px-6 lg:border-b lg:border-[var(--border)]`}
+    >
       {!isTab && (
         <button
           type="button"
           onClick={back}
           aria-label={t.common.back}
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)]"
+          className="tb-back grid h-12 w-12 shrink-0 place-items-center rounded-full text-[var(--foreground)] hover:bg-[var(--border-soft)]"
         >
           <Icon name="back" size={24} />
         </button>
@@ -103,7 +125,14 @@ export function TopBar({
           isDetail ? "text-center lg:text-left" : ""
         }`}
       >
-        {title}
+        {isHome && !solid ? (
+          <>
+            <span className="tb-brand display hidden text-[24px]">{t.brand.name.toLowerCase()}</span>
+            <span className="tb-title">{title}</span>
+          </>
+        ) : (
+          <span className="tb-title">{title}</span>
+        )}
       </h1>
       <div className="flex shrink-0 items-center">
         {/* WhatsApp support is reachable from every page. */}

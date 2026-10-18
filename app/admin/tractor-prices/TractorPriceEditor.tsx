@@ -1,20 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
 import { Card, Icon } from "@/components/ui";
 import { tService } from "@/lib/i18n";
 import type { TractorService } from "@/lib/api-types";
 import { trimNum } from "@/lib/tractor";
+import { servicePhoto } from "@/lib/photos";
+import { shrinkImage } from "@/lib/image-resize";
+import { uploadImageAction } from "@/app/profile/actions";
 import { saveFuelPriceAction, saveTractorServiceAction } from "../approvals/actions";
 
-type Draft = { ref: string; fuel: string; op: string; active: boolean };
+type Draft = { ref: string; fuel: string; op: string; active: boolean; months: number[] };
 const draftOf = (s: TractorService): Draft => ({
   ref: trimNum(s.reference_price_per_ha),
   fuel: trimNum(s.fuel_l_per_ha),
   op: s.operator_rate_per_ha == null ? "" : trimNum(s.operator_rate_per_ha),
   active: s.is_active ?? true,
+  months: [...(s.season_months ?? [])].sort((a, b) => a - b),
 });
 const num = (v: string) => Number(v.replace(",", "."));
 
@@ -66,6 +70,7 @@ function Row({ service, label }: { service: TractorService; label: string }) {
         fuel_l_per_ha: num(d.fuel),
         operator_rate_per_ha: d.op.trim() === "" ? null : num(d.op),
         is_active: d.active,
+        season_months: d.months,
       });
       if (!r.ok) return setError(r.message);
       setSaved(true);
@@ -85,10 +90,19 @@ function Row({ service, label }: { service: TractorService; label: string }) {
     />
   );
 
+  const toggleMonth = (m: number) => {
+    setSaved(false);
+    setD({ ...d, months: d.months.includes(m) ? d.months.filter((x) => x !== m) : [...d.months, m].sort((a, b) => a - b) });
+  };
+
   return (
+    <>
     <tr className={d.active ? "" : "opacity-60"}>
-      <td className="px-4 py-2 font-medium">
-        {label}
+      <td className="px-4 pb-1 pt-3 font-medium">
+        <div className="flex items-center gap-3">
+          <PhotoPicker service={service} label={label} onError={setError} />
+          <span>{label}</span>
+        </div>
         {error && <div className="text-xs font-normal text-[var(--danger)]">{error}</div>}
       </td>
       <td className="px-2 py-2">{input("ref")}</td>
@@ -119,6 +133,110 @@ function Row({ service, label }: { service: TractorService; label: string }) {
         ) : null}
       </td>
     </tr>
+    {/* The months it is in season: the home row "Mövsümün işləri". */}
+    <tr className={`!border-t-0 ${d.active ? "" : "opacity-60"}`}>
+      <td colSpan={6} className="px-4 pb-3 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-bold text-[var(--muted)]">{t.tarla.seasonMonths}</span>
+          {t.tarla.months.map((name, i) => {
+            const m = i + 1;
+            const on = d.months.includes(m);
+            return (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleMonth(m)}
+                className={`h-7 min-w-10 rounded-full border px-2 text-xs font-bold ${
+                  on ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" : "border-[var(--border)] bg-[var(--card)] text-[var(--muted)]"
+                }`}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      </td>
+    </tr>
+    </>
+  );
+}
+
+/** The work's photo: uploaded (saved at once) or the apps' bundled one. */
+function PhotoPicker({ service, label, onError }: { service: TractorService; label: string; onError: (m: string | null) => void }) {
+  const t = useT();
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pending, start] = useTransition();
+
+  function save(image_url: string | null) {
+    const r = saveTractorServiceAction(service.id, { image_url });
+    return r;
+  }
+
+  function pick(file: File) {
+    onError(null);
+    start(async () => {
+      try {
+        const fd = new FormData();
+        fd.append("file", await shrinkImage(file));
+        const up = await uploadImageAction(fd);
+        if (!up.ok) return onError(up.message);
+        const r = await save(up.url);
+        if (!r.ok) return onError(r.message);
+        router.refresh();
+      } finally {
+        if (fileRef.current) fileRef.current.value = "";
+      }
+    });
+  }
+
+  return (
+    <span className="relative flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => fileRef.current?.click()}
+        aria-label={`${t.tarla.uploadPhoto}: ${label}`}
+        title={t.tarla.uploadPhoto}
+        className={`relative h-11 w-11 overflow-hidden rounded-[12px] ${pending ? "opacity-50" : ""}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={servicePhoto(service)} alt="" className="h-full w-full object-cover" />
+        <span className="absolute bottom-0.5 right-0.5 grid h-5 w-5 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
+          <Icon name="camera" size={11} />
+        </span>
+      </button>
+      {service.image_url && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              onError(null);
+              const r = await save(null);
+              if (!r.ok) return onError(r.message);
+              router.refresh();
+            })
+          }
+          aria-label={t.tarla.removePhoto}
+          title={t.tarla.removePhoto}
+          className="grid h-7 w-7 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--border-soft)]"
+        >
+          <Icon name="close" size={14} />
+        </button>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) pick(f);
+        }}
+      />
+    </span>
   );
 }
 

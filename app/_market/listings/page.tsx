@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
 import { Card, Empty } from "@/components/ui";
 import { ListingCard } from "@/components/ListingCard";
+import { WorkTabs } from "@/components/WorkTabs";
 import { /* HƏRRAC (disabled): listAuctionEvents, */ listCategories, listCities, listProviderListings, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -32,7 +33,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
     /* Room for the FAB so it never sits on top of the last card. */
     <div className="pb-16 lg:pb-0">
       <PageHeader
-        title={t.owner.fleet.title}
+        title={t.nav.myWork}
         subtitle={t.owner.fleet.subtitleN(listingsRes.meta.total)}
         /* On phones the FAB is the opener, so the header keeps one on desktop
            only. `.btn` is inline-flex, which beats Tailwind's `hidden`, hence
@@ -43,6 +44,7 @@ export default async function ListingsList({ searchParams }: { searchParams: Pro
           </span>
         }
       />
+      <WorkTabs user={user} active="listings" />
 
       {listings.length === 0 ? (
         <Card className="p-4">

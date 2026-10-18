@@ -21,7 +21,7 @@ type MlMap = {
 type MlMarker = { getElement: () => HTMLElement; remove: () => void };
 
 const PIN = "width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer;";
-const pinColor = (on: boolean) => (on ? "#c0392b" : "#1f6b3a");
+const pinColor = (on: boolean) => (on ? "#c0392b" : "#2d4a1e");
 
 /** The points that frame a farm: its outline, else its location. */
 function farmPoints(f: Farm): LngLat[] {
@@ -97,8 +97,8 @@ export function FarmsMap({
             features: farms.filter((f) => f.boundary).map((f) => ({ type: "Feature", geometry: f.boundary, properties: { id: f.id } })),
           },
         });
-        map.addLayer({ id: "farms-fill", type: "fill", source: "farms", paint: { "fill-color": "#1f6b3a", "fill-opacity": 0.25 } });
-        map.addLayer({ id: "farms-line", type: "line", source: "farms", paint: { "line-color": "#1f6b3a", "line-width": 3 } });
+        map.addLayer({ id: "farms-fill", type: "fill", source: "farms", paint: { "fill-color": "#2d4a1e", "fill-opacity": 0.25 } });
+        map.addLayer({ id: "farms-line", type: "line", source: "farms", paint: { "line-color": "#2d4a1e", "line-width": 3 } });
 
         for (const f of farms) {
           const el = document.createElement("button");

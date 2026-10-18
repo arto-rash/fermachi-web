@@ -326,7 +326,7 @@ export function EquipmentDialog({
               </label>
 
               {/* GPS – coming soon */}
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface,#f7f9f4)] p-3 flex items-center justify-between gap-3">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-medium">{t.farmer.equipment.trackingLabel}</div>
                   <div className="text-xs text-[var(--muted)]">{t.farmer.equipment.trackingNote}</div>

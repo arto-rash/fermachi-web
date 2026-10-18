@@ -8,24 +8,25 @@ import { TractorOrderWizard } from "./TractorOrderWizard";
 
 export const dynamic = "force-dynamic";
 
-/** Fermer → "Traktor sifariş et": one work, one farm, a date window and a price range. */
-export default async function TractorOrderPage({ searchParams }: { searchParams: Promise<{ work?: string }> }) {
+/** Fermer → "Traktor çağır": one work, one farm, a date window, on one screen. */
+export default async function TractorOrderPage({ searchParams }: { searchParams: Promise<{ work?: string; service?: string }> }) {
   const user = await requireUser();
-  if (user.roles.includes("admin")) redirect("/?browse=1");
-  const [t, catalog, farms, categories, { work }] = await Promise.all([
+  if (user.roles.includes("admin")) redirect("/admin"); // MARKET (disabled): was "/bazar"
+  const [t, catalog, farms, categories, { work, service }] = await Promise.all([
     getT(),
     getTractorCatalog(),
     listFarms().then(pickArray),
     listCategories(),
     searchParams,
   ]);
-  // Arriving from the request form: one work chosen, or a group (Şumlama → its works).
+  // Arriving from the request form (?work=<category id>: one work, or a group
+  // such as Şumlama) or a season card on Əsas (?service=<slug>).
   const workId = Number(work);
-  const initialWork = catalog.data.find((s) => s.category_id === workId) ?? null;
+  const initialWork = catalog.data.find((s) => s.category_id === workId || (!!service && s.slug === service)) ?? null;
   const group = initialWork ? null : (categories.find((c) => c.id === workId)?.slug ?? null);
   return (
     <div>
-      <PageHeader title={t.tractorJob.orderTitle} />
+      <PageHeader title={t.simple.callTractor} />
       {catalog.enabled ? (
         <TractorOrderWizard works={catalog.data} farms={farms} initialWork={initialWork} group={group} />
       ) : (

@@ -411,7 +411,8 @@ export function BookingDetailView({
         {map && <Card className="overflow-hidden p-0">{map}</Card>}
 
         {b.listing && (
-          <Link href={`/marketplace/${b.listing.id}`} className="card block p-4 transition-transform duration-150 active:scale-[0.98]">
+          /* MARKET (disabled): linked to /marketplace/:id; the listing page is parked. */
+          <div className="card block p-4">
             <SectionHeader title={B.listing} />
             <div className="flex items-center gap-3">
               <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
@@ -425,7 +426,7 @@ export function BookingDetailView({
               </div>
               <Icon name="chevronForward" size={18} className="text-[var(--muted)]" />
             </div>
-          </Link>
+          </div>
         )}
 
         {counterparty && (
@@ -600,7 +601,7 @@ export function Panels({
         {err}
       </Sheet>
 
-      <Sheet open={panel === "complete"} onClose={onClose} title={isOrder ? B.fulfillOrder : tractor ? B.markDone : B.completeAndInvoice}>
+      <Sheet open={panel === "complete"} onClose={onClose} title={isOrder ? B.fulfillOrder : tractor ? t.simple.howManyHa : B.completeAndInvoice}>
         {/* A tractor job is billed on the hectares entered here, not a fixed sum. */}
         {tractor && <p className="text-[13px] text-[var(--muted)]">{t.tractorJob.capHint}</p>}
         {b.agreed_price != null && !tractor && (
@@ -612,7 +613,7 @@ export function Panels({
         )}
         {field(isOrder ? B.quantitySupplied : B.actualHectares, actual, setActual, { numeric: true })}
         {field(B.completionNotes, notes, setNotes, { area: true, placeholder: t.common.optional })}
-        {submit(isOrder ? B.markFulfilled : B.markCompleted, () =>
+        {submit(isOrder ? B.markFulfilled : tractor ? t.simple.finished : B.markCompleted, () =>
           run(() =>
             completeAction(b.id, {
               ...(isOrder ? { quantity: num(actual) } : { actual_hectares: num(actual) }),
@@ -639,9 +640,10 @@ export function Panels({
       </Sheet>
 
       <Sheet open={panel === "pay"} onClose={onClose} title={`${B.pay} ${fmtMoney(amount, b.currency, locale)}`}>
-        {!isFee && <p className="text-[13px] text-[var(--muted)]">{B.escrowNote}</p>}
-        <p className="mt-2 text-[13px] text-[var(--muted)]">{B.choosePaymentMethod}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        {!isFee && <p className="text-[13px] text-[var(--muted)]">{tractor ? t.simple.escrowShort : B.escrowNote}</p>}
+        {/* Tractor jobs are paid by card only: only a card payment can be held. */}
+        {!tractor && <p className="mt-2 text-[13px] text-[var(--muted)]">{B.choosePaymentMethod}</p>}
+        {!tractor && <div className="mt-2 grid grid-cols-2 gap-2">
           {(
             [
               ["card", B.methodCard, "card"],
@@ -662,10 +664,10 @@ export function Panels({
               {label}
             </button>
           ))}
-        </div>
-        {submit(`${B.pay} ${fmtMoney(amount, b.currency, locale)}`, () =>
+        </div>}
+        {submit(tractor ? t.simple.payByCard(fmtMoney(amount, b.currency, locale)) : `${B.pay} ${fmtMoney(amount, b.currency, locale)}`, () =>
           run(async () => {
-            const r = await payBookingAction(b.id, { amount, method, currency: b.currency ?? undefined });
+            const r = await payBookingAction(b.id, { amount, method: tractor ? "card" : method, currency: b.currency ?? undefined });
             // Redirect rail: hand the buyer to the hosted bank page.
             if (r.ok && r.checkoutUrl) window.location.href = r.checkoutUrl;
             return r;
@@ -674,7 +676,7 @@ export function Panels({
       </Sheet>
 
       <Sheet open={panel === "cancel"} onClose={onClose} title={declining ? B.declineRequest : B.cancel}>
-        <p className="text-[13px] text-[var(--muted)]">{declining ? B.declineReasonHint : B.cancelHint}</p>
+        <p className="text-[13px] text-[var(--muted)]">{declining ? B.declineReasonHint : tractor ? t.simple.cancelJobHint : B.cancelHint}</p>
         {!declining && b.cancellable_until && b.status !== "pending" && (
           late ? (
             <div className="mt-3 rounded-[14px] bg-[var(--danger-soft)] p-3 text-[13px] font-semibold text-[var(--red)]">

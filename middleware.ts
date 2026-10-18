@@ -51,5 +51,6 @@ export const config = {
     "/profile/:path*",
     "/support/:path*",
     "/notifications/:path*",
+    "/tractor/:path*",
   ],
 };

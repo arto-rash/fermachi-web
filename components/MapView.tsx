@@ -9,7 +9,7 @@ interface Marker {
 }
 
 const TONES = {
-  primary: "#1f6b3a",
+  primary: "#2d4a1e",
   accent: "#d8a23b",
   danger: "#c0392b",
   info: "#2c6fb0",

@@ -34,7 +34,16 @@ export async function decideTractorAction(
 
 export async function saveTractorServiceAction(
   id: number,
-  body: { reference_price_per_ha?: number; fuel_l_per_ha?: number; operator_rate_per_ha?: number | null; is_active?: boolean },
+  body: {
+    reference_price_per_ha?: number;
+    fuel_l_per_ha?: number;
+    operator_rate_per_ha?: number | null;
+    is_active?: boolean;
+    /** A photo from the upload action; null goes back to the apps' own. */
+    image_url?: string | null;
+    /** Months 1–12 the work is in season (the home row). */
+    season_months?: number[];
+  },
 ): Promise<ActionResult> {
   try {
     await adminUpdateTractorService(id, body);

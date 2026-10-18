@@ -163,7 +163,7 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
           {listing?.provider && (
             <Card className="p-5">
               <div className="flex items-center gap-2">
-                <Avatar name={listing.provider.name} color="#1f6b3a" size={32} src={listing.provider.avatar_url ?? undefined} />
+                <Avatar name={listing.provider.name} size={32} src={listing.provider.avatar_url ?? undefined} />
                 <div className="text-sm min-w-0">
                   <div className="text-xs text-[var(--muted)]">{t.auction.seller}</div>
                   <div className="font-medium truncate">{listing.provider.name}</div>

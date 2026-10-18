@@ -10,7 +10,7 @@ interface SparkProps {
 export function Sparkline({
   data,
   height = 56,
-  stroke = "#1f6b3a",
+  stroke = "#2d4a1e",
   fill = "rgba(31,107,58,0.12)",
 }: SparkProps) {
   if (data.length === 0) return null;
@@ -53,7 +53,7 @@ interface BarProps {
   showValues?: boolean;
 }
 
-export function BarChart({ data, height = 180, color = "#1f6b3a", showValues }: BarProps) {
+export function BarChart({ data, height = 180, color = "#2d4a1e", showValues }: BarProps) {
   const max = Math.max(...data.map((d) => d.value), 1);
   const values = showValues ?? data.length <= 16;
   return (

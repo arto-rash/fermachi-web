@@ -69,7 +69,7 @@ export default async function AdminSupportList({
             {threads.map((th) => (
               <li key={th.id}>
                 <Link href={`/admin/support/${th.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--background)]">
-                  <Avatar name={th.user?.name ?? "?"} src={th.user?.avatar_url} color="#1f6b3a" />
+                  <Avatar name={th.user?.name ?? "?"} src={th.user?.avatar_url} />
                   <div className="min-w-0 flex-1">
                     <div className="font-medium flex items-center gap-2">
                       {th.user?.name ?? ""}

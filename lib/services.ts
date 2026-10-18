@@ -840,7 +840,7 @@ export async function adminTractorServices() {
 }
 export async function adminUpdateTractorService(
   id: number,
-  body: Partial<Pick<TractorService, "reference_price_per_ha" | "fuel_l_per_ha" | "operator_rate_per_ha" | "is_active">>,
+  body: Partial<Pick<TractorService, "reference_price_per_ha" | "fuel_l_per_ha" | "operator_rate_per_ha" | "is_active" | "image_url" | "season_months">>,
 ) {
   return apiFetch<Envelope<TractorService>>(`/admin/tractor/services/${id}`, { method: "PATCH", body });
 }

@@ -32,21 +32,33 @@ const nextConfig: NextConfig = {
       // Member pages used to live under /farmer/* (a leftover from separate
       // farmer/owner roles); they now use the app's paths.
       { source: "/farmer/bookings/:path*", destination: "/bookings/:path*", permanent: true },
-      { source: "/farmer/book", destination: "/book", permanent: true },
-      { source: "/farmer/listings/:path*", destination: "/listings/:path*", permanent: true },
+      { source: "/farmer/book", destination: "/", permanent: true }, // MARKET (disabled): restore → "/book"
+      { source: "/farmer/listings/:path*", destination: "/bookings", permanent: true }, // MARKET (disabled): restore → "/listings/:path*"
       { source: "/farmer/farms/:path*", destination: "/farms/:path*", permanent: true },
       { source: "/farmer/equipment/:path*", destination: "/equipment/:path*", permanent: true },
-      { source: "/farmer/requests/:path*", destination: "/requests/:path*", permanent: true },
+      { source: "/farmer/requests/:path*", destination: "/bookings", permanent: true }, // MARKET (disabled): restore → "/requests/:path*"
       // HƏRRAC (disabled): restore → destination: "/auctions/mine/:path*".
       { source: "/farmer/auctions/:path*", destination: "/", permanent: true },
       { source: "/farmer/:path*", destination: "/", permanent: true },
-      // The home is "/" (the marketplace, as in the app); listing pages keep
-      // /marketplace/:id.
-      { source: "/marketplace", destination: "/", permanent: true },
+      // MARKET (disabled): Fermachi is tractor sharing for now. The marketplace
+      // pages are parked in app/_market; their URLs land on the tractor side.
+      // Not permanent, so browsers don't remember them for when it returns.
+      { source: "/marketplace", destination: "/", permanent: false },
+      { source: "/marketplace/:path*", destination: "/", permanent: false },
+      { source: "/bazar", destination: "/", permanent: false },
+      { source: "/discover", destination: "/", permanent: false },
+      { source: "/book", destination: "/", permanent: false },
+      { source: "/book/:path*", destination: "/", permanent: false },
+      { source: "/listings", destination: "/bookings", permanent: false },
+      { source: "/listings/:path*", destination: "/bookings", permanent: false },
+      { source: "/requests", destination: "/bookings", permanent: false },
+      { source: "/requests/:path*", destination: "/bookings", permanent: false },
+      { source: "/admin/listings", destination: "/admin", permanent: false },
+      { source: "/admin/listings/:path*", destination: "/admin", permanent: false },
       // Older still: the seller area under /owner/*.
-      { source: "/owner/fleet/:id", destination: "/listings/:id", permanent: true },
-      { source: "/owner/fleet", destination: "/listings", permanent: true },
-      { source: "/owner/requests", destination: "/requests", permanent: true },
+      { source: "/owner/fleet/:id", destination: "/equipment", permanent: true },
+      { source: "/owner/fleet", destination: "/equipment", permanent: true },
+      { source: "/owner/requests", destination: "/bookings", permanent: true },
       { source: "/owner/bookings", destination: "/bookings", permanent: true },
       { source: "/owner/:path*", destination: "/", permanent: true },
       // The marketing site that used to own this domain is gone. Its About page

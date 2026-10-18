@@ -83,6 +83,8 @@ type QueueProps = { id: string; title: string; icon: IconName; count: number; hr
 function queues(inbox: AdminInbox, t: T, locale: Locale): QueueProps[] {
   const ib = t.admin.inbox;
   const at = t.admin.attention;
+  // Used by the parked listings and auctions sections (MARKET / HƏRRAC (disabled)).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const thumb = (src?: string | null) =>
     src ? (
       // eslint-disable-next-line @next/next/no-img-element
@@ -92,20 +94,7 @@ function queues(inbox: AdminInbox, t: T, locale: Locale): QueueProps[] {
     );
 
   return [
-    {
-      id: "listings",
-      title: ib.listings,
-      icon: "shield",
-      count: inbox.counts.listings_pending,
-      href: "/admin/listings",
-      rows: inbox.listings.map((l) => ({
-        key: `l${l.id}`,
-        href: `/admin/listings/${l.id}`,
-        lead: thumb(l.photos?.[0] ?? l.photo_url),
-        title: l.title,
-        sub: [l.provider?.name, t.moderation.submitted(relative(l.submitted_at ?? l.created_at, locale))].filter(Boolean).join(" · "),
-      })),
-    },
+    // MARKET (disabled): the listings moderation queue was the first section.
     {
       id: "support",
       title: ib.support,

@@ -17,6 +17,7 @@ export function ListingGallery({
   noPhotoLabel,
   scene,
   className = "",
+  cover = false,
 }: {
   photos: string[];
   type: string;
@@ -25,6 +26,8 @@ export function ListingGallery({
   alt: string;
   noPhotoLabel: string;
   className?: string;
+  /** Fill the frame (our own photos, E · Tarla) instead of showing them whole. */
+  cover?: boolean;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -60,18 +63,18 @@ export function ListingGallery({
             src={p}
             alt={alt}
             draggable={false}
-            className="h-full w-full shrink-0 snap-center object-contain"
+            className={`h-full w-full shrink-0 snap-center ${cover ? "object-cover" : "object-contain"}`}
           />
         ))}
       </div>
       {photos.length > 1 && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+          <div className="pointer-events-none absolute inset-x-0 bottom-9 flex justify-center gap-[5px] lg:bottom-3">
             {photos.map((_, i) => (
               <span
                 key={i}
                 className="h-1.5 rounded-[3px] transition-all duration-[180ms]"
-                style={{ width: i === index ? 16 : 6, background: i === index ? "#fff" : "rgba(255,255,255,0.6)" }}
+                style={{ width: i === index ? 18 : 6, background: i === index ? "#fff" : "rgba(255,255,255,0.55)" }}
               />
             ))}
           </div>

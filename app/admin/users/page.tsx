@@ -56,7 +56,7 @@ export default async function AdminUsers({
       sort: "name",
       cell: (row) => (
         <span className="flex items-center gap-3">
-          <Avatar name={row.name} src={row.avatar_url} color="#1f6b3a" />
+          <Avatar name={row.name} src={row.avatar_url} />
           <span className="min-w-0">
             <span className="block truncate font-medium">{row.name}</span>
             {/* Deleting an account scrubs the name, email and phone before

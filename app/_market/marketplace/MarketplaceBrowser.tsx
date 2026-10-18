@@ -77,6 +77,7 @@ export function MarketplaceBrowser({
   aiBanner,
   requestAction,
   initialSegment = null,
+  initialQuery = "",
 }: {
   categories: Category[];
   listings: Listing[];
@@ -94,6 +95,8 @@ export function MarketplaceBrowser({
   requestAction?: ReactNode;
   /** Preset shelf – home's service cards deep-link with ?type=rental. */
   initialSegment?: Segment | null;
+  /** A search carried over from Əsas (?q=); the first page already matches it. */
+  initialQuery?: string;
 }) {
   const t = useT();
   const router = useRouter();
@@ -103,7 +106,7 @@ export function MarketplaceBrowser({
 
   const [segment, setSegment] = useState<Segment | null>(initialSegment);
   const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   // Off until a position is known. Never prompts on page load; it switches
   // itself on only when the browser has already granted location.
   const [nearMe, setNearMe] = useState(false);
@@ -170,7 +173,7 @@ export function MarketplaceBrowser({
   );
 
   // Debounce only the free-text search; chips/category apply immediately.
-  const [debouncedQ, setDebouncedQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState(initialQuery);
   useEffect(() => {
     const h = setTimeout(() => setDebouncedQ(query.trim()), 300);
     return () => clearTimeout(h);

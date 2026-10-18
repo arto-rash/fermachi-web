@@ -10,7 +10,10 @@ import type { Booking, JobOffer } from "@/lib/api-types";
 import { dateRange, ymd, trimNum } from "@/lib/tractor";
 import { saveOfferAction } from "../actions";
 
-/** Send (or change) an offer: a free tractor, a price, days inside the window. */
+/**
+ * Send (or change) an offer. It opens filled in (the first free tractor, its
+ * price for the work, its first free days), so usually it's one tap.
+ */
 export function OfferSheet({
   job,
   referencePrice,
@@ -35,14 +38,27 @@ export function OfferSheet({
   const { locale } = useLocale();
   const router = useRouter();
   const tractors = job.matching_equipment ?? [];
-  const rate = tractors.find((e) => e.rate != null)?.rate ?? null;
-  const [tractor, setTractor] = useState<number | null>(existing?.equipment?.id ?? tractors.find((e) => e.free)?.id ?? null);
-  const [price, setPrice] = useState(existing ? trimNum(existing.price_per_ha) : rate != null ? trimNum(rate) : referencePrice != null ? trimNum(referencePrice) : "");
+  const firstFree = tractors.find((e) => e.free) ?? null;
+  const priceFor = (id: number | null) => {
+    const r = tractors.find((e) => e.id === id)?.rate ?? tractors.find((e) => e.rate != null)?.rate ?? null;
+    return r != null ? trimNum(r) : referencePrice != null ? trimNum(referencePrice) : "";
+  };
+  const [tractor, setTractor] = useState<number | null>(existing?.equipment?.id ?? firstFree?.id ?? null);
+  const [price, setPrice] = useState(existing ? trimNum(existing.price_per_ha) : priceFor(firstFree?.id ?? null));
   const today = ymd(new Date());
   const first = job.window_start && job.window_start > today ? job.window_start : today;
   const last = job.window_end ?? undefined;
-  const [from, setFrom] = useState(existing?.start_date ?? "");
-  const [to, setTo] = useState(existing?.end_date ?? "");
+  const [from, setFrom] = useState(existing?.start_date ?? firstFree?.suggested_start ?? "");
+  const [to, setTo] = useState(existing?.end_date ?? firstFree?.suggested_end ?? "");
+  const [more, setMore] = useState(false);
+  const pick = (id: number) => {
+    setTractor(id);
+    const e = tractors.find((x) => x.id === id);
+    setPrice(priceFor(id));
+    if (e?.suggested_start) setFrom(e.suggested_start);
+    if (e?.suggested_end) setTo(e.suggested_end);
+  };
+  const total = Number(price.replace(",", ".")) * (job.estimated_hectares ?? 0);
   const [self, setSelf] = useState(existing?.self_operated ?? (canDrive && drivesSelf));
   const [note, setNote] = useState(existing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +101,7 @@ export function OfferSheet({
                 key={e.id}
                 type="button"
                 disabled={!e.free}
-                onClick={() => setTractor(e.id)}
+                onClick={() => pick(e.id)}
                 className={`${pillClass(tractor === e.id)} disabled:opacity-50`}
               >
                 {e.free ? e.name : `${e.name} · ${j.tractorBusy}`}
@@ -132,10 +148,19 @@ export function OfferSheet({
             {j.selfOperated}
           </label>
         )}
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{j.offerNote}</span>
-          <textarea className="input min-h-[64px]" value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+        {Number.isFinite(total) && total > 0 && (
+          <p className="text-sm font-semibold">{t.simple.offerTotal(trimNum(Math.round(total)))}</p>
+        )}
+        {more || note ? (
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{j.offerNote}</span>
+            <textarea className="input min-h-[64px]" value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+        ) : (
+          <button type="button" onClick={() => setMore(true)} className="text-link text-sm">
+            {t.simple.addNote}
+          </button>
+        )}
         {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
         <button type="button" onClick={save} disabled={pending || !tractor || !from || !to} className="btn btn-primary w-full justify-center disabled:opacity-50">
           {existing ? j.editOffer : j.sendOffer}

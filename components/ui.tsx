@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { CountUp } from "./CountUp";
 import { mdiTractor, mdiWeatherWindy } from "@mdi/js";
 import * as ion from "./ionicons.g";
@@ -241,11 +242,11 @@ export { StatusBadge } from "./StatusBadge";
 
 export function Avatar({
   name,
-  color = "#1f6b3a",
   size = 32,
   src,
 }: {
   name: string;
+  /** Ignored; the drawn figure picks its own colours. Kept so older call sites compile. */
   color?: string;
   size?: number;
   /** Profile photo URL; falls back to a drawn figure when absent. */
@@ -415,6 +416,75 @@ export function SegmentedPills<T extends string>({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A round 44px icon button. The icon colour always comes from the tone (an
+ * olive button gets a light icon), never from the parent. `label` is required:
+ * it is the button's accessible name.
+ */
+export function IconButton({
+  icon,
+  label,
+  tone = "outline",
+  href,
+  onClick,
+  size = 20,
+  filled = false,
+  className = "",
+  children,
+  type = "button",
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  tone?: "outline" | "plain" | "primary" | "accent" | "glass";
+  href?: string;
+  onClick?: () => void;
+  size?: number;
+  filled?: boolean;
+  className?: string;
+  /** Extra overlay (a count badge, an unread dot). */
+  children?: React.ReactNode;
+  type?: "button" | "submit";
+  disabled?: boolean;
+}) {
+  const cls = `icon-btn icon-btn-${tone} relative ${className}`;
+  const inner = (
+    <>
+      <Icon name={icon} size={size} filled={filled} />
+      {children}
+    </>
+  );
+  return href ? (
+    <Link href={href} aria-label={label} title={label} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <button type={type} aria-label={label} title={label} onClick={onClick} disabled={disabled} className={cls}>
+      {inner}
+    </button>
+  );
+}
+
+/** A small status label: ok (leaf), warn (rust), accent (wheat), neutral, glass (on photos). */
+export function Tag({
+  tone = "neutral",
+  icon,
+  children,
+  className = "",
+}: {
+  tone?: "ok" | "warn" | "accent" | "neutral" | "glass";
+  icon?: IconName;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={`tag tag-${tone} ${className}`}>
+      {icon && <Icon name={icon} size={12} />}
+      {children}
+    </span>
   );
 }
 

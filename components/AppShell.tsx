@@ -16,8 +16,9 @@ import { RealtimeBridge } from "./RealtimeBridge";
 import { WhatsAppHeaderLink } from "./WhatsAppFab";
 import { getT } from "@/lib/locale";
 import { getToken } from "@/lib/api";
-import { adminInboxCounts, getContact, getTractorCatalog, listConversations, listNotifications } from "@/lib/services";
-import { ADMIN_MARKET_HREF, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { adminInboxCounts, getContact, listConversations, listNotifications } from "@/lib/services";
+import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { roleOf } from "@/lib/role";
 import { loginHref } from "@/lib/guest";
 import type { User } from "@/lib/api-types";
 
@@ -28,33 +29,24 @@ export type Section = "member" | "admin";
 
 type NavItem = { key: string; href: string; icon: IconName; exact?: boolean; match?: string[] };
 
-// The member section is ONE menu spanning both sides of the marketplace:
-// A short nav, mirroring the mobile tab bar: Əsas, Bazar, Sifarişlər,
-// Elanlarım, Mesajlar, FermachiAI, Profil. Everything else (farms, equipment,
-// nearby requests, support) lives one tap away on the home "Xidmətlər" card,
-// exactly like the mobile "+" sheet – so the two clients feel like one product.
+// The member section: the same four tabs as the phone's tab bar (Əsas,
+// İşlərim, Mesajlar, Profil). The role's tools follow (see below). The
+// assistant, news and weather live in Profil.
+// MARKET (disabled): Bazar ("/bazar") and the member's listings are gone.
 const MEMBER_NAV: NavItem[] = [
-  // Home is the marketplace, as in the app (one screen, not Əsas + Kəşf et).
-  { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace", "/book"] },
-  // HƏRRAC (disabled): { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions", "/auctions/mine"] },
-  { key: "news", href: "/blog", icon: "news" },
-  { key: "myOrders", href: "/bookings", icon: "receipt" },
-  { key: "myListings", href: "/listings", icon: "tags" },
-  // Farms and equipment had no desktop entry point at all: on phones they
-  // live in the "+" sheet, but the sidebar is the only nav a laptop has.
-  { key: "myFarms", href: "/farms", icon: "map" },
-  { key: "myEquipment", href: "/equipment", icon: "wrench" },
+  { key: "dashboard", href: "/", icon: "home", exact: true },
+  { key: "myWork", href: "/bookings", icon: "receipt", match: ["/bookings", "/tractor/new"] },
   { key: "messages", href: "/messages", icon: "chat" },
-  { key: "ai", href: "/ai?new=1", icon: "sparkles", match: ["/ai"] },
   { key: "profile", href: "/profile", icon: "profile" },
 ];
 
-// What a signed-out visitor can reach: browsing, and the pages that explain
-// the product. Everything else needs an account, so it isn't advertised here.
+// What a signed-out visitor can reach: Əsas and the pages that explain the
+// product. Everything else needs an account, so it isn't advertised here.
 const GUEST_NAV: NavItem[] = [
-  { key: "dashboard", href: "/", icon: "home", exact: true, match: ["/marketplace"] },
+  { key: "dashboard", href: "/", icon: "home", exact: true },
+  // MARKET (disabled): { key: "bazar", href: "/bazar", icon: "store", match: ["/bazar", "/marketplace"] },
   // HƏRRAC (disabled): { key: "auctions", href: "/auctions", icon: "gavel", match: ["/auctions"] },
-  // The assistant is the product's differentiator, so guests see it too — the
+  // The assistant is the product's differentiator, so guests see it too; the
   // link just goes through sign-in.
   { key: "ai", href: loginHref("/ai", "ai"), icon: "sparkles" },
   { key: "news", href: "/blog", icon: "news" },
@@ -80,23 +72,26 @@ export async function AppShell({
   const nav = isGuest
     ? GUEST_NAV
     : isAdmin
-      ? MEMBER_NAV.map((n) => (n.key === "dashboard" ? { ...n, href: ADMIN_MARKET_HREF } : n))
+      ? // "/" sends an admin to the panel.
+        MEMBER_NAV.filter((n) => n.key !== "dashboard" && n.key !== "myWork")
       : [...MEMBER_NAV];
 
-  // Tractor entries by account type: a farmer orders work (once it's open),
-  // an owner finds nearby jobs, an operator answers invites. Best-effort: no catalog, no farmer entry.
-  const tractorOpen = !!user?.is_farmer && !isAdmin && (await getTractorCatalog().then((c) => c.enabled).catch(() => false));
-  const tractor = { order: tractorOpen, jobs: !!user?.is_tractor_owner && !isAdmin, invites: !!user?.is_operator && !isAdmin };
-  const tractorNav: NavItem[] = [
-    ...(tractor.order ? [{ key: "tractorOrder", href: "/tractor/new", icon: "tractor" as const }] : []),
-    ...(tractor.jobs ? [{ key: "tractorJobs", href: "/tractor/jobs", icon: "navigate" as const }] : []),
-    ...(tractor.jobs ? [{ key: "tractorPlanning", href: "/tractor/planning", icon: "chart" as const }] : []),
-    ...(tractor.invites ? [{ key: "tractorInvites", href: "/tractor/invites", icon: "send" as const }] : []),
-  ];
-  if (tractorNav.length) {
-    const at = nav.findIndex((n) => n.key === "myEquipment") + 1;
-    nav.splice(at, 0, ...tractorNav);
-  }
+  // The role's own tools, after the four tabs: an owner's tractors, nearby
+  // jobs and plan; a driver's invites; a farmer's farms.
+  const role = roleOf(user);
+  const tractorNav: NavItem[] =
+    isGuest || isAdmin
+      ? []
+      : role === "owner"
+        ? [
+            { key: "myTractors", href: "/equipment", icon: "tractor" },
+            { key: "tractorJobs", href: "/tractor/jobs", icon: "navigate" },
+            { key: "tractorPlanning", href: "/tractor/planning", icon: "chart" },
+          ]
+        : role === "driver"
+          ? [{ key: "tractorInvites", href: "/tractor/invites", icon: "send" }]
+          : [{ key: "myFarms", href: "/farms", icon: "map" }];
+  nav.push(...tractorNav);
 
   // Work waiting for an admin, for the nav badges. Best-effort like the bell.
   const inbox = isAdmin ? await adminInboxCounts().catch(() => null) : null;
@@ -208,12 +203,13 @@ export async function AppShell({
       {isAdmin && (
         <div className="px-3 py-2 border-t border-[var(--border)]">
           <NavLink
-            href={inPanel ? ADMIN_MARKET_HREF : "/admin"}
-            icon={<Icon name={inPanel ? "store" : "shield"} size={22} />}
+            // MARKET (disabled): from the panel this went to the marketplace.
+            href={inPanel ? "/profile" : "/admin"}
+            icon={<Icon name={inPanel ? "profile" : "shield"} size={22} />}
             count={inPanel ? undefined : inbox?.total}
             plain
           >
-            {inPanel ? t.nav.goMarket : t.nav.backToPanel}
+            {inPanel ? t.nav.profile : t.nav.backToPanel}
           </NavLink>
         </div>
       )}
@@ -236,8 +232,8 @@ export async function AppShell({
   const tabRoots = isGuest
     ? ["/", /* HƏRRAC (disabled): "/auctions", */ "/ai"]
     : isAdmin
-      ? ["/admin", "/admin/listings", "/admin/support", "/admin/bookings", "/", "/profile", ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href))]
-      : ["/", "/listings", "/bookings", "/profile"];
+      ? ["/admin", "/admin/approvals", "/admin/support", "/admin/bookings", "/", "/messages", "/profile", ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href))]
+      : ["/", "/bookings", "/messages", "/profile"];
 
   return (
     <NavActiveProvider>
@@ -250,7 +246,7 @@ export async function AppShell({
         {sidebarBody}
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0 h-full">
+      <div className="app-col relative flex-1 flex flex-col min-w-0 h-full">
         <TopBar
           home={home}
           tabRoots={tabRoots}
@@ -269,7 +265,8 @@ export async function AppShell({
               </span>
             ) : (
               <>
-                <HeaderIconLink href="/messages" icon="chat" count={unreadMessages} label={t.nav.messages} />
+                {/* Members have Mesajlar as a tab (with this count); admins keep the icon. */}
+                {isAdmin && <HeaderIconLink href="/messages" icon="chat" count={unreadMessages} label={t.nav.messages} />}
                 <NotificationsBell initialItems={items} initialUnread={unread} />
               </>
             )
@@ -315,7 +312,7 @@ export async function AppShell({
         </main>
       </div>
       {/* Phone navigation, mirroring the app's tab bar. */}
-      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} inPanel={inPanel} inbox={inbox} registerHref="/register" tractor={tractor} />
+      <MobileTabBar isGuest={isGuest} isAdmin={isAdmin} inPanel={inPanel} inbox={inbox} registerHref="/register" unreadMessages={unreadMessages} />
       {/* Keeps the badges current for work that arrives without a
           notification (bookings, auctions). Paused while someone is typing. */}
       {isAdmin && <AutoRefresh seconds={60} />}

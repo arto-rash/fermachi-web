@@ -106,7 +106,7 @@ export function NewsBrowser({ items }: { items: NewsCard[] }) {
         }`}
       />
       <span className={`absolute inset-x-0 bottom-0 ${big ? "p-5 lg:p-6" : "p-4"}`}>
-        <span className="block truncate text-xs font-semibold text-[#8fd3a5]">{date(n)}</span>
+        <span className="block truncate text-xs font-semibold text-[var(--accent)]">{date(n)}</span>
         <span
           className={`mt-1 font-extrabold leading-[1.25] text-white group-hover:underline ${
             big ? "line-clamp-3 text-xl lg:text-[26px]" : "line-clamp-2 text-[15px]"

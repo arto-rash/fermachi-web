@@ -22,6 +22,7 @@ import {
   type OwnerProfileBody,
   type TractorJobBody,
 } from "@/lib/services";
+import { roleFlags, type Role } from "@/lib/role";
 
 /** Switch one account type on or off (Profile → Hesab növləri). */
 export async function setAccountTypeAction(
@@ -31,6 +32,17 @@ export async function setAccountTypeAction(
   try {
     const user = await updateProfile({ [flag]: on });
     revalidatePath("/profile");
+    return { ok: true, ownerStatus: user.owner_status, operatorStatus: user.operator_status };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** Make `role` the account's only role (Profil → Rolum); see lib/role.ts. */
+export async function setRoleAction(role: Role): Promise<ActionResult & { ownerStatus?: string; operatorStatus?: string }> {
+  try {
+    const user = await updateProfile(roleFlags(role));
+    revalidatePath("/", "layout");
     return { ok: true, ownerStatus: user.owner_status, operatorStatus: user.operator_status };
   } catch (e) {
     return actionError(e);

@@ -24,7 +24,7 @@ import {
   LotGradeField,
 } from "@/components/listing-form/fields";
 import { createAdminListingAction } from "../actions";
-import { uploadImageAction } from "@/app/listings/actions";
+import { uploadImageAction } from "@/app/_market/listings/actions";
 import { tListingType, tPriceUnitOption } from "@/lib/i18n";
 import type { AuctionEvent, Category, ListingType, LotGrade, PriceUnit, SaleMode, User } from "@/lib/api-types";
 import type { City } from "@/lib/cities";

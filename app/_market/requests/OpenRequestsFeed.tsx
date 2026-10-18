@@ -164,7 +164,7 @@ export function OpenRequestsFeed({
                 />
                 <div className="p-5 space-y-3 text-sm">
                   <div className="flex items-center gap-2">
-                    <Avatar name={b.customer.name} color="#1f6b3a" size={28} />
+                    <Avatar name={b.customer.name} size={28} />
                     <div>
                       <div className="font-medium">{b.customer.name}</div>
                       <div className="text-xs text-[var(--muted)]">
