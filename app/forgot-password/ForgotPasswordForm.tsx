@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
   }
 
   function submitPassword() {
-    if (password.length < 8) return setError(t.login.needsNameEmailPass);
+    if (password.length < 8) return setError(t.login.minPassword);
     if (password !== confirm) return setError(t.login.passMismatch);
     if (!token) return setPane("code");
 

@@ -219,9 +219,11 @@ export function RegisterWizard({
 
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.name = t.login.needsNameEmailPass;
-    if (!phone.trim()) next.phone = t.login.needsNameEmailPass;
-    if (password.length < 8) next.password = t.login.needsNameEmailPass;
+    // Say exactly what's missing: a short password used to read as "name,
+    // phone and password are required" with all three filled in.
+    if (!name.trim()) next.name = t.login.fieldRequired;
+    if (!phone.trim()) next.phone = t.login.fieldRequired;
+    if (password.length < 8) next.password = t.login.minPassword;
     if (password !== confirm) next.confirm = t.login.passMismatch;
     if (!accepted) next.accept = t.legal.mustAccept;
     setFieldErrors(next);
@@ -442,7 +444,7 @@ export function RegisterWizard({
           <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
           <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
           <p className="text-xs text-[var(--muted)]">{t.login.phoneHint}</p>
-          <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} autoComplete="new-password" />
+          <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} hint={t.login.minPassword} autoComplete="new-password" />
           <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
 
           <div className="flex items-start gap-2.5 pt-1">
@@ -693,6 +695,7 @@ function FieldRow({
   value,
   onChange,
   error,
+  hint,
   type = "text",
   autoComplete,
 }: {
@@ -700,6 +703,8 @@ function FieldRow({
   value: string;
   onChange: (v: string) => void;
   error?: string;
+  /** Shown under the field until there's an error. */
+  hint?: string;
   type?: string;
   autoComplete?: string;
 }) {
@@ -718,7 +723,11 @@ function FieldRow({
         />
         {isPassword && <EyeToggle reveal={reveal} onToggle={() => setReveal((v) => !v)} />}
       </div>
-      {error && <span className="mt-1 block text-xs text-[var(--danger)]">{error}</span>}
+      {error ? (
+        <span className="mt-1 block text-xs text-[var(--danger)]">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-[var(--muted)]">{hint}</span>
+      ) : null}
     </label>
   );
 }
