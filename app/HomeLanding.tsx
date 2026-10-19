@@ -85,7 +85,7 @@ export async function HomeLanding({ user }: { user: User | null }) {
         hero={
           <PhotoHeader
             fill={banners.length > 0}
-            src={role === "farmer" || isGuest ? "/photos/field-1.jpg" : "/photos/tractor-1.jpg"}
+            src="/photos/hero.jpg"
             alt=""
             title={title}
             badge={
