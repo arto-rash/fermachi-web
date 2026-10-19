@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BannerCarousel } from "@/components/BannerCarousel";
 import { GuestBar } from "@/components/GuestBar";
 import { JobCard, ACTIVE_STAGES, jobRank } from "@/components/JobCard";
 import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
@@ -7,7 +8,7 @@ import { Icon } from "@/components/ui";
 import { NearbyJobs } from "@/app/tractor/jobs/NearbyJobs";
 import { InviteList } from "@/app/tractor/invites/InviteList";
 import { getLocale, getT } from "@/lib/locale";
-import { getNearbyJobs, getTractorCatalog, getWeather, listBookings, listEquipment, listOperatorInvites, pickArray } from "@/lib/services";
+import { getNearbyJobs, getTractorCatalog, getWeather, listBanners, listBookings, listEquipment, listOperatorInvites, pickArray } from "@/lib/services";
 import { servicePhoto, workPhoto } from "@/lib/photos";
 import { tService, type Dict } from "@/lib/i18n";
 import { roleApproved, roleOf } from "@/lib/role";
@@ -30,7 +31,8 @@ function seasonWorks(all: TractorService[]): TractorService[] {
  * - Owner: the jobs nearby with a filled-in offer one tap away, then theirs.
  * - Driver: their invites to accept, then their jobs.
  * - Guest: "Traktor çağır" through sign-up.
- * MARKET (disabled): search, the shelf tiles, banners and the newest listings
+ * Everyone: the admin's promo banners right under the hero.
+ * MARKET (disabled): search, the shelf tiles and the newest listings
  * were here; the assistant, news and weather cards moved to Profil.
  */
 export async function HomeLanding({ user }: { user: User | null }) {
@@ -41,13 +43,14 @@ export async function HomeLanding({ user }: { user: User | null }) {
   const approved = user ? roleApproved(user) : false;
 
   // Best-effort, all of it: a failed call hides a section, never the page.
-  const [catalog, weather, jobsRes, nearby, invites, tractors] = await Promise.all([
+  const [catalog, weather, jobsRes, nearby, invites, tractors, banners] = await Promise.all([
     getTractorCatalog().catch(() => null),
     isGuest ? null : getWeather().catch(() => null),
     isGuest ? null : listBookings({ page: 1, per_page: 30, kind: "tractor_job" }).catch(() => null),
     !isGuest && role === "owner" && approved ? getNearbyJobs().catch(() => []) : [],
     !isGuest && role === "driver" && approved ? listOperatorInvites().catch(() => []) : [],
     !isGuest && role === "owner" && approved ? listEquipment({ per_page: 50 }).then(pickArray).catch(() => null) : null,
+    listBanners().catch(() => []),
   ]);
   const myJobs = (jobsRes ? pickArray(jobsRes) : []).filter(
     (b) => b.kind === "tractor_job" && (ACTIVE_STAGES.includes(b.stage ?? "") || (b.stage === "completed" && !b.has_my_review)),
@@ -99,6 +102,8 @@ export async function HomeLanding({ user }: { user: User | null }) {
       </PhotoHeader>
 
       <PhotoSheet>
+        {banners.length > 0 && <BannerCarousel banners={banners} className="mb-6" />}
+
         {isGuest && <GuestBar next="/" />}
 
         {!isGuest && role !== "farmer" && !approved && <ApprovalCard user={user} t={t} />}
