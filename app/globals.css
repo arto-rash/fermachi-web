@@ -366,6 +366,19 @@ a, button, summary, [role="button"] {
 
 /* PhotoHeader heights (set per header as CSS variables). */
 .photo-header { height: var(--ph-h, 360px); }
+
+/* HeroSlides (Əsas: the hero, then the banners). A 16:9 box for the banners.
+   Phones and tablets: the 56px top bar floats over its top and the sheet's
+   28px rides over its foot, so the 16:9 area sits between them; never shorter
+   than the hero's title and button need. Laptop: the box is simply 16:9. */
+.hero-slides { height: max(330px, calc(56px + 56.25vw + 28px)); }
+.hero-slide-area { top: 56px; bottom: 28px; }
+.hero-slide-dots { bottom: 34px; }
+@media (min-width: 64rem) {
+  .hero-slides { height: auto; aspect-ratio: 16 / 9; }
+  .hero-slide-area { top: 0; bottom: 0; }
+  .hero-slide-dots { bottom: 12px; }
+}
 @media (min-width: 64rem) {
   .photo-header { height: var(--ph-lg-h, 320px); }
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { BannerCarousel } from "@/components/BannerCarousel";
 import { GuestBar } from "@/components/GuestBar";
+import { HeroSlides } from "@/components/HeroSlides";
 import { JobCard, ACTIVE_STAGES, jobRank } from "@/components/JobCard";
 import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
 import { SetPageTitle } from "@/components/PageTitle";
@@ -31,7 +31,7 @@ function seasonWorks(all: TractorService[]): TractorService[] {
  * - Owner: the jobs nearby with a filled-in offer one tap away, then theirs.
  * - Driver: their invites to accept, then their jobs.
  * - Guest: "Traktor çağır" through sign-up.
- * Everyone: the admin's promo banners right under the hero.
+ * Everyone: the hero is the first slide; the admin's promo banners follow.
  * MARKET (disabled): search, the shelf tiles and the newest listings
  * were here; the assistant, news and weather cards moved to Profil.
  */
@@ -80,30 +80,34 @@ export async function HomeLanding({ user }: { user: User | null }) {
   return (
     <div>
       <SetPageTitle title={t.nav.dashboard} />
-      <PhotoHeader
-        src={role === "farmer" || isGuest ? "/photos/field-1.jpg" : "/photos/tractor-1.jpg"}
-        alt=""
-        title={title}
-        badge={
-          weather?.town ? (
-            <Link href="/weather" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/30 bg-[rgba(20,24,14,0.45)] px-3.5 text-sm font-semibold text-white backdrop-blur-sm">
-              <Icon name="pin" size={15} />
-              {weather.town} · {Math.round(weather.temperature_c)}°
-            </Link>
-          ) : undefined
+      <HeroSlides
+        banners={banners}
+        hero={
+          <PhotoHeader
+            fill={banners.length > 0}
+            src={role === "farmer" || isGuest ? "/photos/field-1.jpg" : "/photos/tractor-1.jpg"}
+            alt=""
+            title={title}
+            badge={
+              weather?.town ? (
+                <Link href="/weather" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/30 bg-[rgba(20,24,14,0.45)] px-3.5 text-sm font-semibold text-white backdrop-blur-sm">
+                  <Icon name="pin" size={15} />
+                  {weather.town} · {Math.round(weather.temperature_c)}°
+                </Link>
+              ) : undefined
+            }
+          >
+            {canOrder && (
+              <Link href={orderHref()} className="btn btn-accent btn-lg">
+                {z.callTractor}
+                <Icon name="chevronForward" size={18} />
+              </Link>
+            )}
+          </PhotoHeader>
         }
-      >
-        {canOrder && (
-          <Link href={orderHref()} className="btn btn-accent btn-lg">
-            {z.callTractor}
-            <Icon name="chevronForward" size={18} />
-          </Link>
-        )}
-      </PhotoHeader>
+      />
 
       <PhotoSheet>
-        {banners.length > 0 && <BannerCarousel banners={banners} className="mb-6" />}
-
         {isGuest && <GuestBar next="/" />}
 
         {!isGuest && role !== "farmer" && !approved && <ApprovalCard user={user} t={t} />}

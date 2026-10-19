@@ -20,6 +20,7 @@ export function PhotoHeader({
   height = 360,
   lgHeight = 320,
   focus = "50% 50%",
+  fill = false,
 }: {
   src?: string | null;
   alt: string;
@@ -37,11 +38,17 @@ export function PhotoHeader({
   lgHeight?: number;
   /** CSS object-position: which part of the photo to keep (a face, a tractor). */
   focus?: string;
+  /** Fill the parent instead (the first slide of HeroSlides, which owns the box). */
+  fill?: boolean;
 }) {
   return (
     <div
-      className="photo-header photo-under-bar relative -mx-4 -mt-2 overflow-hidden bg-[var(--auth-green)] text-white min-[600px]:-mx-6 lg:mx-0 lg:mt-0 lg:rounded-[22px]"
-      style={{ ["--ph-h" as string]: `${height}px`, ["--ph-lg-h" as string]: `${lgHeight}px` }}
+      className={
+        fill
+          ? "relative h-full w-full overflow-hidden bg-[var(--auth-green)] text-white"
+          : "photo-header photo-under-bar relative -mx-4 -mt-2 overflow-hidden bg-[var(--auth-green)] text-white min-[600px]:-mx-6 lg:mx-0 lg:mt-0 lg:rounded-[22px]"
+      }
+      style={fill ? undefined : { ["--ph-h" as string]: `${height}px`, ["--ph-lg-h" as string]: `${lgHeight}px` }}
     >
       {src && (
         // Plain <img> on purpose – avoids next/image remote-host config.
