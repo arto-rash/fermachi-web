@@ -81,7 +81,7 @@ export async function HomeLanding({ user }: { user: User | null }) {
     <div>
       <SetPageTitle title={t.nav.dashboard} />
       <PhotoHeader
-        src={role === "farmer" || isGuest ? "/photos/field-1.jpg" : "/photos/tractor-2.jpg"}
+        src={role === "farmer" || isGuest ? "/photos/field-1.jpg" : "/photos/tractor-1.jpg"}
         alt=""
         title={title}
         badge={

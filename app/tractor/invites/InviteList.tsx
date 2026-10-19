@@ -88,8 +88,7 @@ function InviteHero({ invite: i }: { invite: OperatorInvite }) {
   return (
     <div>
       <PhotoHeader
-        src={PHOTOS.cab}
-        focus="50% 30%"
+        src={PHOTOS.plough}
         alt={service}
         height={380}
         lgHeight={260}
