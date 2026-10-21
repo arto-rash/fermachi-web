@@ -6,11 +6,13 @@ import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
 import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { EquipmentDialog } from "./EquipmentDialog";
+import { BecomeOwner } from "./BecomeOwner";
+import { roleOf } from "@/lib/role";
 
 export const dynamic = "force-dynamic";
 
 export default async function MyEquipment({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const { page: pageParam } = await searchParams;
   const page = toPage(pageParam);
   const [t, res, types, functions, catalog] = await Promise.all([
@@ -21,6 +23,7 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
     getTractorCatalog().catch(() => null),
   ]);
   const works = catalog?.data ?? [];
+  const role = roleOf(user);
   const equipment = pickArray(res);
 
   return (
@@ -30,6 +33,15 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
         title={t.farmer.equipment.title}
         actions={equipment.length > 0 ? <EquipmentDialog types={types} functions={functions} works={works} /> : undefined}
       />
+
+      {/* Only owners see jobs: a farmer's or driver's tractors match nothing. */}
+      {role !== "owner" && (
+        <BecomeOwner
+          title={t.simple.notOwner}
+          sub={t.simple.notOwnerSub(role === "driver" ? t.simple.roleDriver : t.simple.roleFarmer)}
+          action={t.simple.becomeOwner}
+        />
+      )}
 
       {equipment.length === 0 ? (
         <Card className="flex flex-col items-center gap-4 px-6 py-10 text-center">

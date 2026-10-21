@@ -6,6 +6,7 @@ import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
 import { SetPageTitle } from "@/components/PageTitle";
 import { Icon } from "@/components/ui";
 import { NearbyJobs } from "@/app/tractor/jobs/NearbyJobs";
+import { MissedWorks } from "@/app/tractor/jobs/MissedWorks";
 import { InviteList } from "@/app/tractor/invites/InviteList";
 import { getLocale, getT } from "@/lib/locale";
 import { getNearbyJobs, getTractorCatalog, getWeather, listBanners, listBookings, listEquipment, listOperatorInvites, pickArray } from "@/lib/services";
@@ -43,15 +44,16 @@ export async function HomeLanding({ user }: { user: User | null }) {
   const approved = user ? roleApproved(user) : false;
 
   // Best-effort, all of it: a failed call hides a section, never the page.
-  const [catalog, weather, jobsRes, nearby, invites, tractors, banners] = await Promise.all([
+  const [catalog, weather, jobsRes, nearbyRes, invites, tractors, banners] = await Promise.all([
     getTractorCatalog().catch(() => null),
     isGuest ? null : getWeather().catch(() => null),
     isGuest ? null : listBookings({ page: 1, per_page: 30, kind: "tractor_job" }).catch(() => null),
-    !isGuest && role === "owner" && approved ? getNearbyJobs().catch(() => []) : [],
+    !isGuest && role === "owner" && approved ? getNearbyJobs().catch(() => null) : null,
     !isGuest && role === "driver" && approved ? listOperatorInvites().catch(() => []) : [],
     !isGuest && role === "owner" && approved ? listEquipment({ per_page: 50 }).then(pickArray).catch(() => null) : null,
     listBanners().catch(() => []),
   ]);
+  const nearby = nearbyRes?.jobs ?? [];
   const myJobs = (jobsRes ? pickArray(jobsRes) : []).filter(
     (b) => b.kind === "tractor_job" && (ACTIVE_STAGES.includes(b.stage ?? "") || (b.stage === "completed" && !b.has_my_review)),
   );
@@ -129,7 +131,11 @@ export async function HomeLanding({ user }: { user: User | null }) {
           <section>
             <SectionHead title={t.tractorJob.nearbyTitle} href={nearby.length > NEARBY_ON_HOME ? "/tractor/jobs" : undefined} more={t.common.seeAll} />
             {nearby.length === 0 ? (
-              <p className="card p-4 text-sm text-[var(--muted)]">{z.noNearby}</p>
+              (nearbyRes?.missedWorks.length ?? 0) > 0 ? (
+                <MissedWorks works={nearbyRes!.missedWorks} text={z.missedWorks} action={z.addWork} />
+              ) : (
+                <p className="card p-4 text-sm text-[var(--muted)]">{z.noNearby}</p>
+              )
             ) : (
               <NearbyJobs
                 jobs={nearby}

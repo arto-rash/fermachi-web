@@ -227,11 +227,15 @@ export async function createTractorJob(body: TractorJobBody) {
   const r = await apiFetch<Envelope<Booking>>("/tractor-jobs", { method: "POST", body });
   return r.data;
 }
-/** Open jobs my tractors can do (approved owner). */
+/**
+ * Open jobs my tractors can do (approved owner), and the works of other jobs
+ * in reach that none of my tractors does (to add).
+ */
 export async function getNearbyJobs(query?: { category_id?: number; month?: string }) {
-  const r = await apiFetch<{ data: Booking[] }>("/tractor-jobs/nearby", { query });
-  return r.data;
+  const r = await apiFetch<{ data: Booking[]; meta?: { missed_works?: MissedWork[] } }>("/tractor-jobs/nearby", { query });
+  return { jobs: r.data, missedWorks: r.meta?.missed_works ?? [] };
 }
+export type MissedWork = { id: number; name: string; slug: string; jobs: number };
 export async function getJobOffers(jobId: number) {
   const r = await apiFetch<{ data: JobOffer[] }>(`/tractor-jobs/${jobId}/offers`);
   return r.data;
