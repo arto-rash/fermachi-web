@@ -367,18 +367,25 @@ a, button, summary, [role="button"] {
 /* PhotoHeader heights (set per header as CSS variables). */
 .photo-header { height: var(--ph-h, 360px); }
 
-/* HeroSlides (Əsas: the hero, then the banners). A 16:9 box for the banners.
-   Phones and tablets: the 56px top bar floats over its top and the sheet's
-   28px rides over its foot, so the 16:9 area sits between them; never shorter
-   than the hero's title and button need. Laptop: the box is simply 16:9. */
+/* HeroSlides (Əsas: the hero, then the banners).
+   Phones and tablets: the 56px top bar floats over the box's top and the
+   sheet's 28px rides over its foot, so the banner area sits between them; the
+   box is 16:9 plus those, never shorter than the hero's title and button need.
+   Small laptops: one box at the old hero height. Wide laptops: the side-by-side
+   .hero-split instead. In any area the banner is the largest 16:9 that fits. */
 .hero-slides { height: max(330px, calc(56px + 56.25vw + 28px)); }
-.hero-slide-area { top: 56px; bottom: 28px; }
+.hero-slide-area { top: 56px; bottom: 28px; container-type: size; }
+.hero-slide-fit { width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
 .hero-slide-dots { bottom: 34px; }
 @media (min-width: 64rem) {
-  .hero-slides { height: auto; aspect-ratio: 16 / 9; }
+  .hero-slides { height: 340px; }
   .hero-slide-area { top: 0; bottom: 0; }
-  .hero-slide-dots { bottom: 12px; }
+  /* Top right, clear of a banner's caption. */
+  .hero-slide-dots { top: 12px; bottom: auto; }
 }
+/* Side by side, the hero is half as wide: a smaller headline. */
+.hero-split .hero-slide-area { top: 0; bottom: 0; }
+.hero-split h2 { font-size: 34px; }
 @media (min-width: 64rem) {
   .photo-header { height: var(--ph-lg-h, 320px); }
 }

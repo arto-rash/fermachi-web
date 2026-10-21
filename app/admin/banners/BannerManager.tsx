@@ -333,7 +333,11 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                 <div className="font-medium truncate">{b.title || "–"}</div>
                 <div className="text-xs text-[var(--muted)] truncate">{b.link_url || "–"}</div>
                 <div className="mt-1 flex items-center gap-2">
-                  {!b.is_active && <span className="badge badge-gray">{t.admin.banners.inactiveTag}</span>}
+                  {b.is_active ? (
+                    <span className="badge badge-green">{t.admin.banners.active}</span>
+                  ) : (
+                    <span className="badge badge-gray">{t.admin.banners.inactiveTag}</span>
+                  )}
                   {/* Framed before the shape was locked: shown trimmed until reframed. */}
                   {bannerNeedsReframe(b) && <span className="badge badge-amber">{t.admin.banners.needsReframe}</span>}
                   <span className="text-xs text-[var(--muted)]">
@@ -347,7 +351,8 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                   disabled={pending}
                   onClick={() => toggleActive(b)}
                 >
-                  {b.is_active ? t.admin.banners.active : t.admin.banners.inactiveTag}
+                  {/* The button names what it does; the badge shows the state. */}
+                  {b.is_active ? t.admin.banners.hide : t.admin.banners.show}
                 </button>
                 <button className="btn btn-sm btn-outline" disabled={pending} onClick={() => editBanner(b)}>
                   {t.admin.banners.edit}
