@@ -85,7 +85,7 @@ export function JobCard({ b, t, locale, photo }: { b: Booking; t: Dict; locale: 
                 <span aria-hidden>·</span>
               </>
             ) : null}
-            <span className="shrink-0">{[b.farm?.region_label, when].filter(Boolean).join(" · ")}</span>
+            <span className="shrink-0">{[b.farm?.region_label ?? b.location?.region_label, when].filter(Boolean).join(" · ")}</span>
           </div>
         </div>
       </div>

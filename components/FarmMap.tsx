@@ -81,6 +81,7 @@ export function FarmMap({
   zoom = 13,
   onPolygon,
   onPoint,
+  onPlaceName,
 }: {
   mode?: "polygon" | "point";
   readOnly?: boolean;
@@ -91,6 +92,8 @@ export function FarmMap({
   zoom?: number;
   onPolygon?: (result: PolygonResult | null) => void;
   onPoint?: (point: { lat: number; lng: number }) => void;
+  /** The name of the search result the user picked (an order's place name). */
+  onPlaceName?: (name: string) => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -456,6 +459,7 @@ export function FarmMap({
     if (mode === "point" && !readOnly) placePointAt(r.lon, r.lat);
     setResults([]);
     setQuery(r.name.split(",")[0]);
+    onPlaceName?.(r.name);
   }
 
   const showDrawTools = mode === "polygon" && !readOnly;

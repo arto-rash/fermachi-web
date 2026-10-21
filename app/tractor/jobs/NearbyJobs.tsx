@@ -50,7 +50,7 @@ export function NearbyJobs({
   const [now] = useState(() => Date.now());
   const isNew = (b: Booking) => now - new Date(b.requested_at).getTime() < 48 * 3600 * 1000;
 
-  const where = (b: Booking) => [b.farm?.region_label ?? null, shortRange(b.window_start, b.window_end, locale)].filter(Boolean).join(" · ");
+  const where = (b: Booking) => [b.farm?.region_label ?? b.location?.region_label ?? null, shortRange(b.window_start, b.window_end, locale)].filter(Boolean).join(" · ");
   const [first, ...rest] = jobs;
 
   return (

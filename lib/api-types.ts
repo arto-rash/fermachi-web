@@ -714,6 +714,10 @@ export interface Booking {
     lat: number | null;
     lng: number | null;
     address: string | null;
+    /** The field to work: drawn with the order, else the farm's. */
+    boundary?: GeoJSONPolygon | null;
+    /** The nearest place on our list ("Lənkəran"), for a pin with no farm. */
+    region_label?: string | null;
   };
   notes: string | null;
   completion_notes: string | null;

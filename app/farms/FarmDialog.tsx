@@ -13,6 +13,7 @@ import { nearestCity, type City } from "@/lib/cities";
 import type { PolygonResult } from "@/components/FarmMap";
 import type { Farm } from "@/lib/api-types";
 import { Checkbox } from "@/components/Checkbox";
+import { reverseGeocode } from "@/lib/geocode";
 
 // MapLibre is client-only and touches `window`; load it with ssr disabled.
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
@@ -25,33 +26,6 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
 const FALLBACK_CENTER = { lat: 40.4093, lng: 49.8671 }; // Baku, AZ
 
 type Pt = { lat: number; lng: number };
-
-/**
- * Reverse-geocode a coordinate to an address via OpenStreetMap Nominatim.
- * Best-effort and non-blocking – callers ignore failures and just store coords.
- * (The region is picked from our own list of places, not geocoded.)
- */
-async function reverseGeocode(
-  pt: Pt,
-  lang: string,
-): Promise<{ region: string | null; address: string | null }> {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pt.lat}&lon=${pt.lng}&accept-language=${lang}`;
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) return { region: null, address: null };
-    const j = (await res.json()) as {
-      display_name?: string;
-      address?: Record<string, string>;
-    };
-    const a = j.address ?? {};
-    const region =
-      a.state || a.region || a.county || a.city || a.town || a.village || null;
-    const address = j.display_name || null;
-    return { region: region ?? null, address: address ?? null };
-  } catch {
-    return { region: null, address: null };
-  }
-}
 
 export function FarmDialog({
   farm,

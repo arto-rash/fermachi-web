@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { Card, Icon, InfoRow, Tag } from "@/components/ui";
@@ -13,6 +14,12 @@ import { jobHint } from "@/components/JobCard";
 import { TakeJob } from "@/app/tractor/jobs/TakeJob";
 import { OperatorSection } from "./OperatorSection";
 import { TractorJobActions } from "./TractorJobActions";
+
+// MapLibre is client-only.
+const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
+  ssr: false,
+  loading: () => <div className="h-[220px] w-full animate-pulse rounded-xl bg-[var(--border-soft)]" />,
+});
 
 /** The job's way from being taken to a review (the farmer's timeline). */
 const FLOW = ["needs_operator", "awaiting_funding", "ready", "in_progress", "awaiting_confirmation", "completed"];
@@ -50,7 +57,11 @@ export function TractorJobView({
   const meId = me.id;
   const service = tService(t, b.category?.slug, b.category?.name);
   const ha = trimNum(b.estimated_hectares);
-  const place = b.farm?.region_label ?? b.farm?.name ?? null;
+  const place = b.farm?.region_label ?? b.location?.region_label ?? b.farm?.name ?? null;
+  // Where to work: the drawn field or the farm's, else the pin (or the farm's).
+  const lat = b.location?.lat ?? b.farm?.latitude ?? null;
+  const lng = b.location?.lng ?? b.farm?.longitude ?? null;
+  const field = b.location?.boundary ?? b.farm?.boundary ?? null;
   const open = stage === "open";
   // The other side: the owner and driver see the farmer, the farmer the owner.
   const other = b.my_role === "customer" ? b.provider?.name : b.customer?.name;
@@ -128,10 +139,40 @@ export function TractorJobView({
           {/* The farmer's card for the owner who drives: call (once paid) and chat. */}
           {!open && isCustomer && b.operator && <OperatorSection job={b} me={me} candidates={null} conversationId={conversationId} />}
 
+          {/* Where: the field on a map, and a way to drive there. */}
+          {lat != null && lng != null && (
+            <section className="space-y-1.5">
+              <div className="overflow-hidden rounded-[20px]">
+                <FarmMap
+                  readOnly
+                  mode={field ? "polygon" : "point"}
+                  height={220}
+                  initialBoundary={field}
+                  initialPoint={field ? null : { lat, lng }}
+                  center={{ lat, lng }}
+                  zoom={15}
+                />
+              </div>
+              <a
+                href={`https://www.google.com/maps?q=${lat},${lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--primary)]"
+              >
+                <Icon name="pin" size={16} />
+                {t.simple.openInMaps}
+              </a>
+            </section>
+          )}
+
           {/* 3. One card with the facts. */}
           <Card className="p-4">
             <InfoRow icon="leaf" label={t.simple.work} value={`${service}, ${ha} ${t.common.hectares}`} />
-            {b.farm && <InfoRow icon="map" label={j.farm} value={[b.farm.name, place !== b.farm.name ? place : null].filter(Boolean).join(" · ")} />}
+            {b.farm ? (
+              <InfoRow icon="map" label={j.farm} value={[b.farm.name, place !== b.farm.name ? place : null].filter(Boolean).join(" · ")} />
+            ) : (
+              (b.location?.address || place) && <InfoRow icon="map" label={t.booking.address} value={(b.location?.address ?? place)!} />
+            )}
             <InfoRow icon="calendar" label={b.start_date ? j.workDays : t.simple.when} value={days} />
             {b.my_role !== "customer" && <InfoRow icon="person" label={t.simple.roleFarmer} value={b.customer.name} />}
             {b.my_role !== "provider" && b.provider && <InfoRow icon="business" label={t.simple.roleOwner} value={b.provider.name} />}

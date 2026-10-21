@@ -216,6 +216,9 @@ export interface TractorJobBody {
   farm_id?: number | null;
   location_lat?: number | null;
   location_lng?: number | null;
+  /** A place that isn't a saved farm: its name and, optionally, the field drawn on the map. */
+  location_address?: string | null;
+  location_boundary?: GeoJSONPolygon | null;
   hectares: number;
   window_start: string;
   window_end: string;

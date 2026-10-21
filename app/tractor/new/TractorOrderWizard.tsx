@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
@@ -9,15 +8,11 @@ import { Icon, IconButton } from "@/components/ui";
 import { WizardBar } from "@/components/Wizard";
 import { tService } from "@/lib/i18n";
 import type { Farm, TractorService } from "@/lib/api-types";
-import { servicePhoto, PHOTOS } from "@/lib/photos";
+import { servicePhoto } from "@/lib/photos";
+import { reverseGeocode } from "@/lib/geocode";
 import { addDays, shortRange, trimNum, ymd } from "@/lib/tractor";
 import { createJobAction } from "../actions";
-
-// MapLibre is client-only.
-const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
-  ssr: false,
-  loading: () => <div className="h-[240px] w-full animate-pulse rounded-xl bg-[var(--border-soft)]" />,
-});
+import { EMPTY_PLACE, PlacePicker, type AdHocPlace } from "./PlacePicker";
 
 const MAX_WINDOW_DAYS = 60;
 
@@ -51,8 +46,8 @@ export function TractorOrderWizard({
   const [work, setWork] = useState<TractorService | null>(initialWork ?? works.find((s) => s.parent_slug === group) ?? works[0] ?? null);
   const [chip, setChip] = useState<string>(work?.parent_slug ?? groups[0]?.[0] ?? "");
   const [farmId, setFarmId] = useState<number | null>(farms[0]?.id ?? null);
-  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
-  const [placeOpen, setPlaceOpen] = useState(farms.length === 0);
+  // "+ Yeni yer": a place for this order only, kept while switching chips.
+  const [place, setPlace] = useState<AdHocPlace>(EMPTY_PLACE);
   const [ha, setHa] = useState(farms[0]?.size_hectares != null ? trimNum(farms[0].size_hectares) : "");
   const today = ymd(new Date());
   const [when, setWhen] = useState<When>("week");
@@ -88,13 +83,23 @@ export function TractorOrderWizard({
   function send() {
     setError(null);
     if (!work) return;
+    const pin = place.pin;
     if (!farm && !pin) return setError(j.needFarmOrPin);
     if (!(hectares > 0)) return setError(j.needHectares);
     if (!window) return setError(j.needWindow);
     start(async () => {
+      // A new place gets a readable name: the search result, else the address there.
+      const address = farm ? null : (place.name ?? (await reverseGeocode(pin!, locale)).address ?? k.pinnedPlace);
       const r = await createJobAction({
         category_id: work.category_id,
-        ...(farm ? { farm_id: farm.id } : { location_lat: pin!.lat, location_lng: pin!.lng }),
+        ...(farm
+          ? { farm_id: farm.id }
+          : {
+              location_lat: pin!.lat,
+              location_lng: pin!.lng,
+              location_address: address?.slice(0, 255) ?? null,
+              location_boundary: place.boundary,
+            }),
         hectares,
         window_start: window[0],
         window_end: window[1],
@@ -171,56 +176,17 @@ export function TractorOrderWizard({
       {/* 2. Where and how big */}
       <section className="space-y-3">
         <Question title={k.areaQ} />
-        <div className="card flex items-center gap-3 p-2.5 pr-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.field} alt="" className="h-[52px] w-[52px] shrink-0 rounded-[14px] object-cover" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-extrabold">{farm?.name ?? (pin ? k.pinnedPlace : j.pickOnMap)}</div>
-            {(farm?.region_label || farm?.address) && (
-              <div className="flex items-center gap-1 truncate text-[13px] text-[var(--muted)]">
-                <Icon name="pin" size={14} />
-                {farm.region_label ?? farm.address}
-              </div>
-            )}
-          </div>
-          <button type="button" onClick={() => setPlaceOpen((v) => !v)} aria-expanded={placeOpen} className="text-sm font-extrabold text-[var(--primary)]">
-            {z.change}
-          </button>
-        </div>
-        {placeOpen && (
-          <div className="space-y-2">
-            {farms.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => {
-                  setFarmId(f.id);
-                  setPin(null);
-                  setHa(f.size_hectares != null ? trimNum(f.size_hectares) : "");
-                }}
-                className={`card flex w-full items-center gap-3 p-3 text-left ${farmId === f.id ? "!border-[var(--primary)] !bg-[var(--primary-soft)]" : ""}`}
-              >
-                <Icon name="map" className="text-[var(--primary)]" />
-                <span className="flex-1 font-semibold">{f.name}</span>
-                {f.size_hectares != null && <span className="text-sm text-[var(--muted)]">{trimNum(f.size_hectares)} {t.common.hectares}</span>}
-              </button>
-            ))}
-            <p className="text-sm text-[var(--muted)]">{farms.length ? j.orPickOnMap : j.pickOnMap}</p>
-            <div className="overflow-hidden rounded-[20px]">
-              <FarmMap
-                mode="point"
-                height={240}
-                initialPoint={pin}
-                center={farm ? { lat: farm.latitude, lng: farm.longitude } : (pin ?? { lat: 40.4, lng: 47.7 })}
-                zoom={farm || pin ? 11 : 6}
-                onPoint={(p) => {
-                  setPin(p);
-                  if (p) setFarmId(null);
-                }}
-              />
-            </div>
-          </div>
-        )}
+        <PlacePicker
+          farms={farms}
+          farmId={farmId}
+          onFarm={(f) => {
+            setFarmId(f?.id ?? null);
+            if (f) setHa(f.size_hectares != null ? trimNum(f.size_hectares) : "");
+          }}
+          place={place}
+          onPlace={setPlace}
+          onArea={(n) => setHa(trimNum(n))}
+        />
         <div className="card flex items-center gap-2.5 py-3 pl-4 pr-3">
           <label className="min-w-0 flex-1">
             <span className="block text-xs font-bold text-[var(--muted)]">{z.area}</span>
