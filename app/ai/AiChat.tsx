@@ -22,7 +22,6 @@ import {
   createConversationAction,
   deleteConversationAction,
   loadThreadAction,
-  subscribeAiAction,
   uploadAiImageAction,
 } from "./actions";
 
@@ -73,10 +72,6 @@ export function AiChat({
   const [uploading, setUploading] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Free AI quota spent (402) → show the subscribe screen; keep the blocked
-  // message so we can resend it right after subscribing (#32).
-  const [paywall, setPaywall] = useState<{ content: string; img: string | null } | null>(null);
-  const [subscribing, setSubscribing] = useState(false);
   const [pendingNav, startNav] = useTransition();
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -279,15 +274,16 @@ export function AiChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, attachment_url: img ?? undefined }),
       });
-      if (res.status === 402) {
-        // Free monthly quota spent → drop the pending bubble and prompt to subscribe.
+      if (res.status === 429) {
+        // The quiet daily cap (FermachiAI is free): say so plainly, keep the draft.
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
         clearFallback();
         if (activeIdRef.current === convId) {
           setBubbles((prev) => prev.filter((b) => b.id !== aiId));
+          setError(body?.message || t.ai.errorSend);
           setStreaming(false);
           streamRef.current = null;
         }
-        setPaywall({ content, img: img ?? null });
         return;
       }
       if (!res.ok) throw new Error(`status ${res.status}`);
@@ -303,18 +299,6 @@ export function AiChat({
       }
     } finally {
       inputRef.current?.focus();
-    }
-  }
-
-  async function handleSubscribe() {
-    if (!paywall || subscribing) return;
-    setSubscribing(true);
-    const res = await subscribeAiAction();
-    setSubscribing(false);
-    if (res.ok) {
-      const blocked = paywall;
-      setPaywall(null);
-      void send(blocked.content, blocked.img);
     }
   }
 
@@ -495,26 +479,6 @@ export function AiChat({
         )}
       </section>
 
-      {/* Paywall once the free monthly quota is spent (#32). */}
-      {paywall && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[var(--card)] p-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary-soft)]">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" />
-              </svg>
-            </div>
-            <h3 className="text-lg font-extrabold">{t.ai.paywallTitle}</h3>
-            <p className="mt-1 text-sm text-[var(--muted)]">{t.ai.paywallBody}</p>
-            <button type="button" onClick={handleSubscribe} disabled={subscribing} className="btn btn-primary mt-4 w-full disabled:opacity-60">
-              {t.ai.subscribeCta}
-            </button>
-            <button type="button" onClick={() => setPaywall(null)} className="mt-2 text-sm text-[var(--muted)] hover:underline">
-              {t.common.cancel}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

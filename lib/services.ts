@@ -807,11 +807,6 @@ export async function getAiConversation(id: number) {
 export async function deleteAiConversation(id: number) {
   return apiFetch<void>(`/ai/conversations/${id}`, { method: "DELETE" });
 }
-/** Stub-activate the FermachiAI subscription (payments not wired yet, #32). */
-export async function subscribeAi() {
-  const r = await apiFetch<Envelope<User>>("/ai/subscribe", { method: "POST" });
-  return r.data;
-}
 
 // ---- Weather ----
 /**

@@ -14,7 +14,6 @@ const PROTECTED_PREFIXES = [
   "/admin",
   "/messages",
   "/profile",
-  "/support",
   "/notifications",
   "/tractor",
 ];
@@ -49,7 +48,6 @@ export const config = {
     "/admin/:path*",
     "/messages/:path*",
     "/profile/:path*",
-    "/support/:path*",
     "/notifications/:path*",
     "/tractor/:path*",
   ],

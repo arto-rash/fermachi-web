@@ -1116,6 +1116,7 @@ const az = {
     auctionStartsOnApprove: "Təsdiq hərracı dərhal başladır və vaxt saymağa başlayır.",
   },
   support: {
+    guestHint: "Hesabına daxil ol və bizə burada yaz.",
     quickRepliesLabel: "Hazır cavablar",
     quickReplies: [
       "Salam! Necə kömək edə bilərəm?",
@@ -2286,9 +2287,6 @@ const az = {
     assistant: "FermachiAI",
     composerPlaceholder: "FermachiAI-dan soruşun…",
     disclaimer: "FermachiAI səhv edə bilər. Vacib məsələləri yoxlayın.",
-    paywallTitle: "Aylıq limit bitdi",
-    paywallBody: "Ayda 10 pulsuz mesaj. Limitsiz istifadə üçün ayda 5 AZN abunə olun.",
-    subscribeCta: "Abunə ol · 5 AZN/ay",
     send: "Göndər",
     attachImage: "Şəkil əlavə et",
     sending: "Göndərilir…",
@@ -3782,6 +3780,7 @@ const en: typeof az = {
     auctionStartsOnApprove: "Approving starts the auction and its clock right away.",
   },
   support: {
+    guestHint: "Sign in to write to us here.",
     quickRepliesLabel: "Quick replies",
     quickReplies: [
       "Hi! How can I help?",
@@ -4953,9 +4952,6 @@ const en: typeof az = {
     assistant: "FermachiAI",
     composerPlaceholder: "Ask FermachiAI…",
     disclaimer: "FermachiAI can make mistakes. Check important details.",
-    paywallTitle: "Monthly limit reached",
-    paywallBody: "10 free messages a month. Subscribe for 5 AZN/month for unlimited use.",
-    subscribeCta: "Subscribe · 5 AZN/mo",
     send: "Send",
     attachImage: "Attach image",
     sending: "Sending…",
@@ -6451,6 +6447,7 @@ const ru: typeof az = {
     auctionStartsOnApprove: "Одобрение сразу запускает аукцион и его отсчёт.",
   },
   support: {
+    guestHint: "Войдите, чтобы написать нам здесь.",
     quickRepliesLabel: "Быстрые ответы",
     quickReplies: [
       "Здравствуйте! Чем могу помочь?",
@@ -7621,9 +7618,6 @@ const ru: typeof az = {
     assistant: "FermachiAI",
     composerPlaceholder: "Спросите FermachiAI…",
     disclaimer: "FermachiAI может ошибаться. Проверяйте важные детали.",
-    paywallTitle: "Месячный лимит исчерпан",
-    paywallBody: "10 бесплатных сообщений в месяц. Подпишитесь за 5 AZN/мес для безлимита.",
-    subscribeCta: "Подписка · 5 AZN/мес",
     send: "Отправить",
     attachImage: "Прикрепить фото",
     sending: "Отправка…",

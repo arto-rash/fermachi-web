@@ -6,19 +6,29 @@ import { SupportRatePrompt } from "@/components/SupportRatePrompt";
 import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { getContact, getSupportThread } from "@/lib/services";
-import { requireUser } from "@/lib/session";
+import Link from "next/link";
+import { getCurrentUser } from "@/lib/session";
 import { sendSupportMessageAction, uploadSupportImageAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
-  const [user, t, locale, thread, contact] = await Promise.all([
-    requireUser(),
-    getT(),
-    getLocale(),
-    getSupportThread(),
-    getContact().catch(() => null),
-  ]);
+  const [user, t, locale, contact] = await Promise.all([getCurrentUser(), getT(), getLocale(), getContact().catch(() => null)]);
+  if (!user) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t.support.title} subtitle={t.support.subtitle} />
+        {contact && <ContactCard contact={contact} title={t.support.contactTitle} />}
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-sm text-[var(--muted)]">{t.support.guestHint}</p>
+          <Link href="/login?next=/support" className="btn btn-primary btn-sm">
+            {t.login.signIn}
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+  const thread = await getSupportThread();
 
   return (
     <div className="space-y-4">
