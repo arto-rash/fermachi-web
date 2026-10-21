@@ -9,6 +9,7 @@ import { tService } from "@/lib/i18n";
 import type { Category, OperatorProfile, User } from "@/lib/api-types";
 import { saveOperatorAction } from "../actions";
 import { DocumentPicker } from "../DocumentPicker";
+import { Checkbox } from "@/components/Checkbox";
 
 export function OperatorForm({ user, profile, types }: { user: User; profile: OperatorProfile | null; types: Category[] }) {
   const t = useT();
@@ -91,10 +92,7 @@ export function OperatorForm({ user, profile, types }: { user: User; profile: Op
           <span className="mb-1 block text-sm font-medium">{o.bio}</span>
           <textarea className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
         </label>
-        <label className="flex items-center gap-3">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
-          <span className="font-medium">{o.available}</span>
-        </label>
+        <Checkbox checked={available} onChange={setAvailable} label={o.available} />
       </Card>
       {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
       {saved && !error && <p className="text-sm font-medium text-[var(--primary)]">{o.saved}</p>}

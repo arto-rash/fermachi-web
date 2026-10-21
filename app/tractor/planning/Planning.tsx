@@ -200,7 +200,8 @@ export function Planning({ plan, years }: { plan: OwnerPlanning; years: number[]
               setShare(Number(e.target.value));
               store(SHARE_KEY, Number(e.target.value));
             }}
-            className="w-full accent-[var(--primary)]"
+            style={{ "--range-fill": `${share}%` } as React.CSSProperties}
+            className="w-full"
           />
         </label>
         <div className="grid grid-cols-2 gap-3">

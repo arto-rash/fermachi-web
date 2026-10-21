@@ -303,6 +303,7 @@ export function ImageCropper({
               step={0.01}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
+              style={{ "--range-fill": `${((zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)) * 100}%` } as React.CSSProperties}
               className="w-full"
             />
           </label>

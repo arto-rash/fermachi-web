@@ -8,6 +8,7 @@ import { Card, Icon, SegmentedPills } from "@/components/ui";
 import type { OwnerKind, User } from "@/lib/api-types";
 import { submitOwnerAction } from "../actions";
 import { DocumentPicker } from "../DocumentPicker";
+import { Checkbox } from "@/components/Checkbox";
 
 /**
  * "Traktorum var": one form, one review. A company gives its name and VÖEN,
@@ -127,13 +128,7 @@ export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; has
       </Card>
 
       <Card className="space-y-3 p-4">
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--primary)]" checked={drives} onChange={(e) => setDrives(e.target.checked)} />
-          <span>
-            <span className="block font-semibold">{o.drivesSelf}</span>
-            <span className="block text-sm text-[var(--muted)]">{o.drivesSelfHint}</span>
-          </span>
-        </label>
+        <Checkbox checked={drives} onChange={setDrives} label={o.drivesSelf} hint={o.drivesSelfHint} />
         {drives && <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicence} onError={setError} />}
       </Card>
 

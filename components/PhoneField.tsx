@@ -7,9 +7,13 @@ import {
   Metadata,
   parsePhoneNumberFromString,
 } from "libphonenumber-js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
+import { optionClass } from "@/components/SearchSelect";
+import { Icon } from "@/components/ui";
 import { flagEmoji, localizedCountries } from "@/lib/countries";
+import { fold, rankMatches } from "@/lib/fold";
+import { POPOVER_PANEL } from "@/lib/usePopover";
 
 function callingCode(country: CountryCode): string {
   try {
@@ -32,11 +36,6 @@ function maxNationalDigits(country: CountryCode): number {
   } catch {
     return 15;
   }
-}
-
-/** Lowercase + strip diacritics, so "turkiye" matches "Türkiye". */
-function fold(s: string): string {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 // Group a national number as-you-type. libphonenumber's per-country AsYouType
@@ -86,7 +85,10 @@ export function PhoneField({
   const [national, setNational] = useState(init.national);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listId = useId();
 
   // The last E.164 we handed up. Anything else arriving in `value` came from the
   // parent (a demo-login chip, a reset), so the display has to catch up.
@@ -146,12 +148,32 @@ export function PhoneField({
         .filter((c) => callingCode(c.code) !== ""),
     [locale],
   );
-  const filtered = useMemo(() => {
-    // Diacritic-insensitive so "turk" also matches "Türkiye".
-    const q = fold(query.trim().replace(/^\+/, ""));
-    if (!q) return countries;
-    return countries.filter((c) => fold(c.name).includes(q) || callingCode(c.code).includes(q));
-  }, [countries, query]);
+  // Accent-free, prefix first ("turk" finds Türkiye, "99" finds +994).
+  const filtered = useMemo(
+    () => rankMatches(countries, fold(query.replace(/^\s*\+/, "")), (c) => [c.name, callingCode(c.code), c.code]),
+    [countries, query],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  function onSearchKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(filtered.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (filtered[active]) pickCountry(filtered[active].code);
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      setOpen(false);
+    }
+  }
 
   return (
     <label className="block">
@@ -159,9 +181,14 @@ export function PhoneField({
       <div ref={wrapRef} className="relative mt-1.5 flex gap-2">
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            setActive(0);
+            setOpen((o) => !o);
+          }}
           aria-label={t.login.phoneCountry}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg border bg-[var(--card)] px-3 text-sm font-semibold ${error ? "border-[var(--danger)]" : "border-[var(--border)]"}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          className={`flex min-h-[50px] shrink-0 items-center gap-1.5 rounded-[16px] border bg-[var(--card)] px-3.5 text-sm font-semibold ${error ? "border-[var(--danger)]" : "border-[var(--border)]"}`}
         >
           <span className="text-lg leading-none">{flagEmoji(country)}</span>
           <span>+{callingCode(country)}</span>
@@ -178,30 +205,53 @@ export function PhoneField({
           className={`input flex-1 ${error ? "border-[var(--danger)]" : ""}`}
         />
         {open && (
-          <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-lg">
-            <div className="p-2">
+          <div className={`absolute left-0 top-full z-30 mt-1.5 w-full p-1.5 ${POPOVER_PANEL}`}>
+            <div className="relative mb-1.5">
+              <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               <input
                 autoFocus
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                }}
+                onKeyDown={onSearchKey}
                 placeholder={t.login.phoneSearch}
-                className="input w-full"
+                className="input w-full pl-11"
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={listId}
+                aria-autocomplete="list"
               />
             </div>
-            <ul className="max-h-60 overflow-auto pb-1">
-              {filtered.map((c) => (
-                <li key={c.code}>
-                  <button
-                    type="button"
-                    onClick={() => pickCountry(c.code)}
-                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-[var(--border-soft)] ${c.code === country ? "font-medium text-[var(--primary)]" : ""}`}
+            <ul ref={listRef} id={listId} role="listbox" className="max-h-60 overflow-auto">
+              {filtered.length === 0 && <li className="px-3.5 py-3 text-[15px] text-[var(--muted)]">{t.common.noMatch}</li>}
+              {filtered.map((c, i) => {
+                const selected = c.code === country;
+                return (
+                  <li
+                    key={c.code}
+                    data-i={i}
+                    role="option"
+                    aria-selected={selected}
+                    onMouseEnter={() => setActive(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      pickCountry(c.code);
+                    }}
+                    className={optionClass(selected, i === active)}
                   >
-                    <span className="text-lg leading-none">{flagEmoji(c.code)}</span>
-                    <span className="flex-1 truncate">{c.name}</span>
-                    <span className="text-[var(--muted)]">+{callingCode(c.code)}</span>
-                  </button>
-                </li>
-              ))}
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="text-lg leading-none">{flagEmoji(c.code)}</span>
+                      <span className="truncate">{c.name}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="text-[13px] font-medium text-[var(--muted)]">+{callingCode(c.code)}</span>
+                      {selected && <Icon name="check" size={18} />}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

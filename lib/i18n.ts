@@ -863,6 +863,10 @@ const az = {
     minutesAgo: "dəq əvvəl",
     hoursAgo: "saat əvvəl",
     daysAgo: "gün əvvəl",
+    noMatch: "Heç nə tapılmadı",
+    pickDate: "Tarix seç",
+    pickStart: "Başlanğıc günü seç",
+    pickEnd: "Son günü seç",
   },
   status: {
     pending: "Gözləyir",
@@ -1299,7 +1303,7 @@ const az = {
     },
   },
   login: {
-    intro: "Fermerlər traktor çağırır, traktor sahibləri və sürücülər iş tapır.",
+    intro: "Fermerlər traktor çağırır, traktor sahibləri iş tapır.",
     newHere: "Burada yenisiniz?",
     createAccount: "Hesab yaradın",
     welcomeBack: "Yenidən xoş gəldiniz",
@@ -3522,6 +3526,10 @@ const en: typeof az = {
     minutesAgo: "min ago",
     hoursAgo: "hr ago",
     daysAgo: "days ago",
+    noMatch: "Nothing found",
+    pickDate: "Pick a date",
+    pickStart: "Pick the first day",
+    pickEnd: "Pick the last day",
   },
   status: {
     pending: "Pending",
@@ -3957,7 +3965,7 @@ const en: typeof az = {
     },
   },
   login: {
-    intro: "Farmers call a tractor; owners and drivers find work.",
+    intro: "Farmers call a tractor, tractor owners find work.",
     newHere: "New here?",
     createAccount: "Create an account",
     welcomeBack: "Welcome back",
@@ -6184,6 +6192,10 @@ const ru: typeof az = {
     minutesAgo: "мин назад",
     hoursAgo: "ч назад",
     daysAgo: "дн назад",
+    noMatch: "Ничего не найдено",
+    pickDate: "Выберите дату",
+    pickStart: "Выберите первый день",
+    pickEnd: "Выберите последний день",
   },
   status: {
     pending: "В ожидании",
@@ -6619,7 +6631,7 @@ const ru: typeof az = {
     },
   },
   login: {
-    intro: "Фермеры вызывают трактор, владельцы и трактористы находят работу.",
+    intro: "Фермеры вызывают трактор, владельцы тракторов находят работу.",
     newHere: "Впервые здесь?",
     createAccount: "Создать аккаунт",
     welcomeBack: "С возвращением",

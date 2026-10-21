@@ -12,6 +12,7 @@ import { CityPicker } from "@/components/CityPicker";
 import { nearestCity, type City } from "@/lib/cities";
 import type { PolygonResult } from "@/components/FarmMap";
 import type { Farm } from "@/lib/api-types";
+import { Checkbox } from "@/components/Checkbox";
 
 // MapLibre is client-only and touches `window`; load it with ssr disabled.
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), {
@@ -298,17 +299,15 @@ export function FarmDialog({
                 {geoDenied && (
                   <p className="mt-1.5 text-xs text-[var(--muted)]">{t.map.locationDenied}</p>
                 )}
-                <label className="mt-2 flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={drawMode}
-                    onChange={(e) => {
-                      setDrawMode(e.target.checked);
-                      if (!e.target.checked) setPoly(null);
-                    }}
-                  />
-                  <span>{t.map.drawBoundary}</span>
-                </label>
+                <Checkbox
+                  className="mt-1"
+                  checked={drawMode}
+                  onChange={(on) => {
+                    setDrawMode(on);
+                    if (!on) setPoly(null);
+                  }}
+                  label={t.map.drawBoundary}
+                />
                 <p className="text-xs text-[var(--muted)]">{t.map.drawBoundaryHint}</p>
               </div>
 

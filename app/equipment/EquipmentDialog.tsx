@@ -8,7 +8,8 @@ import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
 import { addEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
 import type { Category, Equipment, TractorService } from "@/lib/api-types";
-import { Select } from "@/components/Select";
+import { Checkbox } from "@/components/Checkbox";
+import { SearchSelect } from "@/components/SearchSelect";
 
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), { ssr: false });
 
@@ -182,7 +183,7 @@ export function EquipmentDialog({
                 <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                   {t.farmer.equipment.typeLabel}
                 </span>
-                <Select
+                <SearchSelect
                   name="category_id"
                   value={typeValue}
                   onChange={pickType}
@@ -244,14 +245,19 @@ export function EquipmentDialog({
                     {works.map((w) => {
                       const r = rates[w.category_id];
                       return (
-                        <li key={w.id} className="p-3">
-                          <label className="flex cursor-pointer items-center gap-3">
-                            <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={!!r} onChange={() => toggleWork(w)} />
-                            <span className="flex-1 font-medium">{tService(t, w.slug, w.name)}</span>
-                            <span className="text-xs text-[var(--muted)]">{t.tractorForm.reference(num(w.reference_price_per_ha))}</span>
-                          </label>
+                        <li key={w.id} className="px-3 py-1">
+                          <Checkbox
+                            checked={!!r}
+                            onChange={() => toggleWork(w)}
+                            label={
+                              <span className="flex items-center gap-3">
+                                <span className="flex-1">{tService(t, w.slug, w.name)}</span>
+                                <span className="text-xs font-medium text-[var(--muted)]">{t.tractorForm.reference(num(w.reference_price_per_ha))}</span>
+                              </span>
+                            }
+                          />
                           {r && (
-                            <div className="mt-2 grid grid-cols-2 gap-2 pl-8">
+                            <div className="mb-2 grid grid-cols-2 gap-2 pl-[34px]">
                               <label className="block text-xs text-[var(--muted)]">
                                 {t.tractorForm.pricePerHa}
                                 <input

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Checkbox } from "@/components/Checkbox";
 import { useT } from "@/components/LocaleProvider";
 import type { Banner, BannerInput } from "@/lib/api-types";
 import { ImageCropper, type AspectOption } from "@/components/ImageCropper";
@@ -251,18 +252,12 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
             />
           </label>
 
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={draft.show_title}
-              onChange={(e) => setDraft({ ...draft, show_title: e.target.checked })}
-            />
-            <span>
-              <span className="block">{t.admin.banners.showTitle}</span>
-              <span className="block text-xs text-[var(--muted)]">{t.admin.banners.showTitleHint}</span>
-            </span>
-          </label>
+          <Checkbox
+            checked={draft.show_title}
+            onChange={(on) => setDraft({ ...draft, show_title: on })}
+            label={t.admin.banners.showTitle}
+            hint={t.admin.banners.showTitleHint}
+          />
 
           <label className="block space-y-1">
             <span className="text-sm font-medium">{t.admin.banners.link}</span>
@@ -276,14 +271,12 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
           </label>
 
           <div className="flex items-center gap-4 flex-wrap">
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={draft.is_active}
-                onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })}
-              />
-              {t.admin.banners.active}
-            </label>
+            <Checkbox
+              className="!w-auto"
+              checked={draft.is_active}
+              onChange={(on) => setDraft({ ...draft, is_active: on })}
+              label={t.admin.banners.active}
+            />
             <label className="inline-flex items-center gap-2 text-sm">
               {t.admin.banners.order}
               <input

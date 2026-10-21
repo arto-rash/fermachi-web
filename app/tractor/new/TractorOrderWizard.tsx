@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
+import { DateRangeField } from "@/components/DateRangeField";
 import { Icon, IconButton } from "@/components/ui";
 import { WizardBar } from "@/components/Wizard";
 import { tService } from "@/lib/i18n";
@@ -260,35 +261,19 @@ export function TractorOrderWizard({
           ))}
         </div>
         {when === "pick" && (
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-[var(--muted)]">{j.windowFrom}</span>
-              <input
-                type="date"
-                className="input"
-                min={today}
-                max={addDays(today, 365)}
-                value={from}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFrom(v);
-                  // Keep the end inside the window (at most 60 days).
-                  if (v && (!to || to < v || to > addDays(v, MAX_WINDOW_DAYS - 1))) setTo(addDays(v, 6));
-                }}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-[var(--muted)]">{j.windowTo}</span>
-              <input
-                type="date"
-                className="input"
-                min={from || today}
-                max={from ? addDays(from, MAX_WINDOW_DAYS - 1) : addDays(today, 365)}
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </label>
-          </div>
+          // One field, two taps: the first day, then the last (60 days at most).
+          <DateRangeField
+            from={from || null}
+            to={to || null}
+            onChange={(r) => {
+              setFrom(r.from);
+              setTo(r.to);
+            }}
+            min={today}
+            max={addDays(today, 365)}
+            maxSpanDays={MAX_WINDOW_DAYS}
+            ariaLabel={k.pickDates}
+          />
         )}
       </section>
 

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
 import type { ContactSettings, SocialLink, SocialPlatform } from "@/lib/api-types";
 import { saveContactAction } from "./actions";
-import { Select } from "@/components/Select";
+import { SearchSelect } from "@/components/SearchSelect";
 
 const PLATFORMS: SocialPlatform[] = [
   "instagram",
@@ -115,7 +115,7 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
               >
                 {/* Hide platforms already used on another row, so the list
                     can't end up with two Instagrams. */}
-                <Select
+                <SearchSelect
                   value={s.platform}
                   onChange={(v) => updateSocial(i, { platform: v as SocialPlatform })}
                   ariaLabel={t.admin.settings.platform}

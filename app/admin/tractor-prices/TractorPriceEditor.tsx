@@ -11,6 +11,7 @@ import { servicePhoto } from "@/lib/photos";
 import { shrinkImage } from "@/lib/image-resize";
 import { uploadImageAction } from "@/app/profile/actions";
 import { saveFuelPriceAction, saveTractorServiceAction } from "../approvals/actions";
+import { Checkbox } from "@/components/Checkbox";
 
 type Draft = { ref: string; fuel: string; op: string; active: boolean; months: number[] };
 const draftOf = (s: TractorService): Draft => ({
@@ -109,15 +110,13 @@ function Row({ service, label }: { service: TractorService; label: string }) {
       <td className="px-2 py-2">{input("fuel")}</td>
       <td className="px-2 py-2">{input("op")}</td>
       <td className="px-2 py-2">
-        <input
-          type="checkbox"
-          aria-label={t.adminTractor.active}
+        <Checkbox
+          ariaLabel={t.adminTractor.active}
           checked={d.active}
-          onChange={(e) => {
+          onChange={(on) => {
             setSaved(false);
-            setD({ ...d, active: e.target.checked });
+            setD({ ...d, active: on });
           }}
-          className="h-5 w-5 accent-[var(--primary)]"
         />
       </td>
       <td className="px-4 py-2 text-right">

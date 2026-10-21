@@ -34,6 +34,7 @@ import {
   verifyOtpAction,
 } from "@/lib/auth-actions";
 import type { Category, Sector } from "@/lib/api-types";
+import { Checkbox } from "@/components/Checkbox";
 
 /** An @mdi glyph per top-level Goods category (they carry no icon of their own). */
 const GOODS_ICON: Record<string, string> = {
@@ -417,13 +418,11 @@ export function RegisterWizard({
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} hint={t.login.minPassword} autoComplete="new-password" />
           <FieldRow label={t.login.confirmPassword} type="password" value={confirm} onChange={setConfirm} error={fieldErrors.confirm} autoComplete="new-password" />
 
-          <div className="flex items-start gap-2.5 pt-1">
-            <input
-              type="checkbox"
+          <div className="flex items-center gap-2.5">
+            <Checkbox
               checked={accepted}
-              onChange={(e) => setAccepted(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--primary)]"
-              aria-label={`${t.legal.acceptPrefix} ${t.legal.terms} ${t.legal.agreeAnd} ${t.legal.privacy}`}
+              onChange={setAccepted}
+              ariaLabel={`${t.legal.acceptPrefix} ${t.legal.terms} ${t.legal.agreeAnd} ${t.legal.privacy}`}
             />
             <span className="text-xs text-[var(--muted)] leading-relaxed">
               {t.legal.acceptPrefix ? `${t.legal.acceptPrefix} ` : ""}

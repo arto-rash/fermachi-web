@@ -421,6 +421,9 @@ a, button, summary, [role="button"] {
 .display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
 .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 
+/* In the components layer so utilities on a field (pl-11 beside an icon,
+   pr-11 for the eye button) win over its padding. */
+@layer components {
 .input, .select, textarea.input {
   background: var(--card);
   border: 1px solid var(--border);
@@ -437,6 +440,7 @@ a, button, summary, [role="button"] {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .input::placeholder, textarea.input::placeholder { color: var(--muted-soft); }
+}
 /* Every dropdown draws the same chevron, inset from the edge, with room kept
    for it so the text never runs under it. The browser's own arrow sat flush
    against the border and differed between browsers. */
@@ -450,10 +454,63 @@ select:not([multiple]) {
   padding-right: 2.5rem;
   text-overflow: ellipsis;
 }
+@layer components {
 textarea.input { min-height: auto; }
 .input:focus, .select:focus, textarea.input:focus {
   border-color: var(--primary);
 }
+}
+
+/* Our own controls everywhere: anything native that slips through still
+   picks up the brand green. */
+:root { accent-color: var(--primary); }
+
+/* Number fields without the browser's spin arrows (they sat inside the
+   16px corner and differed per browser). Typing and arrow keys still work. */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Sliders: a 4px track, green up to the thumb (set --range-fill to the
+   value's percentage, e.g. style={{ "--range-fill": "40%" }}), a white
+   thumb with a green ring. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]:focus { outline: none; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary) var(--range-fill, 0%), var(--border-soft) var(--range-fill, 0%));
+}
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--border-soft); }
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--primary); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  transition: transform 120ms ease, box-shadow 150ms ease;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+}
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--focus-ring); }
+input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--focus-ring); }
 
 .badge {
   display: inline-flex;

@@ -4,6 +4,7 @@
  * coordinate, and a best guess from free-text like a profile's region.
  */
 
+import { fold, rankMatches } from "@/lib/fold";
 import type { Locale } from "@/lib/i18n";
 
 export interface City {
@@ -16,35 +17,9 @@ export interface City {
 /** How far from a town centre a point may be and still count as "in" it (mirrors the API). */
 export const NEAREST_MAX_KM = 60;
 
-/** Lowercase and strip Azerbaijani/Russian diacritics so "gence" finds "Gəncə". */
-export function fold(s: string): string {
-  return s
-    .toLocaleLowerCase("az")
-    .replace(/ə/g, "e")
-    .replace(/ı/g, "i")
-    .replace(/ö/g, "o")
-    .replace(/ü/g, "u")
-    .replace(/ş/g, "s")
-    .replace(/ç/g, "c")
-    .replace(/ğ/g, "g")
-    .replace(/ё/g, "е")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
-}
-
 /** Cities matching a query in any locale; prefix matches first. */
 export function searchCities(cities: City[], query: string): City[] {
-  const q = fold(query);
-  if (!q) return cities;
-  const starts: City[] = [];
-  const contains: City[] = [];
-  for (const c of cities) {
-    const names = [c.name.az, c.name.en, c.name.ru, c.slug].map(fold);
-    if (names.some((n) => n.startsWith(q))) starts.push(c);
-    else if (names.some((n) => n.includes(q))) contains.push(c);
-  }
-  return [...starts, ...contains];
+  return rankMatches(cities, query, (c) => [c.name.az, c.name.en, c.name.ru, c.slug]);
 }
 
 export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {

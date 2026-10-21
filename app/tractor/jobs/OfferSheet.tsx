@@ -10,6 +10,8 @@ import { tService } from "@/lib/i18n";
 import type { Booking, JobOffer } from "@/lib/api-types";
 import { dateRange, ymd, trimNum } from "@/lib/tractor";
 import { saveOfferAction } from "../actions";
+import { Checkbox } from "@/components/Checkbox";
+import { DateRangeField } from "@/components/DateRangeField";
 
 /**
  * Send (or change) an offer. It opens filled in (the first free tractor, its
@@ -127,27 +129,20 @@ export function OfferSheet({
         </label>
         <div>
           <div className="mb-1 text-sm font-medium">{j.offerDates}</div>
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="date"
-              aria-label={j.windowFrom}
-              className="input"
-              min={first}
-              max={last}
-              value={from}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                if (!to || to < e.target.value) setTo(e.target.value);
-              }}
-            />
-            <input type="date" aria-label={j.windowTo} className="input" min={from || first} max={last} value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
+          <DateRangeField
+            from={from || null}
+            to={to || null}
+            onChange={(r) => {
+              setFrom(r.from);
+              setTo(r.to);
+            }}
+            min={first}
+            max={last}
+            ariaLabel={j.offerDates}
+          />
         </div>
         {canDrive && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={self} onChange={(e) => setSelf(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
-            {j.selfOperated}
-          </label>
+          <Checkbox checked={self} onChange={setSelf} label={j.selfOperated} />
         )}
         {Number.isFinite(total) && total > 0 && (
           <p className="text-sm font-semibold">{t.simple.offerTotal(trimNum(Math.round(total)))}</p>
