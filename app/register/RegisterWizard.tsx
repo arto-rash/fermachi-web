@@ -59,19 +59,6 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
 const FALLBACK_CENTER = { lat: 40.4093, lng: 49.8671 }; // Baku, AZ
 type Pt = { lat: number; lng: number };
 
-async function reverseGeocode(pt: Pt, lang: string): Promise<string | null> {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pt.lat}&lon=${pt.lng}&accept-language=${lang}`;
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) return null;
-    const j = (await res.json()) as { address?: Record<string, string> };
-    const a = j.address ?? {};
-    return a.state || a.region || a.county || a.city || a.town || a.village || null;
-  } catch {
-    return null;
-  }
-}
-
 export function RegisterWizard({
   sectors,
   goodsCategories = [],
@@ -96,7 +83,6 @@ export function RegisterWizard({
   // just as well be added later from Profile.
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [region, setRegion] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [accepted, setAccepted] = useState(false);
@@ -145,7 +131,6 @@ export function RegisterWizard({
   const [locating, setLocating] = useState(false);
   const [geoDenied, setGeoDenied] = useState(false);
   const [mapKey, setMapKey] = useState(0);
-  const geoRegion = useRef<string | null>(null);
   const located = useRef(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -165,19 +150,6 @@ export function RegisterWizard({
   const total = steps.length;
   const stepKey = steps[Math.min(step, total) - 1];
 
-  function runGeocode(pt: Pt) {
-    // The point moved: drop the now-stale region so a wrong one is never used for
-    // the auto-created farm while the fresh lookup is in flight (#21).
-    geoRegion.current = null;
-    setRegion("");
-    void reverseGeocode(pt, locale).then((r) => {
-      if (r) {
-        geoRegion.current = r;
-        setRegion(r);
-      }
-    });
-  }
-
   function locate(fallbackOnFail: boolean) {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setGeoDenied(true);
@@ -192,7 +164,6 @@ export function RegisterWizard({
         setMapKey((k) => k + 1);
         setLocating(false);
         setGeoDenied(false);
-        runGeocode(p);
       },
       () => {
         setGeoDenied(true);
@@ -209,12 +180,10 @@ export function RegisterWizard({
     located.current = true;
     const id = setTimeout(() => locate(true), 0);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey]);
 
   function onPointPicked(p: Pt) {
     setPoint(p);
-    runGeocode(p);
   }
 
   function validateStep1(): boolean {
@@ -337,7 +306,8 @@ export function RegisterWizard({
         otp_token: otpToken,
         password,
         password_confirmation: confirm,
-        region: region.trim() || null,
+        // No region sent: the server picks the place nearest the home point
+        // (config/cities.php), as for the farm below.
         country: "AZ",
         locale,
         is_farmer: role.farmer,
@@ -382,14 +352,14 @@ export function RegisterWizard({
           name: farmName(),
           latitude: point.lat,
           longitude: point.lng,
-          region: geoRegion.current ?? region.trim() ?? null,
           sector_ids: picked,
         }).catch(() => undefined);
       }
       // Back to whatever they were trying to do before signing up. A new
-      // tractor owner or operator finishes their setup first: nothing on the
-      // tractor side opens until an admin has checked it.
-      router.push(role.owner ? `/tractor/owner?drives=${drivesSelf ? 1 : 0}` : role.operator ? "/tractor/operator" : (next ?? "/"));
+      // tractor owner or driver finishes their setup first, on the one owner
+      // form (a driver drives): nothing on the tractor side opens until an
+      // admin has checked it.
+      router.push(role.owner ? `/tractor/owner?drives=${drivesSelf ? 1 : 0}` : role.operator ? "/tractor/owner?drives=1" : (next ?? "/"));
     });
   }
 

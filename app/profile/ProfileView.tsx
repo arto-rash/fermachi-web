@@ -17,6 +17,8 @@ import type { User } from "@/lib/api-types";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
 import { AccountTypesCard } from "./AccountTypesCard";
 import { roleOf } from "@/lib/role";
+import { CityPicker } from "@/components/CityPicker";
+import type { City } from "@/lib/cities";
 
 /**
  * Profile, as in the app (features/profile/profile_screen.dart): the photo,
@@ -25,7 +27,7 @@ import { roleOf } from "@/lib/role";
  * cards, a red Sign out row and the danger zone. On a laptop the photo and
  * name sit in a sticky card on the left and the rest stacks on the right.
  */
-export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
+export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeMode; cities: City[] }) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
@@ -39,7 +41,7 @@ export function ProfileView({ user, theme }: { user: User; theme: ThemeMode }) {
       </div>
 
       <div className="space-y-4">
-      <AccountCard user={user} country={country} onSaved={() => router.refresh()} />
+      <AccountCard user={user} country={country} cities={cities} onSaved={() => router.refresh()} />
 
       {/* MARKET (disabled): {user.is_seller && <SellerCard user={user} onSaved={() => router.refresh()} />} */}
 
@@ -228,7 +230,7 @@ function Field({
   );
 }
 
-function AccountCard({ user, country, onSaved }: { user: User; country: string; onSaved: () => void }) {
+function AccountCard({ user, country, cities, onSaved }: { user: User; country: string; cities: City[]; onSaved: () => void }) {
   const t = useT();
   const [name, setName] = useState(user.name);
   const [region, setRegion] = useState(user.region ?? "");
@@ -236,7 +238,9 @@ function AccountCard({ user, country, onSaved }: { user: User; country: string; 
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
-  const dirty = name.trim() !== user.name || region.trim() !== (user.region ?? "") || email.trim() !== (user.email ?? "");
+  const dirty = name.trim() !== user.name || region !== (user.region ?? "") || email.trim() !== (user.email ?? "");
+  // One of Azerbaijan's places (GET /cities); the region is its slug.
+  const place = cities.find((c) => c.slug === region) ?? null;
   const edit = (set: (v: string) => void) => (v: string) => {
     set(v);
     setSaved(false);
@@ -246,7 +250,7 @@ function AccountCard({ user, country, onSaved }: { user: User; country: string; 
   function save() {
     const fd = new FormData();
     fd.set("name", name.trim());
-    fd.set("region", region.trim());
+    fd.set("region", region);
     fd.set("email", email.trim());
     fd.set("country", user.country ?? "az");
     fd.set("avatar_url", user.avatar_url ?? "");
@@ -264,7 +268,15 @@ function AccountCard({ user, country, onSaved }: { user: User; country: string; 
     <Card className="space-y-3 p-4">
       <SectionHeader title={t.profile.accountTitle} />
       <Field label={t.profile.nameLabel} placeholder={t.profile.namePh} value={name} onChange={edit(setName)} />
-      <Field label={t.profile.regionLabel} placeholder={t.profile.regionPh} value={region} onChange={edit(setRegion)} />
+      <div>
+        <span className="mb-1 block text-[13px] font-semibold">{t.profile.regionLabel}</span>
+        <CityPicker
+          cities={cities}
+          value={place ? { slug: place.slug, lat: place.lat, lng: place.lng, exact: false } : null}
+          onChange={(v) => edit(setRegion)(v?.slug ?? "")}
+          exactNote={false}
+        />
+      </div>
       {/* Fixed to Azerbaijan for now, as in the app. */}
       <InfoRow icon="flag" label={t.profile.countryLabel} value={country} />
       <Field

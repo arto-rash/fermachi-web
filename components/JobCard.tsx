@@ -17,11 +17,8 @@ export function jobHint(b: Booking, t: Dict): JobHint {
   const role = b.my_role;
   switch (b.stage) {
     case "open":
-      return role === "customer"
-        ? (b.offers_count ?? 0) > 0
-          ? { label: s.pickOfferN(b.offers_count ?? 0), mine: true, icon: "list" }
-          : { label: s.waitingOffers, mine: false, icon: "hourglass" }
-        : { label: s.offerSent, mine: false, icon: "hourglass" };
+      // First come, first served: the farmer waits for a tractor owner to take it.
+      return role === "customer" ? { label: s.waitingOwner, mine: false, icon: "hourglass" } : null;
     case "needs_operator":
       return role === "provider"
         ? { label: s.pickDriver, mine: true, icon: "person" }
@@ -31,11 +28,11 @@ export function jobHint(b: Booking, t: Dict): JobHint {
     case "ready":
       return role === "customer"
         ? { label: s.paidWaitWork, mine: false, icon: "sync" }
-        : { label: s.startOnDay, mine: role === "operator", icon: "tractor" };
+        : { label: s.startOnDay, mine: true, icon: "tractor" };
     case "in_progress":
       return role === "customer"
         ? { label: s.workGoing, mine: false, icon: "sync" }
-        : { label: s.finishWhenDone, mine: role === "operator", icon: "checkDone" };
+        : { label: s.finishWhenDone, mine: true, icon: "checkDone" };
     case "awaiting_confirmation":
       return role === "customer"
         ? { label: s.yourTurnConfirm, mine: true, icon: "checkDone" }
@@ -88,7 +85,7 @@ export function JobCard({ b, t, locale, photo }: { b: Booking; t: Dict; locale: 
                 <span aria-hidden>·</span>
               </>
             ) : null}
-            <span className="shrink-0">{[b.farm?.region, when].filter(Boolean).join(" · ")}</span>
+            <span className="shrink-0">{[b.farm?.region_label, when].filter(Boolean).join(" · ")}</span>
           </div>
         </div>
       </div>

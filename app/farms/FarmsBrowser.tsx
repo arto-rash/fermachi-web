@@ -64,7 +64,7 @@ function FarmCard({
   onSelect?: () => void;
 }) {
   const t = useT();
-  const where = [f.address, f.region].filter(Boolean).join(", ");
+  const where = [f.address, f.region_label ?? f.region].filter(Boolean).join(", ");
   return (
     <Card
       className={`p-4 transition-shadow ${onSelect ? "cursor-pointer hover:shadow-[var(--shadow-raised)]" : ""} ${

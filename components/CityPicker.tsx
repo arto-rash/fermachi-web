@@ -15,6 +15,9 @@ export interface CityValue {
 
 /**
  * Searchable city / district combobox with a "use my location" shortcut.
+ * Also the region picker for a member and a farm (their `region` is a slug).
+ * `locate={false}` drops the shortcut (a farm has its own map pin);
+ * `exactNote={false}` drops the "exact point" note (only the place is kept).
  *
  * Typing matches every locale's name without accents ("gence", "Ganja",
  * "Гянджа" all find Gəncə). Locating picks the nearest place and keeps the
@@ -25,11 +28,15 @@ export function CityPicker({
   value,
   onChange,
   invalid = false,
+  locate: showLocate = true,
+  exactNote = true,
 }: {
   cities: City[];
   value: CityValue | null;
   onChange: (v: CityValue | null) => void;
   invalid?: boolean;
+  locate?: boolean;
+  exactNote?: boolean;
 }) {
   const { locale, t } = useLocale();
   const tc = t.cityPicker;
@@ -154,16 +161,18 @@ export function CityPicker({
             <path d="M5 7.5l5 5 5-5" />
           </svg>
         </div>
-        <button
-          type="button"
-          onClick={locate}
-          disabled={locating}
-          className="btn btn-outline shrink-0 disabled:opacity-60"
-          title={tc.useLocation}
-        >
-          <span aria-hidden>📍</span>
-          <span className="hidden sm:inline">{locating ? tc.locating : tc.useLocation}</span>
-        </button>
+        {showLocate && (
+          <button
+            type="button"
+            onClick={locate}
+            disabled={locating}
+            className="btn btn-outline shrink-0 disabled:opacity-60"
+            title={tc.useLocation}
+          >
+            <span aria-hidden>📍</span>
+            <span className="hidden sm:inline">{locating ? tc.locating : tc.useLocation}</span>
+          </button>
+        )}
       </div>
 
       {open && (
@@ -201,7 +210,7 @@ export function CityPicker({
 
       {note ? (
         <p className="text-xs text-[var(--red)]">{note}</p>
-      ) : value?.exact ? (
+      ) : exactNote && value?.exact ? (
         <p className="text-xs text-[var(--muted)]">{tc.exactPoint}</p>
       ) : null}
     </div>

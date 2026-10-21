@@ -16,7 +16,7 @@ export async function loadAiIntro(user: User): Promise<AiIntro> {
     getWeather().catch(() => null),
   ]);
   const farm = farmsRes ? pickArray(farmsRes)[0] : undefined;
-  const farmLine = farm ? [farm.name, farm.primary_crop, farm.region].filter(Boolean).join(" · ") : null;
+  const farmLine = farm ? [farm.name, farm.primary_crop, farm.region_label ?? farm.region].filter(Boolean).join(" · ") : null;
   return {
     name: greetingName(user.name),
     farmLine,

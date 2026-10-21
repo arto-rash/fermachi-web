@@ -228,14 +228,19 @@ export async function createTractorJob(body: TractorJobBody) {
   return r.data;
 }
 /**
- * Open jobs my tractors can do (approved owner), and the works of other jobs
- * in reach that none of my tractors does (to add).
+ * Every open job for the tractor side, each with `can_take` (else why not),
+ * and the works of jobs in reach that none of my tractors does (to add).
  */
 export async function getNearbyJobs(query?: { category_id?: number; month?: string }) {
   const r = await apiFetch<{ data: Booking[]; meta?: { missed_works?: MissedWork[] } }>("/tractor-jobs/nearby", { query });
   return { jobs: r.data, missedWorks: r.meta?.missed_works ?? [] };
 }
 export type MissedWork = { id: number; name: string; slug: string; jobs: number };
+/** Take an open job: first come, first served (409 when someone was first). */
+export async function takeJob(jobId: number, equipmentId?: number) {
+  const r = await apiFetch<Envelope<Booking>>(`/tractor-jobs/${jobId}/take`, { method: "POST", body: equipmentId ? { equipment_id: equipmentId } : {} });
+  return r.data;
+}
 export async function getJobOffers(jobId: number) {
   const r = await apiFetch<{ data: JobOffer[] }>(`/tractor-jobs/${jobId}/offers`);
   return r.data;

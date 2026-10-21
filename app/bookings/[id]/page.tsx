@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { tService } from "@/lib/i18n";
 import { getT } from "@/lib/locale";
 import { PageHeader } from "@/components/AppShell";
-import { getBooking, getJobOffers, getJobOperators, getTractorCatalog, listConversations, pickArray } from "@/lib/services";
+import { getBooking, getContact, getTractorCatalog, listConversations, pickArray } from "@/lib/services";
 import { workPhoto } from "@/lib/photos";
 import { ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/session";
@@ -33,13 +33,9 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
   }
 
   if (booking.kind === "tractor_job") {
-    // The farmer sees every offer; an owner sees only their own.
-    const offers = booking.stage === "open" ? await getJobOffers(booking.id).catch(() => []) : [];
-    // The owner picks the operator while the job has none.
-    const candidates =
-      booking.my_role === "provider" && !booking.operator && ["needs_operator", "awaiting_funding", "ready"].includes(booking.stage ?? "")
-        ? await getJobOperators(booking.id).catch(() => null)
-        : null;
+    // OFFERS (disabled): the offers and the owner's driver candidates were loaded here.
+    // A tractor owner who can't take an open job is pointed to WhatsApp.
+    const contact = booking.stage === "open" && booking.my_role !== "customer" ? await getContact().catch(() => null) : null;
     // The work's uploaded photo, if an admin set one (best-effort).
     const uploaded = await getTractorCatalog()
       .then((c) => c.data.find((s) => s.category_id === booking.category?.id)?.image_url ?? null)
@@ -51,10 +47,9 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
         <PageHeader title={tService(t, booking.category?.slug, booking.category?.name)} />
         <TractorJobView
           booking={booking}
-          offers={offers}
           me={user}
           conversationId={conversationId}
-          candidates={candidates}
+          whatsapp={contact?.whatsapp || contact?.phone || null}
           photo={workPhoto(booking.category?.slug, uploaded)}
         />
       </div>

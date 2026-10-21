@@ -13,7 +13,8 @@ import { setRoleAction } from "@/app/tractor/actions";
 
 /**
  * Profil → Rolum: one role per account (lib/role.ts), shown with where its
- * approval stands, and "Dəyiş" to switch (the same three cards as sign-up).
+ * approval stands, and "Dəyiş" to switch: Fermer or Traktor sahibi (owner and
+ * driver are one tractor side in the app; sign-up still asks which).
  * MARKET (disabled): the supplier (Təchizatçı) toggle was here.
  */
 export function AccountTypesCard({ user }: { user: User }) {
@@ -29,12 +30,19 @@ export function AccountTypesCard({ user }: { user: User }) {
   const ROLES: { key: Role; title: string; desc: string; photo: string }[] = [
     { key: "farmer", title: z.roleFarmer, desc: z.roleFarmerSub, photo: PHOTOS.hands },
     { key: "owner", title: z.roleOwner, desc: z.roleOwnerSub, photo: PHOTOS.plough },
-    { key: "driver", title: z.roleDriver, desc: z.roleDriverSub, photo: PHOTOS.cab },
   ];
   const current = ROLES.find((r) => r.key === role)!;
-  const status = role === "owner" ? user.owner_status : role === "driver" ? user.operator_status : null;
-  const reason = role === "owner" ? user.owner_rejection_reason : role === "driver" ? user.operator_rejection_reason : null;
-  const setup = role === "owner" ? "/tractor/owner" : "/tractor/operator";
+  // Either form approved counts (an account that signed up as a driver).
+  const status =
+    role !== "owner"
+      ? null
+      : [user.owner_status, user.operator_status].includes("approved")
+        ? "approved"
+        : [user.owner_status, user.operator_status].includes("pending")
+          ? "pending"
+          : user.owner_status;
+  const reason = role === "owner" ? user.owner_rejection_reason || user.operator_rejection_reason : null;
+  const setup = "/tractor/owner";
   const drivesSelf = role === "owner" && !!user.owner_profile?.drives_self;
 
   function save() {
@@ -44,9 +52,9 @@ export function AccountTypesCard({ user }: { user: User }) {
       const r = await setRoleAction(picked);
       if (!r.ok) return setError(r.message);
       setOpen(false);
-      // A new owner or driver finishes their setup first (an admin checks it).
-      if (picked === "owner" && !["approved", "pending"].includes(r.ownerStatus ?? "")) return router.push("/tractor/owner");
-      if (picked === "driver" && !["approved", "pending"].includes(r.operatorStatus ?? "")) return router.push("/tractor/operator");
+      // A new tractor owner finishes their setup first (an admin checks it).
+      const either = [r.ownerStatus, r.operatorStatus];
+      if (picked === "owner" && !either.includes("approved") && !either.includes("pending")) return router.push("/tractor/owner");
       router.push("/");
       router.refresh();
     });

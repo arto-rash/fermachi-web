@@ -1,4 +1,5 @@
 "use client";
+// OFFERS (disabled): unused since 21 Oct 2026 (the owner who takes a job drives it).
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";

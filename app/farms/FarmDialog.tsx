@@ -7,7 +7,9 @@ import { Icon } from "@/components/ui";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useT, useLocale } from "@/components/LocaleProvider";
-import { addFarmAction, deleteFarmAction, updateFarmAction } from "./actions";
+import { addFarmAction, citiesAction, deleteFarmAction, updateFarmAction } from "./actions";
+import { CityPicker } from "@/components/CityPicker";
+import { nearestCity, type City } from "@/lib/cities";
 import type { PolygonResult } from "@/components/FarmMap";
 import type { Farm } from "@/lib/api-types";
 
@@ -24,8 +26,9 @@ const FALLBACK_CENTER = { lat: 40.4093, lng: 49.8671 }; // Baku, AZ
 type Pt = { lat: number; lng: number };
 
 /**
- * Reverse-geocode a coordinate to region/address via OpenStreetMap Nominatim.
+ * Reverse-geocode a coordinate to an address via OpenStreetMap Nominatim.
  * Best-effort and non-blocking – callers ignore failures and just store coords.
+ * (The region is picked from our own list of places, not geocoded.)
  */
 async function reverseGeocode(
   pt: Pt,
@@ -84,17 +87,29 @@ export function FarmDialog({
   // Re-mount key for the point map so a new current-location recenters it.
   const [mapKey, setMapKey] = useState(0);
 
-  // Reverse-geocoded location, stored in hidden fields (best-effort).
-  const region = useRef<string | null>(farm?.region ?? null);
+  // Reverse-geocoded address, stored in a hidden field (best-effort).
   const address = useRef<string | null>(farm?.address ?? null);
+  // The region: one of Azerbaijan's places. The pin picks the nearest; the
+  // member can change it. `picked` is their own choice (or the farm's).
+  const [cities, setCities] = useState<City[]>([]);
+  const [picked, setPicked] = useState<string | null>(farm?.region ?? null);
+
+  useEffect(() => {
+    if (!open || cities.length) return;
+    let live = true;
+    void citiesAction().then((c) => live && setCities(c));
+    return () => {
+      live = false;
+    };
+  }, [open, cities.length]);
 
   function runGeocode(pt: Pt) {
-    // The point moved: drop the now-stale region/address so a wrong one is never
-    // submitted while the fresh lookup is in flight (#21).
-    region.current = null;
+    // The point moved: drop the now-stale address so a wrong one is never
+    // submitted while the fresh lookup is in flight (#21), and let the region
+    // follow the pin again.
     address.current = null;
+    setPicked(null);
     void reverseGeocode(pt, locale).then((r) => {
-      if (r.region) region.current = r.region;
       if (r.address) address.current = r.address;
     });
   }
@@ -164,6 +179,8 @@ export function FarmDialog({
   const coords: Pt | null = poly
     ? { lat: poly.centroid[1], lng: poly.centroid[0] }
     : point;
+  const region =
+    cities.find((c) => c.slug === picked) ?? (coords && cities.length ? nearestCity(cities, coords.lat, coords.lng) : null);
 
   function onSubmit(formData: FormData) {
     if (!coords) {
@@ -181,8 +198,8 @@ export function FarmDialog({
     } else {
       formData.set("boundary", "");
     }
-    // Best-effort reverse-geocoded location (may be empty – coords-only is fine).
-    if (region.current) formData.set("region", region.current);
+    // The region's slug, and the best-effort geocoded address (coords-only is fine).
+    if (region) formData.set("region", region.slug);
     if (address.current) formData.set("address", address.current);
 
     startTransition(async () => {
@@ -293,6 +310,17 @@ export function FarmDialog({
                   <span>{t.map.drawBoundary}</span>
                 </label>
                 <p className="text-xs text-[var(--muted)]">{t.map.drawBoundaryHint}</p>
+              </div>
+
+              <div>
+                <span className="mb-1 block text-sm font-semibold text-[var(--foreground)]">{t.profile.regionLabel}</span>
+                <CityPicker
+                  cities={cities}
+                  value={region ? { slug: region.slug, lat: region.lat, lng: region.lng, exact: false } : null}
+                  onChange={(v) => setPicked(v?.slug ?? null)}
+                  locate={false}
+                  exactNote={false}
+                />
               </div>
 
               <Label

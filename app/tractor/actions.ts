@@ -11,6 +11,7 @@ import {
   withdrawAsOperator,
   proposeJobDates,
   saveOperatorProfile,
+  takeJob,
   sendJobOffer,
   submitOwnerProfile,
   updateJobOffer,
@@ -23,6 +24,7 @@ import {
   type TractorJobBody,
 } from "@/lib/services";
 import { roleFlags, type Role } from "@/lib/role";
+import { ApiError } from "@/lib/api";
 
 /** Switch one account type on or off (Profile → Hesab növləri). */
 export async function setAccountTypeAction(
@@ -118,6 +120,27 @@ export async function withdrawOfferAction(jobId: number, offerId: number): Promi
     revalidatePath(`/bookings/${jobId}`);
     return { ok: true };
   } catch (e) {
+    return actionError(e);
+  }
+}
+
+/**
+ * Take an open job (first come, first served). The message is the server's
+ * own: "someone else took it" (409), or why my tractor can't.
+ */
+export async function takeJobAction(jobId: number): Promise<ActionResult> {
+  try {
+    await takeJob(jobId);
+    revalidatePath("/tractor/jobs");
+    revalidatePath(`/bookings/${jobId}`);
+    revalidatePath("/");
+    return { ok: true };
+  } catch (e) {
+    revalidatePath("/tractor/jobs");
+    if (e instanceof ApiError) {
+      const b = e.body as { message?: string; errors?: Record<string, string[]> } | null;
+      return { ok: false, message: b?.errors?.equipment_id?.[0] ?? b?.message ?? e.message };
+    }
     return actionError(e);
   }
 }

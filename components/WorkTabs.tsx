@@ -11,11 +11,10 @@ import type { User } from "@/lib/api-types";
 export async function WorkTabs({ user, active }: { user: User; active: "orders" | "listings" }) {
   const t = await getT();
   const isAdmin = user.roles.includes("admin");
-  const owner = !!user.is_tractor_owner && !isAdmin;
-  const operator = !!user.is_operator && !isAdmin;
+  // Owner and driver are one tractor side (lib/role.ts).
+  const owner = (!!user.is_tractor_owner || !!user.is_operator) && !isAdmin;
   const shortcuts: { href: string; label: string; icon: IconName }[] = [
     ...(owner ? [{ href: "/tractor/jobs", label: t.nav.tractorJobs, icon: "navigate" as const }] : []),
-    ...(operator ? [{ href: "/tractor/invites", label: t.nav.tractorInvites, icon: "send" as const }] : []),
     ...(owner ? [{ href: "/tractor/planning", label: t.nav.tractorPlanning, icon: "chart" as const }] : []),
   ];
   return (

@@ -25,7 +25,7 @@ export function PhotoHeader({
   src?: string | null;
   alt: string;
   eyebrow?: ReactNode;
-  /** A chip above the title (the weather on Əsas). */
+  /** A small chip in the photo's top-right corner (the weather on Əsas). */
   badge?: ReactNode;
   /** Top-right on the photo, below the floating bar (a status tag, an expiry chip). */
   corner?: ReactNode;
@@ -58,8 +58,11 @@ export function PhotoHeader({
       <div className="absolute inset-x-0 top-0 h-[140px] bg-[linear-gradient(180deg,rgba(20,24,14,0.55),rgba(20,24,14,0))] lg:hidden" aria-hidden />
       <div className="absolute inset-x-0 bottom-0 h-[72%] bg-[linear-gradient(0deg,var(--photo-fade),rgba(20,24,14,0))]" aria-hidden />
       {corner && <div className="absolute right-[18px] top-[68px] z-[1] lg:top-5">{corner}</div>}
+      {/* In the slideshow (fill), a laptop's slide dots sit top-right, so the chip goes under them. */}
+      {badge && !corner && (
+        <div className={`absolute right-[18px] top-[68px] z-[1] flex max-w-[60%] justify-end ${fill ? "lg:top-[46px] xl:top-5" : "lg:top-5"}`}>{badge}</div>
+      )}
       <div className="relative flex h-full flex-col justify-end gap-2.5 px-[22px] pb-12 lg:px-8 lg:pb-8">
-        {badge && <div className="self-start">{badge}</div>}
         {eyebrow && <div className="eyebrow text-[var(--accent)]">{eyebrow}</div>}
         <h2 className="display max-w-[560px] text-[34px] min-[400px]:text-[38px] lg:text-[44px]">{title}</h2>
         {subtitle && <p className="max-w-[560px] text-sm text-white/90">{subtitle}</p>}

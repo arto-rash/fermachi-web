@@ -16,6 +16,8 @@ const OPEN = ["needs_operator", "awaiting_funding", "ready"];
 /**
  * The operator block on a tractor job (operator_hire.dart): the owner hires,
  * everyone sees who drives, the operator sees their pay and can step off.
+ * OFFERS (disabled): only the farmer's "who drives" card (Assigned) is in use
+ * since 21 Oct 2026; the owner who takes a job drives it, so Hire is unused.
  */
 export function OperatorSection({
   job,
@@ -233,7 +235,8 @@ function Assigned({ job, conversationId }: { job: Booking; conversationId: numbe
       <div className="flex items-center gap-3">
         <Avatar name={op.name} src={op.avatar_url} size={52} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold text-[var(--muted)]">{j.operator}</div>
+          {/* The owner who took the job drives it: they read as the owner. */}
+          <div className="text-xs font-bold text-[var(--muted)]">{op.id === job.provider?.id ? j.owner : j.operator}</div>
           <div className="truncate text-[15px] font-extrabold">
             {op.name}
             {(op.rating_count ?? 0) > 0 && ` · ★ ${op.rating_avg.toFixed(1)}`}

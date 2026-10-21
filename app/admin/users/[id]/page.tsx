@@ -39,7 +39,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const contact: { label: string; value: string }[] = [
     { label: au.dPhone, value: u.phone ?? "–" },
     { label: au.dEmail, value: u.email ?? "–" },
-    { label: au.tRegion, value: [u.region, u.country?.toUpperCase()].filter(Boolean).join(" · ") || "–" },
+    { label: au.tRegion, value: [u.region_label ?? u.region, u.country?.toUpperCase()].filter(Boolean).join(" · ") || "–" },
     { label: au.dJoined, value: fmtDate(u.created_at, locale) },
   ];
 
@@ -138,7 +138,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                         f.size_hectares != null
                           ? `${f.size_hectares} ${t.common.hectares}`
                           : null,
-                        [f.region, f.address].filter(Boolean).join(", ") || null,
+                        [f.region_label ?? f.region, f.address].filter(Boolean).join(", ") || null,
                         f.primary_crop,
                       ]
                         .filter(Boolean)

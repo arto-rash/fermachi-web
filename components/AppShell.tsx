@@ -76,8 +76,8 @@ export async function AppShell({
         MEMBER_NAV.filter((n) => n.key !== "dashboard" && n.key !== "myWork")
       : [...MEMBER_NAV];
 
-  // The role's own tools, after the four tabs: an owner's tractors, nearby
-  // jobs and plan; a driver's invites; a farmer's farms.
+  // The role's own tools, after the four tabs: a tractor owner's tractors,
+  // jobs and plan; a farmer's farms.
   const role = roleOf(user);
   const tractorNav: NavItem[] =
     isGuest || isAdmin
@@ -88,9 +88,7 @@ export async function AppShell({
             { key: "tractorJobs", href: "/tractor/jobs", icon: "navigate" },
             { key: "tractorPlanning", href: "/tractor/planning", icon: "chart" },
           ]
-        : role === "driver"
-          ? [{ key: "tractorInvites", href: "/tractor/invites", icon: "send" }]
-          : [{ key: "myFarms", href: "/farms", icon: "map" }];
+        : [{ key: "myFarms", href: "/farms", icon: "map" }];
   nav.push(...tractorNav);
 
   // Work waiting for an admin, for the nav badges. Best-effort like the bell.
@@ -294,7 +292,7 @@ export async function AppShell({
                 <LocaleToggle />
                 <ProfileMenu
                   name={user.name}
-                  region={user.region}
+                  region={user.region_label ?? user.region}
                   country={user.country}
                   color="var(--primary)"
                   avatarUrl={user.avatar_url}

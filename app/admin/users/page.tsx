@@ -102,7 +102,7 @@ export default async function AdminUsers({
       header: u.tRegion,
       cell: (row) => (
         <span className="text-xs">
-          {row.region ?? "–"}
+          {row.region_label ?? row.region ?? "–"}
           {row.country ? ` · ${row.country.toUpperCase()}` : ""}
         </span>
       ),

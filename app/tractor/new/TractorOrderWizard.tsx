@@ -20,12 +20,12 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
 
 const MAX_WINDOW_DAYS = 60;
 
-type When = "week" | "next" | "pick";
+type When = "now" | "week" | "next" | "pick";
 
 /**
  * Ordering tractor work, on one screen (KISS): what, how big, when, then
- * "Göndər". The typical price is shown for information; the farmer sets no
- * range, owners offer and the farmer picks.
+ * "Göndər · X ₼". The price is the work's typical one, fixed: the first
+ * tractor owner to take the job works for it (first come, first served).
  */
 export function TractorOrderWizard({
   works,
@@ -64,11 +64,20 @@ export function TractorOrderWizard({
 
   const farm = farms.find((f) => f.id === farmId) ?? null;
   const hectares = Number(ha.replace(",", "."));
-  // The next 7 days, the 7 after them, or the farmer's own dates.
+  // Today, the next 7 days, the 7 after them, or the farmer's own dates.
   const later = addDays(today, 7);
   const window: [string, string] | null =
-    when === "week" ? [today, addDays(today, 6)] : when === "next" ? [later, addDays(later, 6)] : from && to ? [from, to] : null;
-  const estimate = work && hectares > 0 ? Math.round(work.reference_price_per_ha * hectares) : null;
+    when === "now"
+      ? [today, today]
+      : when === "week"
+        ? [today, addDays(today, 6)]
+        : when === "next"
+          ? [later, addDays(later, 6)]
+          : from && to
+            ? [from, to]
+            : null;
+  // What the job costs: the typical price × hectares, as the server fixes it.
+  const total = work && hectares > 0 ? Math.round(work.reference_price_per_ha * hectares * 100) / 100 : null;
 
   function stepHa(delta: number) {
     const next = Math.max(0.5, (hectares > 0 ? hectares : 0) + delta);
@@ -96,6 +105,7 @@ export function TractorOrderWizard({
   }
 
   const whenOptions: { key: When; label: string; sub?: string }[] = [
+    { key: "now", label: k.now, sub: shortRange(today, today, locale) },
     { key: "week", label: k.thisWeek, sub: shortRange(today, addDays(today, 6), locale) },
     { key: "next", label: k.nextWeek, sub: shortRange(later, addDays(later, 6), locale) },
     { key: "pick", label: k.pickDates },
@@ -165,10 +175,10 @@ export function TractorOrderWizard({
           <img src={PHOTOS.field} alt="" className="h-[52px] w-[52px] shrink-0 rounded-[14px] object-cover" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[15px] font-extrabold">{farm?.name ?? (pin ? k.pinnedPlace : j.pickOnMap)}</div>
-            {(farm?.region || farm?.address) && (
+            {(farm?.region_label || farm?.address) && (
               <div className="flex items-center gap-1 truncate text-[13px] text-[var(--muted)]">
                 <Icon name="pin" size={14} />
-                {farm.region ?? farm.address}
+                {farm.region_label ?? farm.address}
               </div>
             )}
           </div>
@@ -282,13 +292,10 @@ export function TractorOrderWizard({
         )}
       </section>
 
-      {/* The typical price, for information: owners send their own. */}
+      {/* The price per hectare; the total rides on the send button. */}
       {work && (
         <div className="space-y-1.5 rounded-[18px] bg-[var(--surface-2)] px-4 py-3.5 text-[14px]">
-          <p className="font-bold">
-            {k.usualPrice(trimNum(work.reference_price_per_ha))}
-            {estimate != null && <span className="font-semibold text-[var(--muted)]"> · {k.aboutTotal(trimNum(estimate))}</span>}
-          </p>
+          <p className="font-bold">{k.usualPrice(trimNum(work.reference_price_per_ha))}</p>
           <p className="flex items-start gap-2 text-[13px] font-semibold text-[var(--subtle)]">
             <Icon name="shield" size={17} className="shrink-0 text-[var(--green)]" />
             {k.howItWorks}
@@ -308,7 +315,7 @@ export function TractorOrderWizard({
       )}
 
       {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-      <WizardBar nextLabel={k.send} nextIcon="send" onNext={send} disabled={!work} loading={pending} />
+      <WizardBar nextLabel={total != null ? k.sendTotal(trimNum(total)) : k.send} nextIcon="send" onNext={send} disabled={!work} loading={pending} />
     </div>
   );
 }

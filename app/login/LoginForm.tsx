@@ -24,15 +24,6 @@ export function LoginForm({ next, reason }: { next?: string | null; reason?: Gue
       {state && !state.ok && (
         <div className="mb-4 rounded-[10px] bg-[var(--danger-soft)] p-3 text-[13px] text-[var(--red)]">
           {state.message}
-          {state.fieldErrors && (
-            <ul className="mt-2 list-disc pl-5 text-xs">
-              {Object.entries(state.fieldErrors).map(([field, msgs]) => (
-                <li key={field}>
-                  <span className="font-semibold">{field}:</span> {msgs.join(", ")}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
 

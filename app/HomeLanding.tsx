@@ -7,9 +7,8 @@ import { SetPageTitle } from "@/components/PageTitle";
 import { Icon } from "@/components/ui";
 import { NearbyJobs } from "@/app/tractor/jobs/NearbyJobs";
 import { MissedWorks } from "@/app/tractor/jobs/MissedWorks";
-import { InviteList } from "@/app/tractor/invites/InviteList";
 import { getLocale, getT } from "@/lib/locale";
-import { getNearbyJobs, getTractorCatalog, getWeather, listBanners, listBookings, listEquipment, listOperatorInvites, pickArray } from "@/lib/services";
+import { getContact, getNearbyJobs, getTractorCatalog, getWeather, listBanners, listBookings, listEquipment, pickArray } from "@/lib/services";
 import { servicePhoto, workPhoto } from "@/lib/photos";
 import { tService, type Dict } from "@/lib/i18n";
 import { roleApproved, roleOf } from "@/lib/role";
@@ -29,8 +28,8 @@ function seasonWorks(all: TractorService[]): TractorService[] {
 /**
  * Əsas: one thing to do, by who you are (one role per account).
  * - Farmer: "Traktor çağır", then their jobs, then the season's works.
- * - Owner: the jobs nearby with a filled-in offer one tap away, then theirs.
- * - Driver: their invites to accept, then their jobs.
+ * - Traktor sahibi (owner or driver at sign-up): the open jobs, the ones they
+ *   can take first with "Qəbul et" (first come, first served), then theirs.
  * - Guest: "Traktor çağır" through sign-up.
  * Everyone: the hero is the first slide; the admin's promo banners follow.
  * MARKET (disabled): search, the shelf tiles and the newest listings
@@ -44,14 +43,17 @@ export async function HomeLanding({ user }: { user: User | null }) {
   const approved = user ? roleApproved(user) : false;
 
   // Best-effort, all of it: a failed call hides a section, never the page.
-  const [catalog, weather, jobsRes, nearbyRes, invites, tractors, banners] = await Promise.all([
+  // Every tractor-side account sees all open jobs, approved or not, with a
+  // tractor or not; each job says why it can't be taken.
+  const owner = !isGuest && role === "owner";
+  const [catalog, weather, jobsRes, nearbyRes, tractors, banners, contact] = await Promise.all([
     getTractorCatalog().catch(() => null),
     isGuest ? null : getWeather().catch(() => null),
     isGuest ? null : listBookings({ page: 1, per_page: 30, kind: "tractor_job" }).catch(() => null),
-    !isGuest && role === "owner" && approved ? getNearbyJobs().catch(() => null) : null,
-    !isGuest && role === "driver" && approved ? listOperatorInvites().catch(() => []) : [],
-    !isGuest && role === "owner" && approved ? listEquipment({ per_page: 50 }).then(pickArray).catch(() => null) : null,
+    owner ? getNearbyJobs().catch(() => null) : null,
+    owner ? listEquipment({ per_page: 50 }).then(pickArray).catch(() => null) : null,
     listBanners().catch(() => []),
+    owner ? getContact().catch(() => null) : null,
   ]);
   const nearby = nearbyRes?.jobs ?? [];
   const myJobs = (jobsRes ? pickArray(jobsRes) : []).filter(
@@ -60,7 +62,7 @@ export async function HomeLanding({ user }: { user: User | null }) {
   // My move first.
   myJobs.sort((a, b) => jobRank(a, t) - jobRank(b, t));
   const hasTractor = (tractors ?? []).some((e) => e.category?.slug === "tractor");
-  const liveInvites = invites.filter((i) => i.status === "pending");
+  const takeable = nearby.filter((b) => b.can_take).length;
   const orderHref = (slug?: string) => {
     const to = slug ? `/tractor/new?service=${encodeURIComponent(slug)}` : "/tractor/new";
     return isGuest ? `/register?next=${encodeURIComponent(to)}` : to;
@@ -68,16 +70,7 @@ export async function HomeLanding({ user }: { user: User | null }) {
   const canOrder = !!catalog?.enabled && (isGuest || role === "farmer");
   const photoOf = (b: Booking) => workPhoto(b.category?.slug, catalog?.data.find((s) => s.category_id === b.category?.id)?.image_url);
 
-  const title =
-    isGuest || role === "farmer"
-      ? t.home.heroTitle
-      : role === "owner"
-        ? approved
-          ? z.nearbyN(nearby.length)
-          : z.ownerHero
-        : approved && liveInvites.length > 0
-          ? z.invitesN(liveInvites.length)
-          : z.driverHero;
+  const title = isGuest || role === "farmer" ? t.home.heroTitle : takeable > 0 ? z.nearbyN(takeable) : z.ownerHero;
 
   return (
     <div>
@@ -92,9 +85,10 @@ export async function HomeLanding({ user }: { user: User | null }) {
             title={title}
             badge={
               weather?.town ? (
-                <Link href="/weather" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/30 bg-[rgba(20,24,14,0.45)] px-3.5 text-sm font-semibold text-white backdrop-blur-sm">
-                  <Icon name="pin" size={15} />
-                  {weather.town} · {Math.round(weather.temperature_c)}°
+                <Link href="/weather" className="inline-flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-white/30 bg-[rgba(20,24,14,0.45)] px-3 text-[13px] font-semibold text-white backdrop-blur-sm">
+                  <Icon name="pin" size={14} className="shrink-0" />
+                  <span className="truncate">{weather.town}</span>
+                  <span className="shrink-0">· {Math.round(weather.temperature_c)}°</span>
                 </Link>
               ) : undefined
             }
@@ -127,8 +121,8 @@ export async function HomeLanding({ user }: { user: User | null }) {
             <Icon name="chevronForward" size={18} className="text-[var(--muted)]" />
           </Link>
         )}
-        {!isGuest && role === "owner" && approved && (hasTractor || tractors === null) && (
-          <section>
+        {!isGuest && role === "owner" && (nearby.length > 0 || (approved && (hasTractor || tractors === null))) && (
+          <section className="mt-6 first:mt-0">
             <SectionHead title={t.tractorJob.nearbyTitle} href={nearby.length > NEARBY_ON_HOME ? "/tractor/jobs" : undefined} more={t.common.seeAll} />
             {nearby.length === 0 ? (
               (nearbyRes?.missedWorks.length ?? 0) > 0 ? (
@@ -137,26 +131,14 @@ export async function HomeLanding({ user }: { user: User | null }) {
                 <p className="card p-4 text-sm text-[var(--muted)]">{z.noNearby}</p>
               )
             ) : (
-              <NearbyJobs
-                jobs={nearby}
-                works={catalog?.data ?? []}
-                canDrive={!!user.is_operator && user.operator_status === "approved"}
-                drivesSelf={!!user.owner_profile?.drives_self}
-                embedded
-                limit={NEARBY_ON_HOME}
-              />
-            )}
-          </section>
-        )}
-
-        {/* Driver: invites, answered right here. */}
-        {!isGuest && role === "driver" && approved && (
-          <section>
-            <SectionHead title={t.tractorJob.invitesTitle} />
-            {liveInvites.length === 0 ? (
-              <p className="card p-4 text-sm text-[var(--muted)]">{z.noInvites}</p>
-            ) : (
-              <InviteList invites={liveInvites} cardsOnly />
+              <>
+                <NearbyJobs jobs={nearby} works={catalog?.data ?? []} whatsapp={contact?.whatsapp || contact?.phone || null} embedded limit={NEARBY_ON_HOME} />
+                {takeable === 0 && (nearbyRes?.missedWorks.length ?? 0) > 0 && (
+                  <div className="mt-3">
+                    <MissedWorks works={nearbyRes!.missedWorks} text={z.missedWorks} action={z.addWork} />
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}
@@ -191,13 +173,13 @@ function SectionHead({ title, href, more }: { title: string; href?: string; more
   );
 }
 
-/** Owner or driver not approved yet: what's happening and what to do. */
+/** The tractor side not approved yet: what's happening and what to do (one setup form for both). */
 function ApprovalCard({ user, t }: { user: User; t: Dict }) {
   const z = t.simple;
-  const owner = roleOf(user) === "owner";
-  const status = owner ? user.owner_status : user.operator_status;
-  const reason = owner ? user.owner_rejection_reason : user.operator_rejection_reason;
-  const setup = owner ? "/tractor/owner" : "/tractor/operator";
+  const pending = user.owner_status === "pending" || user.operator_status === "pending";
+  const status = pending ? "pending" : user.owner_status === "rejected" || user.operator_status === "rejected" ? "rejected" : "none";
+  const reason = user.owner_rejection_reason || user.operator_rejection_reason;
+  const setup = "/tractor/owner";
   if (status === "pending") {
     return (
       <div className="card flex items-start gap-3 p-4">
@@ -212,7 +194,7 @@ function ApprovalCard({ user, t }: { user: User; t: Dict }) {
   return (
     <div className="card p-4">
       <div className="text-[17px] font-extrabold">{status === "rejected" ? z.docsRejected : z.finishSetup}</div>
-      <p className="mt-0.5 text-sm text-[var(--muted)]">{status === "rejected" && reason ? reason : owner ? z.finishSetupOwner : z.finishSetupDriver}</p>
+      <p className="mt-0.5 text-sm text-[var(--muted)]">{status === "rejected" && reason ? reason : z.finishSetupOwner}</p>
       <Link href={setup} className="btn btn-primary mt-3">
         {status === "rejected" ? z.sendAgain : z.finishSetupCta}
       </Link>

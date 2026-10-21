@@ -8,18 +8,19 @@ import { tService } from "@/lib/i18n";
 import type { Booking, TractorService } from "@/lib/api-types";
 import { shortRange, trimNum } from "@/lib/tractor";
 import { workPhoto } from "@/lib/photos";
-import { OfferSheet } from "./OfferSheet";
+import { TakeJob } from "./TakeJob";
 
 /**
- * Open jobs an owner's tractors can do, nearest first: the first one large,
- * the rest as rows, each with one "Təklif göndər" that opens a filled-in offer.
+ * Every open job, the ones I can take first, then nearest: the first one
+ * large, the rest as rows. A job my tractor can take has "Qəbul et" (first
+ * come, first served); any other says why, with WhatsApp to ask us.
  * `embedded` (on Əsas) drops the page heading and shows at most `limit`.
+ * OFFERS (disabled): each card opened a filled-in OfferSheet.
  */
 export function NearbyJobs({
   jobs: all,
   works,
-  canDrive,
-  drivesSelf,
+  whatsapp,
   embedded = false,
   limit,
 }: {
@@ -27,8 +28,8 @@ export function NearbyJobs({
   works: TractorService[];
   /** Kept for the page's ?work= link; the filter row is gone (KISS). */
   work?: number | null;
-  canDrive: boolean;
-  drivesSelf: boolean;
+  /** The support WhatsApp number (admin contact settings). */
+  whatsapp?: string | null;
   embedded?: boolean;
   limit?: number;
 }) {
@@ -36,13 +37,12 @@ export function NearbyJobs({
   const t = useT();
   const j = t.tractorJob;
   const { locale } = useLocale();
-  const [offering, setOffering] = useState<Booking | null>(null);
   const z = t.tarla;
-  const reference = (b: Booking) => works.find((s) => s.category_id === b.category?.id)?.reference_price_per_ha ?? null;
-  /** What the work brings in at my rate (else the reference price). */
-  const estimate = (b: Booking) => {
-    const rate = b.matching_equipment?.find((e) => e.rate != null)?.rate ?? reference(b);
-    return rate != null && b.estimated_hectares ? Math.round(rate * b.estimated_hectares) : null;
+  /** The farmer's fixed price for the whole job (else the typical one, for older jobs). */
+  const total = (b: Booking) => {
+    if (b.offered_total != null) return b.offered_total;
+    const ref = works.find((s) => s.category_id === b.category?.id)?.reference_price_per_ha ?? null;
+    return ref != null && b.estimated_hectares ? ref * b.estimated_hectares : null;
   };
 
   const photoOf = (b: Booking) => workPhoto(b.category?.slug, works.find((s) => s.category_id === b.category?.id)?.image_url);
@@ -50,19 +50,7 @@ export function NearbyJobs({
   const [now] = useState(() => Date.now());
   const isNew = (b: Booking) => now - new Date(b.requested_at).getTime() < 48 * 3600 * 1000;
 
-  const where = (b: Booking) => [b.farm?.region ?? null, shortRange(b.window_start, b.window_end, locale)].filter(Boolean).join(" · ");
-  const offerButton = (b: Booking, big = false) => {
-    const mine = b.my_offer?.status === "pending" ? b.my_offer : null;
-    return mine ? (
-      <button type="button" onClick={() => setOffering(b)} className={`btn btn-outline ${big ? "flex-1" : "btn-sm"}`}>
-        {j.myOffer(trimNum(mine.price_per_ha))}
-      </button>
-    ) : (
-      <button type="button" onClick={() => setOffering(b)} className={`btn btn-primary ${big ? "flex-1" : "btn-sm"}`}>
-        {j.sendOffer}
-      </button>
-    );
-  };
+  const where = (b: Booking) => [b.farm?.region_label ?? null, shortRange(b.window_start, b.window_end, locale)].filter(Boolean).join(" · ");
   const [first, ...rest] = jobs;
 
   return (
@@ -71,7 +59,7 @@ export function NearbyJobs({
         <div>
           <div className="eyebrow text-[var(--green)]">{z.ownerEyebrow}</div>
           <h2 className="display mt-0.5 text-[32px]">{j.nearbyTitle}</h2>
-          <p className="mt-0.5 text-sm text-[var(--muted)]">{z.nearbySub(all.length)}</p>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">{t.simple.openJobsSub(all.length)}</p>
         </div>
       )}
 
@@ -100,17 +88,12 @@ export function NearbyJobs({
                 <div className="truncate text-[17px] font-extrabold">
                   {tService(t, first.category?.slug, first.category?.name)}, {trimNum(first.estimated_hectares)} ha
                 </div>
-                {estimate(first) != null && <div className="display shrink-0 text-xl">~{trimNum(estimate(first))} ₼</div>}
+                {total(first) != null && <div className="display shrink-0 text-xl">{trimNum(total(first))} ₼</div>}
               </div>
               <div className="mt-0.5 text-[13px] text-[var(--muted)]">{where(first)}</div>
-              {(first.offers_count ?? 0) > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <Tag>{j.offersSoFar(first.offers_count!)}</Tag>
-                </div>
-              )}
-              <div className="mt-3.5 flex gap-2.5">
-                {offerButton(first, true)}
-                <Link href={`/bookings/${first.id}`} className="btn btn-outline">
+              <div className="mt-3.5 flex items-start gap-2.5">
+                <TakeJob job={first} whatsapp={whatsapp} big />
+                <Link href={`/bookings/${first.id}`} className="btn btn-outline shrink-0">
                   {z.details}
                 </Link>
               </div>
@@ -131,27 +114,20 @@ export function NearbyJobs({
                 </div>
                 <div className="truncate text-xs text-[var(--muted)]">{where(b)}</div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  {estimate(b) != null ? <span className="text-sm font-extrabold">~{trimNum(estimate(b))} ₼</span> : <span />}
-                  <span className="ml-auto">{offerButton(b)}</span>
+                  {total(b) != null ? <span className="text-sm font-extrabold">{trimNum(total(b))} ₼</span> : <span />}
+                  {b.can_take && (
+                    <span className="ml-auto">
+                      <TakeJob job={b} />
+                    </span>
+                  )}
                 </div>
+                {!b.can_take && <TakeJob job={b} whatsapp={whatsapp} />}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {offering && (
-        <OfferSheet
-          key={offering.id}
-          job={offering}
-          referencePrice={reference(offering)}
-          canDrive={canDrive}
-          drivesSelf={drivesSelf}
-          existing={offering.my_offer?.status === "pending" ? offering.my_offer : null}
-          open
-          onClose={() => setOffering(null)}
-        />
-      )}
     </div>
   );
 }

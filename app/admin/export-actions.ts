@@ -125,7 +125,7 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         u.email ?? DASH,
         u.phone ?? DASH,
         (u.roles ?? []).join(", "),
-        [u.region, u.country ? u.country.toUpperCase() : null].filter(Boolean).join(" · ") || DASH,
+        [u.region_label ?? u.region, u.country ? u.country.toUpperCase() : null].filter(Boolean).join(" · ") || DASH,
         fmtDateTime(u.created_at, locale),
         u.is_active === false ? t.admin.users.suspended : t.admin.users.active,
       ]),

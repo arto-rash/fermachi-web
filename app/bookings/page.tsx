@@ -84,7 +84,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<{
         <Empty
           icon={past ? "time" : "tractor"}
           title={past ? z.noPast : z.noJobs}
-          hint={past ? undefined : role === "farmer" ? z.noJobsFarmer : role === "owner" ? z.noJobsOwner : z.noJobsDriver}
+          hint={past ? undefined : role === "farmer" ? z.noJobsFarmer : z.noJobsOwner}
           action={
             !past && role === "farmer" ? (
               <Link href="/tractor/new" className="btn btn-accent">

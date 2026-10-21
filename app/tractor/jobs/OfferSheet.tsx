@@ -1,4 +1,5 @@
 "use client";
+// OFFERS (disabled): unused since 21 Oct 2026 (first come, first served; see TakeJob.tsx).
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";

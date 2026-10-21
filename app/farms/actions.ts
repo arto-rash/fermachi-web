@@ -2,10 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
-import { createFarm, deleteFarm, updateFarm } from "@/lib/services";
+import { createFarm, deleteFarm, listCities, updateFarm } from "@/lib/services";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 
 type Result = { ok: true } | { ok: false; message: string };
+
+/** Azerbaijan's places, for the farm's region picker (cached for a day). */
+export async function citiesAction() {
+  return listCities().catch(() => []);
+}
 
 function parseBoundary(raw: string): GeoJSONPolygon | null {
   if (!raw) return null;

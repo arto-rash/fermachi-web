@@ -34,11 +34,11 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
         actions={equipment.length > 0 ? <EquipmentDialog types={types} functions={functions} works={works} /> : undefined}
       />
 
-      {/* Only owners see jobs: a farmer's or driver's tractors match nothing. */}
+      {/* Only the tractor side sees jobs: a farmer's tractors match nothing. */}
       {role !== "owner" && (
         <BecomeOwner
           title={t.simple.notOwner}
-          sub={t.simple.notOwnerSub(role === "driver" ? t.simple.roleDriver : t.simple.roleFarmer)}
+          sub={t.simple.notOwnerSub(t.simple.roleFarmer)}
           action={t.simple.becomeOwner}
         />
       )}

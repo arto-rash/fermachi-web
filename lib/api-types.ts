@@ -117,7 +117,9 @@ export interface User {
   avatar_url: string | null;
   roles: Role[];
   country: string | null;
+  /** A place slug from GET /cities; region_label is its localized name. */
   region: string | null;
+  region_label?: string | null;
   home_lat: string | number | null;
   home_lng: string | number | null;
   rating_avg: number;
@@ -221,7 +223,9 @@ export interface Farm {
   id: number;
   name: string;
   address: string | null;
+  /** A place slug from GET /cities; region_label is its localized name. */
   region: string | null;
+  region_label?: string | null;
   country: string | null;
   latitude: number;
   longitude: number;
@@ -647,6 +651,8 @@ export interface Weather {
   days: WeatherDay[];
 }
 
+export type CannotTakeReason = "not_approved" | "no_tractor" | "too_far" | "work_not_done";
+
 export interface Booking {
   id: number;
   reference: string;
@@ -746,6 +752,13 @@ export interface Booking {
   my_role?: "customer" | "provider" | "operator" | null;
   tractor?: JobTractor | null;
   operator?: User | null;
+  /** First come, first served: the price the farmer ordered at, and its total. */
+  offered_price_per_ha?: number | null;
+  offered_total?: number | null;
+  /** Open-jobs feed: whether I can take it, else why; my widest tractor radius. */
+  can_take?: boolean;
+  cannot_take_reason?: CannotTakeReason | null;
+  reach_km?: number | null;
   matching_equipment?: MatchingTractor[];
   my_offer?: JobOffer | null;
   /** Billing: hectares billed (actual, capped at paid), owner's net, commission, refund. */
