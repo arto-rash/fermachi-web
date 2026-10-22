@@ -6,7 +6,7 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 import { Card, Icon, InfoRow, Tag } from "@/components/ui";
 import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
 import { PHOTOS } from "@/lib/photos";
-import { fmtDateTime, fmtMoney } from "@/lib/format";
+import { fmtAmount, fmtDateTime, fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { Booking, User } from "@/lib/api-types";
 import { dateRange, dayMonth, shortRange, tractorLabel, trimNum } from "@/lib/tractor";
@@ -85,7 +85,7 @@ export function TractorJobView({
         height={open ? 270 : 250}
         lgHeight={220}
         corner={<Tag tone="accent">{tag}</Tag>}
-        title={open ? `${service}, ${z.hectaresTitle(ha)}` : upcoming ? z.starts(dayMonth(b.start_date, locale)) : service}
+        title={open ? `${service}, ${ha} ha` : upcoming ? z.starts(dayMonth(b.start_date, locale)) : service}
         subtitle={
           open
             ? [place, shortRange(b.window_start, b.window_end, locale)].filter(Boolean).join(" · ")
@@ -109,13 +109,14 @@ export function TractorJobView({
           <TractorJobActions job={b} meId={meId} />
 
           {open && isCustomer && (
-            <Card className="space-y-1.5 p-4">
-              <div className="flex items-center gap-2.5 text-[16px] font-extrabold">
-                <Icon name="hourglass" size={20} className="text-[var(--blue)]" />
-                {t.simple.waitingOwner}
+            // A status, tinted like the app's: not a card to act on.
+            <div className="flex items-start gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
+              <Icon name="time" size={22} className="mt-0.5 shrink-0 text-[var(--muted)]" />
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-[16px] font-extrabold">{t.simple.waitingOwner}</div>
+                <p className="text-sm text-[var(--muted)]">{t.simple.waitingOwnerSub}</p>
               </div>
-              <p className="text-sm text-[var(--muted)]">{t.simple.waitingOwnerSub}</p>
-            </Card>
+            </div>
           )}
           {open && !isCustomer && (
             <Card className="flex flex-wrap items-center gap-3 p-4">
@@ -178,11 +179,11 @@ export function TractorJobView({
             {b.my_role !== "provider" && b.provider && <InfoRow icon="business" label={t.simple.roleOwner} value={b.provider.name} />}
             {b.tractor && <InfoRow icon="tractor" label={j.tractor} value={tractorLabel(b.tractor)} />}
             {open && fixedTotal != null && (
-              <InfoRow icon="cash" label={j.fixedPrice} value={`${fmtMoney(fixedTotal, b.currency, locale)}${fixedPerHa != null ? ` · ${j.perHa(trimNum(fixedPerHa))}` : ""}`} />
+              <InfoRow icon="cash" label={j.fixedPrice} value={`${fmtMoney(fixedTotal, b.currency, locale)}${fixedPerHa != null ? ` · ${j.perHa(fmtAmount(fixedPerHa))}` : ""}`} />
             )}
             {/* The driver's money is their own pay (on the driver card), not the deal. */}
             {!open && b.agreed_price != null && b.my_role !== "operator" && (
-              <InfoRow icon="cash" label={j.agreed} value={`${fmtMoney(b.agreed_price, b.currency, locale)} · ${j.perHa(trimNum(b.price_per_ha))}`} />
+              <InfoRow icon="cash" label={j.agreed} value={`${fmtMoney(b.agreed_price, b.currency, locale)} · ${j.perHa(fmtAmount(b.price_per_ha))}`} />
             )}
             {b.funding_due_at && stage === "awaiting_funding" && b.my_role === "customer" && (
               <p className="pt-1 text-sm text-[var(--muted)]">{j.fundingDue(fmtDateTime(b.funding_due_at, locale))}</p>

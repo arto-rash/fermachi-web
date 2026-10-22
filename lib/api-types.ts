@@ -961,6 +961,8 @@ export interface Conversation {
   booking_id: number | null;
   subject: string | null;
   last_message_at: string | null;
+  /** The newest message, for the list's preview line (list endpoint). */
+  last_message?: { body: string | null; has_attachment: boolean; sender_id: number; created_at: string | null } | null;
   /** Messages the signed-in user hasn't read yet. */
   unread_count?: number;
   /** Present when participants are eager-loaded (list + show). */

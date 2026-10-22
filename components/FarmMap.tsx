@@ -50,6 +50,15 @@ export interface PolygonResult {
 
 const FALLBACK_CENTER: [number, number] = [49.8671, 40.4093]; // Baku, AZ (lng, lat)
 
+/** The pin: a green drop with a white dot, the same as the app's (its tip on the spot). */
+function pinElement(): HTMLDivElement {
+  const el = document.createElement("div");
+  el.style.cssText = "width:30px;height:40px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));";
+  el.innerHTML =
+    '<svg viewBox="0 0 30 40" width="30" height="40" aria-hidden="true"><path d="M15 0C6.7 0 0 6.6 0 14.8 0 25.9 15 40 15 40s15-14.1 15-25.2C30 6.6 23.3 0 15 0z" fill="#2d4a1e"/><circle cx="15" cy="14.5" r="5.5" fill="#fff"/></svg>';
+  return el;
+}
+
 export function buildStyle(): unknown {
   const key = process.env.NEXT_PUBLIC_MAPTILER_KEY;
   if (key) {
@@ -249,6 +258,11 @@ export function FarmMap({
         attributionControl: { compact: true },
       }) as unknown as MlMap;
       mapRef.current = map;
+      // Zoom buttons, as in the app: top right, or bottom right where the search box takes the top.
+      (map as unknown as { addControl: (c: unknown, pos: string) => void }).addControl(
+        new ml.NavigationControl({ showCompass: false }),
+        readOnly ? "top-right" : "bottom-right",
+      );
 
       map.once("load", () => {
         if (cancelled) return;
@@ -295,11 +309,10 @@ export function FarmMap({
 
         // Seed initial point marker (point mode display).
         if (initialPoint) {
-          const el = document.createElement("div");
-          el.style.cssText =
-            "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
+          const el = pinElement();
           pointMarkerRef.current = new ml.Marker({
             element: el,
+            anchor: "bottom",
             draggable: mode === "point" && !readOnly,
           })
             .setLngLat([initialPoint.lng, initialPoint.lat])
@@ -322,10 +335,8 @@ export function FarmMap({
           } else {
             // point mode – single marker
             if (pointMarkerRef.current) pointMarkerRef.current.remove();
-            const el = document.createElement("div");
-            el.style.cssText =
-              "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
-            const m = new ml.Marker({ element: el, draggable: true })
+            const el = pinElement();
+            const m = new ml.Marker({ element: el, anchor: "bottom", draggable: true })
               .setLngLat([lngLat[0], lngLat[1]])
               .addTo(map as never) as unknown as MlMarker;
             m.on("dragend", () => {
@@ -381,10 +392,8 @@ export function FarmMap({
       pointMarkerRef.current = null;
     }
     if (!initialBoundary && initialPoint) {
-      const el = document.createElement("div");
-      el.style.cssText =
-        "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
-      pointMarkerRef.current = new ml.Marker({ element: el, draggable: false })
+      const el = pinElement();
+      pointMarkerRef.current = new ml.Marker({ element: el, anchor: "bottom", draggable: false })
         .setLngLat([initialPoint.lng, initialPoint.lat])
         .addTo(map as never) as unknown as MlMarker;
     }
@@ -413,10 +422,8 @@ export function FarmMap({
     const ml = mlRef.current;
     if (!map || !ml) return;
     if (pointMarkerRef.current) pointMarkerRef.current.remove();
-    const el = document.createElement("div");
-    el.style.cssText =
-      "width:18px;height:18px;border-radius:50%;background:#c0392b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);";
-    const m = new ml.Marker({ element: el, draggable: true })
+    const el = pinElement();
+    const m = new ml.Marker({ element: el, anchor: "bottom", draggable: true })
       .setLngLat([lng, lat])
       .addTo(map as never) as unknown as MlMarker;
     m.on("dragend", () => {

@@ -16,6 +16,7 @@ export function LoginForm({ next, reason }: { next?: string | null; reason?: Gue
   const [state, run, pending] = useActionState<AuthState | null, FormData>(loginAction, null);
 
   return (
+    <>
     <div className="animate-rise rounded-[20px] border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-raised)] sm:p-6">
       <h2 className="mb-4 text-lg font-extrabold">{t.login.signIn}</h2>
 
@@ -52,26 +53,28 @@ export function LoginForm({ next, reason }: { next?: string | null; reason?: Gue
         </button>
       </form>
 
-      <div className="mt-2 flex justify-center">
-        <Link href="/forgot-password" className="min-h-11 px-1.5 py-2.5 text-sm text-[var(--primary)]">
+      {/* One group under the button: forgot the password, or new here. */}
+      <div className="mt-3 flex flex-col items-center border-t border-[var(--border-soft)] pt-2 text-sm">
+        <Link href="/forgot-password" className="min-h-11 px-1.5 py-2.5 font-semibold text-[var(--primary)]">
           {t.login.forgotPassword}
         </Link>
+        <div className="flex items-center gap-1">
+          <span className="text-[var(--muted)]">{t.login.newHere}</span>
+          <Link href={registerHref(next, reason)} className="min-h-11 px-1.5 py-2.5 font-bold text-[var(--primary)]">
+            {t.login.createAccount}
+          </Link>
+        </div>
       </div>
-      <div className="flex items-center justify-center gap-1 text-sm">
-        <span className="text-[var(--muted)]">{t.login.newHere}</span>
-        <Link href={registerHref(next, reason)} className="min-h-11 px-1.5 py-2.5 font-bold text-[var(--primary)]">
-          {t.login.createAccount}
-        </Link>
-      </div>
-
-      {/* By continuing you agree to the legal terms (register has an explicit checkbox). */}
-      <p className="mt-3 text-center text-xs text-[var(--muted)]">
-        {t.legal.agreePrefix}{" "}
-        <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.terms}</a>{" "}
-        {t.legal.agreeAnd}{" "}
-        <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.privacy}</a>
-        {t.legal.agreeSuffix}
-      </p>
     </div>
+
+    {/* By continuing you agree to the legal terms (register has an explicit checkbox): small, under the card. */}
+    <p className="mx-auto mt-4 max-w-[340px] text-center text-xs leading-relaxed text-[var(--muted)]">
+      {t.legal.agreePrefix}{" "}
+      <a href="/terms" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.terms}</a>{" "}
+      {t.legal.agreeAnd}{" "}
+      <a href="/privacy" target="_blank" className="underline hover:text-[var(--foreground)]">{t.legal.privacy}</a>
+      {t.legal.agreeSuffix}
+    </p>
+    </>
   );
 }

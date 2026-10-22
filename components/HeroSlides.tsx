@@ -13,29 +13,21 @@ const SWIPE_PX = 50;
 /**
  * The top of Əsas: the photo hero and the admin's promo banners.
  *
- * - Phones, tablets and small laptops: one box, the hero first and then the
- *   banners, changing slide every 8 seconds and wrapping around. A banner
- *   shows whole (16:9) in the middle; a blurred copy of it fills the rest. On
- *   a phone the top bar floats over the box and the paper sheet rides up over
- *   its foot, so the banner sits between the two.
+ * - Phones, tablets and small laptops: the hero alone (as in the app); the
+ *   banners follow as their own card at the top of the sheet (BannerCard).
  * - Wide laptops (xl): side by side. The hero stays put on the left and only
  *   the banners slide, in a 16:9 card on the right.
  *
- * With no banners this is just the hero. The hero is rendered once per layout
- * (the hidden one is display:none, so out of the page and the a11y tree).
+ * `hero` is the standalone header, `heroFill` the same one filling the split's
+ * left cell. The hidden one is display:none, out of the page and the a11y tree.
  */
-export function HeroSlides({ hero, banners }: { hero: ReactNode; banners: Banner[] }) {
+export function HeroSlides({ hero, heroFill, banners }: { hero: ReactNode; heroFill: ReactNode; banners: Banner[] }) {
   if (banners.length === 0) return <>{hero}</>;
   return (
     <>
-      <Slider
-        className="hero-slides photo-under-bar -mx-4 -mt-2 min-[600px]:-mx-6 lg:mx-0 lg:mt-0 lg:rounded-[22px] xl:hidden"
-        dotsClassName="hero-slide-dots justify-end px-[18px] lg:px-3"
-        slides={[hero, ...banners.map((b, i) => <BannerSlide key={b.id} banner={b} eager={i === 0} />)]}
-        links={[null, ...banners]}
-      />
+      <div className="xl:hidden">{hero}</div>
       <div className="hero-split hidden grid-cols-2 gap-4 xl:grid">
-        <div className="overflow-hidden rounded-[22px]">{hero}</div>
+        <div className="overflow-hidden rounded-[22px]">{heroFill}</div>
         <Slider
           className="aspect-video rounded-[22px]"
           dotsClassName="top-3 justify-end px-3"
@@ -44,6 +36,24 @@ export function HeroSlides({ hero, banners }: { hero: ReactNode; banners: Banner
         />
       </div>
     </>
+  );
+}
+
+/**
+ * The banners as a rounded 16:9 card under the hero, below xl (the app's
+ * layout). Wide laptops show them beside the hero instead.
+ */
+export function BannerCard({ banners }: { banners: Banner[] }) {
+  if (banners.length === 0) return null;
+  return (
+    <div className="banner-card mb-6 xl:hidden">
+      <Slider
+        className="aspect-video rounded-[20px]"
+        dotsClassName="bottom-2 justify-center"
+        slides={banners.map((b, i) => <BannerSlide key={b.id} banner={b} eager={i === 0} />)}
+        links={banners}
+      />
+    </div>
   );
 }
 

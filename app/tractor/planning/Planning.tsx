@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { Card, pillClass } from "@/components/ui";
-import { fmtMoney, MONTHS_SHORT_TABLE } from "@/lib/format";
+import { fmtAmount, fmtMoney, MONTHS_SHORT_TABLE } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { OwnerPlanning, PlanningService } from "@/lib/api-types";
 import { tractorLabel, trimNum } from "@/lib/tractor";
@@ -115,7 +115,7 @@ export function Planning({ plan, years }: { plan: OwnerPlanning; years: number[]
               <li key={s.category_id} className="py-2">
                 <div className="flex items-baseline gap-2">
                   <span className="flex-1 font-medium">{tService(t, s.slug, s.name)}</span>
-                  <span className={`font-bold tabular-nums ${e.net < 0 ? "text-[var(--danger)]" : "text-[var(--primary)]"}`}>{trimNum(e.net)} ₼</span>
+                  <span className={`font-bold tabular-nums ${e.net < 0 ? "text-[var(--danger)]" : "text-[var(--primary)]"}`}>{fmtAmount(e.net)} ₼</span>
                 </div>
                 <div className="text-xs text-[var(--muted)]">
                   {p.price} {trimNum(s.price_per_ha)} · {p.fuel} −{trimNum(e.fuel)} · {p.operator} −{trimNum(s.operator_per_ha)} · {p.commission} −
@@ -152,7 +152,7 @@ export function Planning({ plan, years }: { plan: OwnerPlanning; years: number[]
                     <td className="py-2 text-right tabular-nums">−{trimNum(s.operator_per_ha)}</td>
                     <td className="py-2 text-right tabular-nums">−{trimNum(s.commission_per_ha)}</td>
                     <td className={`py-2 text-right font-bold tabular-nums ${e.net < 0 ? "text-[var(--danger)]" : "text-[var(--primary)]"}`}>
-                      {trimNum(e.net)} ₼
+                      {fmtAmount(e.net)} ₼
                     </td>
                   </tr>
                 );

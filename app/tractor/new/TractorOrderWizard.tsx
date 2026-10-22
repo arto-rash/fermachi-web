@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtAmount } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLocale, useT } from "@/components/LocaleProvider";
@@ -165,7 +166,7 @@ export function TractorOrderWizard({
                 )}
                 <span className="absolute inset-x-2.5 bottom-2 text-white">
                   <span className="block truncate text-[15px] font-extrabold leading-tight">{tService(t, s.slug, s.name)}</span>
-                  <span className="block text-xs opacity-90">{t.tarla.avgPerHa(trimNum(s.reference_price_per_ha))}</span>
+                  <span className="block text-xs opacity-90">{t.tarla.avgPerHa(fmtAmount(s.reference_price_per_ha))}</span>
                 </span>
               </button>
             );
@@ -246,7 +247,7 @@ export function TractorOrderWizard({
       {/* The price per hectare; the total rides on the send button. */}
       {work && (
         <div className="space-y-1.5 rounded-[18px] bg-[var(--surface-2)] px-4 py-3.5 text-[14px]">
-          <p className="font-bold">{k.usualPrice(trimNum(work.reference_price_per_ha))}</p>
+          <p className="font-bold">{k.usualPrice(fmtAmount(work.reference_price_per_ha))}</p>
           <p className="flex items-start gap-2 text-[13px] font-semibold text-[var(--subtle)]">
             <Icon name="shield" size={17} className="shrink-0 text-[var(--green)]" />
             {k.howItWorks}
@@ -266,7 +267,7 @@ export function TractorOrderWizard({
       )}
 
       {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-      <WizardBar nextLabel={total != null ? k.sendTotal(trimNum(total)) : k.send} nextIcon="send" onNext={send} disabled={!work} loading={pending} />
+      <WizardBar nextLabel={total != null ? k.sendTotal(fmtAmount(total)) : k.send} nextIcon="send" onNext={send} disabled={!work} loading={pending} />
     </div>
   );
 }

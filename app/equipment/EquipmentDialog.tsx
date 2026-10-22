@@ -10,6 +10,7 @@ import { addEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from
 import type { Category, Equipment, TractorService } from "@/lib/api-types";
 import { Checkbox } from "@/components/Checkbox";
 import { SearchSelect } from "@/components/SearchSelect";
+import { Icon } from "@/components/ui";
 
 const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmMap), { ssr: false });
 
@@ -156,6 +157,7 @@ export function EquipmentDialog({
         onClick={() => setOpen(true)}
         className={compact ? "btn btn-outline btn-sm" : "btn btn-primary"}
       >
+        {!isEdit && !compact && <Icon name="plus" size={18} />}
         {isEdit ? t.common.edit : t.farmer.equipment.add}
       </button>
       {/* Portal: the opener can sit inside the green PageHeader band; render the

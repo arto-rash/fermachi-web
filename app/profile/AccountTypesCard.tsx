@@ -66,14 +66,15 @@ export function AccountTypesCard({ user }: { user: User }) {
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={current.photo} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
+          {/* As in the app: the role and what it means; "Rolum" is the section label above. */}
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-[var(--muted)]">{z.myRole}</div>
             <div className="text-[16px] font-extrabold">
               {current.title}
               {drivesSelf && <span className="text-sm font-semibold text-[var(--muted)]"> · {t.accountTypes.drivesSelf}</span>}
             </div>
+            <div className="truncate text-sm text-[var(--muted)]">{current.desc}</div>
           </div>
-          <button type="button" onClick={() => { setPicked(role); setOpen(true); }} className="btn btn-outline btn-sm">
+          <button type="button" onClick={() => { setPicked(role); setOpen(true); }} className="shrink-0 px-2 py-2 text-sm font-bold text-[var(--primary)]">
             {z.change}
           </button>
         </div>

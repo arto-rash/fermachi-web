@@ -21,11 +21,11 @@ import { CityPicker } from "@/components/CityPicker";
 import type { City } from "@/lib/cities";
 
 /**
- * Profile, as in the app (features/profile/profile_screen.dart): the photo,
- * name and number centred on top, one Account card (Save appears once
- * something changed), the seller card, Language and Appearance, the link
- * cards, a red Sign out row and the danger zone. On a laptop the photo and
- * name sit in a sticky card on the left and the rest stacks on the right.
+ * Profile, as in the app (features/profile/profile_screen.dart): a compact
+ * header (photo left, name, number, stars), "Rolum" with the role card, then
+ * "Tənzimləmələr": the Account card (Save appears once something changed),
+ * Language and Appearance, the link cards, a red Sign out row and the danger
+ * zone. On a laptop the header sits in a sticky card on the left.
  */
 export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeMode; cities: City[] }) {
   const t = useT();
@@ -41,12 +41,18 @@ export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeM
       </div>
 
       <div className="space-y-4">
+      {/* One role: Fermer / Traktor sahibi. Admins have the panel instead. */}
+      {!isAdmin && (
+        <>
+          <div className="eyebrow px-1 text-[var(--muted)]">{t.simple.myRole}</div>
+          <AccountTypesCard user={user} />
+        </>
+      )}
+
+      <div className="eyebrow px-1 pt-2 text-[var(--muted)]">{t.tarla.settings}</div>
       <AccountCard user={user} country={country} cities={cities} onSaved={() => router.refresh()} />
 
       {/* MARKET (disabled): {user.is_seller && <SellerCard user={user} onSaved={() => router.refresh()} />} */}
-
-      {/* One role: Fermer / Traktor sahibi / Sürücü. Admins have the panel instead. */}
-      {!isAdmin && <AccountTypesCard user={user} />}
 
       {/* The extras that used to sit on Əsas. */}
       <LinkCard
@@ -57,7 +63,6 @@ export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeM
         ]}
       />
 
-      <div className="eyebrow px-1 pt-2 text-[var(--muted)]">{t.tarla.settings}</div>
       <Card className="p-4">
         <SectionHeader title={t.profile.language} />
         <LanguagePills />
@@ -142,7 +147,7 @@ function Header({ user, onSaved }: { user: User; onSaved: () => void }) {
   }
 
   return (
-    <div className="flex flex-col items-center py-3 text-center">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 lg:flex-col lg:text-center">
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
@@ -153,7 +158,7 @@ function Header({ user, onSaved }: { user: User; onSaved: () => void }) {
         <span className={`block rounded-full ${busy ? "opacity-50" : ""}`}>
           {/* The wheat ring (E · Tarla). */}
           <span className="block rounded-full border-[3px] border-[var(--accent)] p-[2px]">
-            <Avatar name={user.name} src={user.avatar_url} size={92} />
+            <Avatar name={user.name} src={user.avatar_url} size={72} />
           </span>
         </span>
         <span className="absolute bottom-0.5 right-0.5 grid h-8 w-8 place-items-center rounded-full border-[3px] border-[var(--background)] bg-[var(--primary)] text-[var(--primary-foreground)]">
@@ -170,15 +175,17 @@ function Header({ user, onSaved }: { user: User; onSaved: () => void }) {
           if (f) void pick(f);
         }}
       />
-      {err && <p className="mt-2 text-xs text-[var(--danger)]">{err}</p>}
-      <div className="display mt-2 text-[26px]">{user.name}</div>
-      <div className="mt-1 text-sm font-semibold text-[var(--muted)]">{user.phone ?? "–"}</div>
-      {(user.rating_count ?? 0) > 0 && (
-        <div className="mt-2">
-          <Stars value={user.rating_avg} count={user.rating_count ?? undefined} />
-        </div>
-      )}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+      <div className="min-w-0 flex-1 lg:flex-none">
+        <div className="display truncate text-[26px] leading-tight">{user.name}</div>
+        <div className="mt-0.5 text-sm font-semibold text-[var(--muted)]">{user.phone ?? "–"}</div>
+        {(user.rating_count ?? 0) > 0 && (
+          <div className="mt-1">
+            <Stars value={user.rating_avg} count={user.rating_count ?? undefined} />
+          </div>
+        )}
+      </div>
+      {err && <p className="basis-full text-xs text-[var(--danger)]">{err}</p>}
+      <div className="flex basis-full flex-wrap items-center gap-1.5 lg:justify-center">
         {user.roles.map((r) => (
           <Badge key={r} tone={r === "admin" ? "gray" : "green"}>
             {roleLabel(r)}

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { SearchSelect, type SearchOption } from "@/components/SearchSelect";
+import { Icon } from "@/components/ui";
 import { nearestCity, searchCities, type City } from "@/lib/cities";
 
 /** What the picker settled on: the place, and the point to pin. */
@@ -109,7 +110,7 @@ export function CityPicker({
             title={tc.useLocation}
             aria-label={tc.useLocation}
           >
-            <span aria-hidden>📍</span>
+            <Icon name="navigate" size={18} />
             <span className="hidden sm:inline">{locating ? tc.locating : tc.useLocation}</span>
           </button>
         )}

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { fmtAmount } from "@/lib/format";
 import { GuestBar } from "@/components/GuestBar";
-import { HeroSlides } from "@/components/HeroSlides";
+import { BannerCard, HeroSlides } from "@/components/HeroSlides";
 import { JobCard, ACTIVE_STAGES, jobRank } from "@/components/JobCard";
 import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
-import { SetPageTitle } from "@/components/PageTitle";
+import { SetPageTitle, SetTopBarExtra } from "@/components/PageTitle";
 import { Icon } from "@/components/ui";
 import { NearbyJobs } from "@/app/tractor/jobs/NearbyJobs";
 import { MissedWorks } from "@/app/tractor/jobs/MissedWorks";
@@ -12,7 +13,6 @@ import { getContact, getNearbyJobs, getTractorCatalog, getWeather, listBanners, 
 import { servicePhoto, workPhoto } from "@/lib/photos";
 import { tService, type Dict } from "@/lib/i18n";
 import { roleApproved, roleOf } from "@/lib/role";
-import { trimNum } from "@/lib/tractor";
 import type { Booking, TractorCatalog, TractorService, User } from "@/lib/api-types";
 
 const SEASON_FALLBACK = 4;
@@ -31,7 +31,7 @@ function seasonWorks(all: TractorService[]): TractorService[] {
  * - Traktor sahibi (owner or driver at sign-up): the open jobs, the ones they
  *   can take first with "Qəbul et" (first come, first served), then theirs.
  * - Guest: "Traktor çağır" through sign-up.
- * Everyone: the hero is the first slide; the admin's promo banners follow.
+ * Everyone: the hero, then the admin's promo banners as a card (side by side on wide laptops).
  * MARKET (disabled): search, the shelf tiles and the newest listings
  * were here; the assistant, news and weather cards moved to Profil.
  */
@@ -72,38 +72,44 @@ export async function HomeLanding({ user }: { user: User | null }) {
 
   const title = isGuest || role === "farmer" ? t.home.heroTitle : takeable > 0 ? z.nearbyN(takeable) : z.ownerHero;
 
+  const heroFor = (fill: boolean) => (
+    <PhotoHeader
+      fill={fill}
+      src="/photos/hero.jpg"
+      alt=""
+      title={title}
+      subtitle={isGuest || role === "farmer" ? z.heroSub : z.ownerHeroSub}
+    >
+      {canOrder && (
+        <Link href={orderHref()} className="btn btn-accent btn-lg">
+          {z.callTractor}
+          <Icon name="chevronForward" size={18} />
+        </Link>
+      )}
+    </PhotoHeader>
+  );
+
   return (
     <div>
       <SetPageTitle title={t.nav.dashboard} />
-      <HeroSlides
-        banners={banners}
-        hero={
-          <PhotoHeader
-            fill={banners.length > 0}
-            src="/photos/hero.jpg"
-            alt=""
-            title={title}
-            badge={
-              weather?.town ? (
-                <Link href="/weather" className="inline-flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-white/30 bg-[rgba(20,24,14,0.45)] px-3 text-[13px] font-semibold text-white backdrop-blur-sm">
-                  <Icon name="pin" size={14} className="shrink-0" />
-                  <span className="truncate">{weather.town}</span>
-                  <span className="shrink-0">· {Math.round(weather.temperature_c)}°</span>
-                </Link>
-              ) : undefined
-            }
+      {/* The weather sits in the top bar beside the bell, as in the app. */}
+      {weather?.town && (
+        <SetTopBarExtra>
+          <Link
+            href="/weather"
+            className="weather-chip mr-1 inline-flex h-9 min-w-0 max-w-[150px] items-center gap-1 rounded-full border border-[var(--border)] px-3 text-[13px] font-semibold"
           >
-            {canOrder && (
-              <Link href={orderHref()} className="btn btn-accent btn-lg">
-                {z.callTractor}
-                <Icon name="chevronForward" size={18} />
-              </Link>
-            )}
-          </PhotoHeader>
-        }
-      />
+            <Icon name="pin" size={14} className="shrink-0" />
+            <span className="truncate">{weather.town}</span>
+            <span className="shrink-0">· {Math.round(weather.temperature_c)}°</span>
+          </Link>
+        </SetTopBarExtra>
+      )}
+      <HeroSlides banners={banners} hero={heroFor(false)} heroFill={heroFor(true)} />
 
       <PhotoSheet>
+        {/* Below xl the banners are their own card under the hero (the app's layout). */}
+        <BannerCard banners={banners} />
         {isGuest && <GuestBar next="/" />}
 
         {!isGuest && role !== "farmer" && !approved && <ApprovalCard user={user} t={t} />}
@@ -216,7 +222,7 @@ function Season({ catalog, t, orderHref }: { catalog: TractorCatalog; t: Dict; o
             <span className="absolute inset-x-0 bottom-0 h-[100px] bg-[linear-gradient(0deg,var(--photo-fade),rgba(20,24,14,0))]" aria-hidden />
             <span className="absolute inset-x-3 bottom-3 text-white">
               <span className="block truncate text-[15px] font-extrabold">{tService(t, s.slug, s.name)}</span>
-              <span className="block text-xs opacity-90">{t.tarla.avgPerHa(trimNum(s.reference_price_per_ha))}</span>
+              <span className="block text-xs opacity-90">{t.tarla.avgPerHa(fmtAmount(s.reference_price_per_ha))}</span>
             </span>
           </Link>
         ))}

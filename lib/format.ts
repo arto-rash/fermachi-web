@@ -13,12 +13,19 @@ export function fmtMoney(
   if (amount === null || amount === undefined) return "–";
   const ccy = ((currency ?? DEFAULT_CURRENCY) || DEFAULT_CURRENCY).toUpperCase();
   const sym = ccy === "AZN" ? "₼" : ccy;
-  // Whole units unless there are cents (a tractor job is ha × ₼/ha, often
-  // "837.5 ₼"), thousands grouped with a space ("1 200 ₼").
-  const rounded = Math.round(amount * 100) / 100;
+  return `${fmtAmount(amount)} ${sym}`;
+}
+
+/**
+ * A money amount without the sign, the Azerbaijani way and the same in the
+ * app: whole units unless there are cents, a comma before them and a space
+ * between thousands ("837,5", "1 200").
+ */
+export function fmtAmount(amount: number | string | null | undefined): string {
+  if (amount === null || amount === undefined || amount === "") return "–";
+  const rounded = Math.round(Number(amount) * 100) / 100;
   const [int, frac] = (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0$/, "")).split(".");
-  const num = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (frac ? `.${frac}` : "");
-  return `${num} ${sym}`;
+  return int.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (frac ? `,${frac}` : "");
 }
 
 export function fmtCompactMoney(

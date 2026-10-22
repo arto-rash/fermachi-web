@@ -4,14 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/components/LocaleProvider";
-import { usePageTitle } from "@/components/PageTitle";
+import { usePageTitle, useTopBarExtra } from "@/components/PageTitle";
 import { Icon } from "@/components/ui";
 import type { Dict } from "@/lib/i18n";
 
 /**
  * The app bar: the screen's title on the background colour, no border.
- * - Tab screens: title on the left, then WhatsApp (Home only), messages and the
- *   bell on the right, each a 48px target.
+ * - Tab screens: title on the left, then the page's extra (the weather chip
+ *   on Əsas), WhatsApp (Əsas only) and the bell on the right, each a 48px
+ *   target. Same as the app.
  * - Other screens: a back arrow before the title.
  * - Detail screens (an id in the path): back arrow and a centred title.
  */
@@ -27,7 +28,7 @@ const ROUTES: Record<string, RouteInfo> = {
   // HƏRRAC (disabled): "/auctions": { title: (t) => t.nav.auctions },
   // HƏRRAC (disabled): "/auctions/mine": { title: (t) => t.nav.myAuctions },
   "/farms": { title: (t) => t.nav.myFarms },
-  "/equipment": { title: (t) => t.nav.myEquipment },
+  "/equipment": { title: (t) => t.nav.myTractors },
   // MARKET (disabled): "/requests", "/book".
   "/tractor/new": { title: (t) => t.simple.callTractor },
   "/messages": { title: (t) => t.nav.messages, tab: true },
@@ -79,7 +80,7 @@ export function TopBar({
   home: string;
   /** Routes that are tabs for this user: no back arrow, actions shown. */
   tabRoots: string[];
-  /** WhatsApp button, shown on every page. */
+  /** WhatsApp button, shown on Əsas only (as in the app). */
   whatsapp?: ReactNode;
   /** Messages + bell, on tab screens. */
   actions?: ReactNode;
@@ -90,6 +91,7 @@ export function TopBar({
   const router = useRouter();
   const path = usePathname() || "/";
   const pageTitle = usePageTitle();
+  const extra = useTopBarExtra();
   const route = ROUTES[path];
   const isTab = tabRoots.includes(path);
   const isDetail = !route;
@@ -122,7 +124,7 @@ export function TopBar({
       )}
       <h1
         className={`min-w-0 flex-1 truncate text-[17px] font-bold lg:text-xl ${isTab ? "pl-3 lg:pl-0" : ""} ${
-          isDetail ? "text-center lg:text-left" : ""
+          ""
         }`}
       >
         {isHome && !solid ? (
@@ -135,13 +137,13 @@ export function TopBar({
         )}
       </h1>
       <div className="flex shrink-0 items-center">
-        {/* WhatsApp support is reachable from every page. */}
-        {whatsapp}
+        {extra}
+        {/* WhatsApp support sits on Əsas, as in the app; Dəstək and Profil reach it elsewhere. */}
+        {isHome && whatsapp}
         {/* A detail screen keeps the bar to back + title, as in the app; on a
             laptop the inbox stays reachable everywhere. */}
-        <span className={isDetail ? "hidden lg:contents" : "contents"}>{actions}</span>
-        {/* Balances the back arrow so a detail title stays centred. */}
-        {isDetail && !whatsapp && <span className="w-12 lg:hidden" aria-hidden />}
+        {/* Title left, the bell on the right on every screen, as in the app. */}
+        <span className="contents">{actions}</span>
         {desktopActions && <span className="hidden lg:flex items-center gap-2 pl-2">{desktopActions}</span>}
       </div>
     </header>

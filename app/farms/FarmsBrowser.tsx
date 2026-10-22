@@ -98,7 +98,8 @@ function FarmCard({
         {f.primary_crop && (
           <div className="mt-1.5 flex items-center gap-1 truncate text-[13px] text-[var(--muted)]">
             <Icon name="leaf" size={12} className="text-[var(--primary)]" />
-            {f.primary_crop}
+            {/* Capitalised, as in the app ("Buğda"). */}
+            {f.primary_crop.charAt(0).toLocaleUpperCase("az") + f.primary_crop.slice(1)}
           </div>
         )}
         {f.sectors && f.sectors.length > 0 && (

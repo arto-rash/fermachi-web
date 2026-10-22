@@ -15,7 +15,7 @@ export type ConversationRow = {
 };
 
 /**
- * The app's conversation rows: photo, names, the time; unread ones bold, the
+ * The app's conversation rows: photo, names, the last message, the time; unread ones bold, the
  * time green, the count in a green bubble. "page" is the phone list; "rail" is
  * the laptop's side list, where the open chat is highlighted.
  */
@@ -49,13 +49,15 @@ export function ConversationRows({ rows, variant }: { rows: ConversationRow[]; v
               <Avatar name={r.avatarName} src={r.avatarSrc} size={rail ? 42 : 46} />
               <div className="min-w-0 flex-1">
                 <div className={`truncate text-[15px] ${r.unread > 0 ? "font-extrabold" : "font-bold"}`}>{r.title}</div>
-                <div
-                  className={`mt-0.5 truncate text-[13px] ${
-                    r.unread > 0 ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted)]"
-                  }`}
-                >
-                  {r.subtitle}
-                </div>
+                {r.subtitle && (
+                  <div
+                    className={`mt-0.5 truncate text-[13px] ${
+                      r.unread > 0 ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted)]"
+                    }`}
+                  >
+                    {r.subtitle}
+                  </div>
+                )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className={`text-xs ${r.unread > 0 ? "font-bold text-[var(--primary)]" : "text-[var(--muted)]"}`}>{r.time}</span>

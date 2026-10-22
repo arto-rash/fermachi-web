@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/AppShell";
 import { Pagination } from "@/components/Pagination";
-import { Badge, Card, CardHeader, Field, Icon } from "@/components/ui";
+import { Badge, Card, Icon } from "@/components/ui";
+import { tService } from "@/lib/i18n";
 import { getTractorCatalog, listCategories, listEquipment, pickArray } from "@/lib/services";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/locale";
@@ -52,28 +53,24 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
           <EquipmentDialog types={types} functions={functions} works={works} />
         </Card>
       ) : (
-        <div className="grid lg:grid-cols-2 gap-4">
+        <div className="grid gap-3 lg:grid-cols-2">
           {equipment.map((e) => (
-            <Card key={e.id}>
-              <CardHeader
-                title={e.name}
-                subtitle={e.serial_number ? `#${e.serial_number}` : undefined}
-                action={
-                  <div className="flex items-center gap-2">
-                    <Badge tone="green">{e.type_name}</Badge>
-                    <EquipmentDialog types={types} functions={functions} works={works} equipment={e} compact />
-                  </div>
-                }
-              />
-              <div className="p-5 space-y-3 border-t">
-                <Field
-                  label={t.farmer.equipment.functionsLabel}
-                  value={
-                    e.functions.length
-                      ? e.functions.map((f) => f.name).join(", ")
-                      : t.farmer.equipment.none
-                  }
-                />
+            // The app's card: the name with its icon, the type and the works it
+            // does; "Redaktə et" stays a visible button (clearer than a chevron).
+            <Card key={e.id} className="space-y-2.5 p-4">
+              <div className="flex items-start gap-3">
+                <Icon name="tractor" size={20} className="mt-1 shrink-0 text-[var(--primary)]" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[17px] font-extrabold leading-snug">{e.name}</div>
+                  {e.serial_number && <div className="text-[13px] text-[var(--muted)]">#{e.serial_number}</div>}
+                </div>
+                <EquipmentDialog types={types} functions={functions} works={works} equipment={e} compact />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="green">{e.type_name}</Badge>
+                <span className="text-sm text-[var(--muted)]">
+                  {e.functions.length ? e.functions.map((f) => tService(t, f.slug, f.name)).join(", ") : t.farmer.equipment.none}
+                </span>
               </div>
             </Card>
           ))}

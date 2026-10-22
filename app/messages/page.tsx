@@ -13,7 +13,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const { page: pageParam } = await searchParams;
   const page = toPage(pageParam);
   const [user, t, locale, list] = await Promise.all([requireUser(), getT(), getLocale(), getConversations(page, PAGE_SIZE)]);
-  const rows = toRows(list.items, user.id, t.messages.conversation, locale);
+  const rows = toRows(list.items, user.id, t.messages.conversation, locale, { me: t.messages.previewMe, photo: t.messages.previewPhoto });
 
   return (
     <div className="mx-auto max-w-[720px] lg:h-full lg:max-w-none">

@@ -29,7 +29,7 @@ export default async function MessagesLayout({
     // Best-effort: the chat still opens if the list call fails.
     getConversations(1, RAIL_SIZE).catch(() => null),
   ]);
-  const rows = list ? toRows(list.items, user.id, t.messages.conversation, locale) : [];
+  const rows = list ? toRows(list.items, user.id, t.messages.conversation, locale, { me: t.messages.previewMe, photo: t.messages.previewPhoto }) : [];
 
   return (
     <AppShell section={section} user={user}>

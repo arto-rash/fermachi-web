@@ -27,15 +27,30 @@ export const getConversations = cache(async (page: number, perPage: number) => {
   return { items, meta: res.meta };
 });
 
+/** The row's second line: the newest message ("Sən: …", or a photo), as in the app. */
+function preview(c: Conversation, meId: number, labels: { me: string; photo: string }): string {
+  const m = c.last_message;
+  if (!m) return "";
+  const text = m.body?.trim() || (m.has_attachment ? labels.photo : "");
+  if (!text) return "";
+  return m.sender_id === meId ? `${labels.me}: ${text}` : text;
+}
+
 /** What a list row shows, worked out on the server. */
-export function toRows(items: Conversation[], meId: number, fallback: string, locale: Locale): ConversationRow[] {
+export function toRows(
+  items: Conversation[],
+  meId: number,
+  fallback: string,
+  locale: Locale,
+  labels: { me: string; photo: string },
+): ConversationRow[] {
   return items.map((c) => {
     const other = counterparty(c, meId);
     const title = threadTitle(c, meId, fallback);
     return {
       id: c.id,
       title,
-      subtitle: c.subject || title,
+      subtitle: preview(c, meId, labels),
       avatarName: other?.name ?? title,
       avatarSrc: other?.avatar_url ?? null,
       unread: c.unread_count ?? 0,

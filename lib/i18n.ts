@@ -654,6 +654,9 @@ const az = {
     waitingOwnerSub: "İlk qəbul edən traktor sahibi gələcək, sənə bildiriş gələcək.",
     tookIt: (name: string) => `${name} işi götürdü`,
     openJobsSub: (n: number) => `${n} açıq iş. Götürə bildiklərin əvvəldədir.`,
+    openJobsN: (n: number) => `${n} açıq iş`,
+    heroSub: "Yaxınlıqdakı traktor sahibi qəbul edən kimi gəlir.",
+    ownerHeroSub: "İlk qəbul edən işi götürür.",
   },
   // KISS-END
   tarla: {
@@ -802,7 +805,7 @@ const az = {
     submitting: "Göndərilir…",
     loading: "Yüklənir…",
     search: "Axtar",
-    seeAll: "Hamısını gör",
+    seeAll: "Hamısı",
     optional: "ixtiyari",
     required: "* tələb olunur",
     yes: "Bəli",
@@ -2251,6 +2254,8 @@ const az = {
     summary: (from: number, to: number, total: number) => `${total} nəticədən ${from}–${to}`,
   },
   messages: {
+    previewMe: "Sən",
+    previewPhoto: "📷 Şəkil",
     title: "Mesajlar",
     subtitle: "Sifarişlərinizlə bağlı söhbətlər.",
     conversation: "Söhbət",
@@ -3318,6 +3323,9 @@ const en: typeof az = {
     waitingOwnerSub: "The first tractor owner to take it will come. We'll let you know.",
     tookIt: (name: string) => `${name} took the job`,
     openJobsSub: (n: number) => (n === 1 ? "1 open job. The ones you can take come first." : `${n} open jobs. The ones you can take come first.`),
+    openJobsN: (n: number) => (n === 1 ? "1 open job" : `${n} open jobs`),
+    heroSub: "A tractor owner nearby takes it and comes.",
+    ownerHeroSub: "The first to take a job gets it.",
   },
   // KISS-END
   tarla: {
@@ -3466,7 +3474,7 @@ const en: typeof az = {
     submitting: "Submitting…",
     loading: "Loading…",
     search: "Search",
-    seeAll: "See all",
+    seeAll: "All",
     optional: "optional",
     required: "* required",
     yes: "Yes",
@@ -4916,6 +4924,8 @@ const en: typeof az = {
     summary: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
   },
   messages: {
+    previewMe: "You",
+    previewPhoto: "📷 Photo",
     title: "Messages",
     subtitle: "Conversations tied to your bookings.",
     conversation: "Conversation",
@@ -5985,6 +5995,9 @@ const ru: typeof az = {
     waitingOwnerSub: "Приедет первый принявший владелец трактора. Мы сообщим вам.",
     tookIt: (name: string) => `${name} принял(а) работу`,
     openJobsSub: (n: number) => `Открытых работ: ${n}. Те, что можно принять, сверху.`,
+    openJobsN: (n: number) => `Открытых работ: ${n}`,
+    heroSub: "Владелец трактора рядом примет заказ и приедет.",
+    ownerHeroSub: "Кто первым примет, тот и берёт работу.",
   },
   // KISS-END
   tarla: {
@@ -6133,7 +6146,7 @@ const ru: typeof az = {
     submitting: "Отправка…",
     loading: "Загрузка…",
     search: "Поиск",
-    seeAll: "Показать все",
+    seeAll: "Все",
     optional: "необязательно",
     required: "* обязательно",
     yes: "Да",
@@ -7582,6 +7595,8 @@ const ru: typeof az = {
     summary: (from: number, to: number, total: number) => `${from}–${to} из ${total}`,
   },
   messages: {
+    previewMe: "Вы",
+    previewPhoto: "📷 Фото",
     title: "Сообщения",
     subtitle: "Переписки, связанные с вашими заказами.",
     conversation: "Переписка",
