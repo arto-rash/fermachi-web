@@ -80,12 +80,12 @@ export function NearbyJobs({
                 <Link href={`/bookings/${b.id}`} className="truncate text-[15px] font-extrabold hover:underline">
                   {name(b)}
                 </Link>
-                {b.distance_km != null && <span className="shrink-0 text-xs font-bold text-[var(--muted)]">{j.distance(trimNum(b.distance_km))}</span>}
+                {total(b) != null && <span className="display shrink-0 text-xl">{fmtMoney(total(b))}</span>}
               </div>
               <div className="truncate text-xs text-[var(--muted)]">
-                {[where(b), total(b) != null ? fmtMoney(total(b)) : null].filter(Boolean).join(" · ")}
+                {[where(b), b.distance_km != null ? j.distance(trimNum(b.distance_km)) : null].filter(Boolean).join(" · ")}
               </div>
-              <TakeJob job={b} whatsapp={whatsapp} />
+              <TakeJob job={b} whatsapp={whatsapp} compact />
             </div>
           </div>
         ))}
@@ -131,7 +131,7 @@ export function NearbyJobs({
                 </div>
                 <div className="mt-0.5 text-[13px] text-[var(--muted)]">{where(b)}</div>
                 <div className="mt-3.5 flex items-start gap-2.5">
-                  <TakeJob job={b} whatsapp={whatsapp} big />
+                  <TakeJob job={b} whatsapp={whatsapp} big compact />
                   <Link href={`/bookings/${b.id}`} className="btn btn-outline shrink-0">
                     {z.details}
                   </Link>

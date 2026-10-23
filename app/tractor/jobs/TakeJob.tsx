@@ -13,7 +13,18 @@ import { takeJobAction } from "../actions";
  * First come, first served: "Qəbul et" on a job my tractor can take, else
  * why not, and (when the reason is distance or the work) WhatsApp to ask us.
  */
-export function TakeJob({ job, whatsapp, big = false }: { job: Booking; whatsapp?: string | null; big?: boolean }) {
+export function TakeJob({
+  job,
+  whatsapp,
+  big = false,
+  compact = false,
+}: {
+  job: Booking;
+  whatsapp?: string | null;
+  big?: boolean;
+  /** In a list: the WhatsApp ask as one small muted link, no number. */
+  compact?: boolean;
+}) {
   const t = useT();
   const z = t.simple;
   const router = useRouter();
@@ -71,7 +82,13 @@ export function TakeJob({ job, whatsapp, big = false }: { job: Booking; whatsapp
       ) : (
         <p className="text-[var(--muted)]">{text}</p>
       )}
-      {reason !== "not_approved" && digits && (
+      {reason !== "not_approved" && digits && compact && (
+        <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--primary)]">
+          <Icon name="whatsapp" size={14} />
+          {z.askWhatsAppShort}
+        </a>
+      )}
+      {reason !== "not_approved" && digits && !compact && (
         <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--whatsapp)] text-white">
             <Icon name="whatsapp" size={15} />
