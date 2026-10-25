@@ -1,7 +1,6 @@
 import { HistoryCard } from "@/components/admin/HistoryCard";
 import { PageHeader } from "@/components/AppShell";
-import { SupportComposer } from "@/components/SupportComposer";
-import { SupportConversation } from "@/components/SupportConversation";
+import { SupportChat } from "@/components/SupportChat";
 import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
 import { adminGetSupportThread } from "@/lib/services";
@@ -54,23 +53,25 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
       ) : null}
 
       <Card className="overflow-hidden p-0">
-        <SupportConversation
+        <SupportChat
           messages={thread.messages ?? []}
           currentUserId={admin.id}
           emptyText={t.support.adminEmptyThread}
           locale={locale}
+          composer={
+            resolved
+              ? undefined
+              : {
+                  action: replySupportAction.bind(null, threadId),
+                  uploadAction: uploadSupportImageAction,
+                  placeholder: t.support.replyPlaceholder,
+                  sendLabel: t.support.send,
+                  attachLabel: t.messages.attachImage,
+                  quickReplies: t.support.quickReplies,
+                  quickRepliesLabel: t.support.quickRepliesLabel,
+                }
+          }
         />
-        {!resolved && (
-          <SupportComposer
-            action={replySupportAction.bind(null, threadId)}
-            uploadAction={uploadSupportImageAction}
-            placeholder={t.support.replyPlaceholder}
-            sendLabel={t.support.send}
-            attachLabel={t.messages.attachImage}
-            quickReplies={t.support.quickReplies}
-            quickRepliesLabel={t.support.quickRepliesLabel}
-          />
-        )}
       </Card>
 
       <div className="mt-6">

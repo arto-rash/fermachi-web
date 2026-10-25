@@ -10,7 +10,7 @@ import { Sheet } from "@/components/Sheet";
 import { relative } from "@/lib/format";
 import { tService } from "@/lib/i18n";
 import type { ApprovalState, TractorAccount } from "@/lib/api-types";
-import { trimNum } from "@/lib/tractor";
+import { tractorLabel, trimNum } from "@/lib/tractor";
 import { decideTractorAction, documentUrlAction } from "./actions";
 
 const TONE: Record<ApprovalState, BadgeTone> = { none: "gray", pending: "amber", approved: "green", rejected: "red" };
@@ -71,6 +71,7 @@ export function TractorAccountCard({ account: a, linkUser = true }: { account: T
             [A.drivesSelf, a.owner.drives_self ? A.yes : A.no],
             [A.tractors, String(a.owner.tractors)],
           ]}
+          extra={<TractorList tractors={a.owner.tractor_list ?? []} />}
           docs={
             <>
               {a.owner.has_id_document && <DocButton userId={u.id} kind="id" label={A.idDocument} />}
@@ -121,6 +122,7 @@ function Side({
   reason,
   actions,
   docs,
+  extra,
 }: {
   title: string;
   badge: React.ReactNode;
@@ -128,6 +130,7 @@ function Side({
   photo?: string | null;
   photoLabel?: string;
   docs?: React.ReactNode;
+  extra?: React.ReactNode;
   since: string | null;
   reason: string | null;
   actions: React.ReactNode;
@@ -148,6 +151,7 @@ function Side({
           </div>
         ))}
       </dl>
+      {extra}
       {photo && (
         <a href={photo} target="_blank" rel="noreferrer" className="block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -158,6 +162,48 @@ function Side({
       {reason && <p className="text-sm text-[var(--danger)]">{t.accountTypes.reason(reason)}</p>}
       {actions}
     </div>
+  );
+}
+
+/** The owner's tractors as entered: photo, make and model, year, power, plate. */
+function TractorList({ tractors }: { tractors: NonNullable<NonNullable<TractorAccount["owner"]>["tractor_list"]> }) {
+  const t = useT();
+  if (tractors.length === 0) return null;
+  return (
+    <ul className="space-y-2">
+      {tractors.map((e) => (
+        <li key={e.id} className="flex gap-3 rounded-lg bg-[var(--border-soft)] p-2.5">
+          {e.photo_url ? (
+            <a href={e.photo_url} target="_blank" rel="noreferrer" className="shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={e.photo_url} alt="" className="h-16 w-16 rounded-md object-cover" />
+            </a>
+          ) : (
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-[var(--card)] text-[var(--muted)]">
+              <Icon name="tractor" size={26} />
+            </span>
+          )}
+          <div className="min-w-0 flex-1 text-sm">
+            <div className="font-bold">{tractorLabel(e)}</div>
+            {tractorLabel(e) !== e.name && <div className="text-[var(--muted)]">{e.name}</div>}
+            {e.year != null && <div className="text-[var(--muted)]">{e.year}</div>}
+            {e.plate_number && (
+              <div>
+                <span className="text-[var(--muted)]">{t.tractorForm.plate}: </span>
+                <span className="font-medium">{e.plate_number}</span>
+              </div>
+            )}
+            {e.serial_number && e.serial_number !== e.plate_number && (
+              <div>
+                <span className="text-[var(--muted)]">{t.auction.serialNumber}: </span>
+                <span className="font-medium">{e.serial_number}</span>
+              </div>
+            )}
+            {e.notes && <p className="mt-1 break-words text-[var(--muted)]">{e.notes}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -208,11 +254,11 @@ function Decide({ userId, side, both = false }: { userId: number; side: "owner" 
 
   return (
     <div className="flex gap-2 pt-1">
-      <button type="button" disabled={pending} onClick={() => setRejecting(true)} className="btn btn-outline flex-1 justify-center disabled:opacity-50">
+      <button type="button" disabled={pending} onClick={() => setRejecting(true)} className="btn btn-outline shrink-0 justify-center disabled:opacity-50">
         <Icon name="closeCircle" size={18} />
         {A.reject}
       </button>
-      <button type="button" disabled={pending} onClick={() => decide("approve")} className="btn btn-primary flex-1 justify-center disabled:opacity-50">
+      <button type="button" disabled={pending} onClick={() => decide("approve")} className="btn btn-primary min-w-0 flex-1 justify-center whitespace-nowrap disabled:opacity-50">
         <Icon name="checkCircle" size={18} />
         {both ? A.approveBoth : A.approve}
       </button>

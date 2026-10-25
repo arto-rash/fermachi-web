@@ -1,14 +1,18 @@
 "use client";
 
 import { type ChangeEvent, useRef, useState, useTransition } from "react";
+import { useT } from "@/components/LocaleProvider";
 import { shrinkImage } from "@/lib/image-resize";
 
 type UploadResult = { ok: true; url: string } | { ok: false; message: string };
 
 /**
  * Client composer. The parent passes a bound server action (member send or admin
- * reply) plus an image-upload action; on submit we call it and clear the box. The
- * page revalidates server-side. Supports an optional image attachment (#30).
+ * reply) plus an image-upload action. On send the box clears at once and
+ * `onSending` shows the message in the thread while the server catches up; a
+ * failed send puts the text back. Enter sends only with a real keyboard: on a
+ * phone, return is a new line and the button sends. Supports an optional image
+ * attachment (#30).
  */
 export function SupportComposer({
   action,
@@ -18,6 +22,7 @@ export function SupportComposer({
   attachLabel,
   quickReplies,
   quickRepliesLabel,
+  onSending,
 }: {
   action: (body: string, attachmentUrl?: string | null) => Promise<void>;
   uploadAction: (formData: FormData) => Promise<UploadResult>;
@@ -27,11 +32,15 @@ export function SupportComposer({
   /** Admin only: stock phrases a tap drops into the box (still editable). */
   quickReplies?: string[];
   quickRepliesLabel?: string;
+  /** Shows the message in the thread straight away (inside the send transition). */
+  onSending?: (body: string, attachmentUrl: string | null) => void;
 }) {
+  const t = useT();
   const [body, setBody] = useState("");
+  const [error, setError] = useState(false);
   const [attachment, setAttachment] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [pending, start] = useTransition();
+  const [, start] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
@@ -61,11 +70,20 @@ export function SupportComposer({
 
   const submit = () => {
     const b = body.trim();
-    if ((!b && !attachment) || pending || uploading) return;
+    if ((!b && !attachment) || uploading) return;
+    const att = attachment;
+    setBody("");
+    setAttachment(null);
+    setError(false);
     start(async () => {
-      await action(b, attachment);
-      setBody("");
-      setAttachment(null);
+      onSending?.(b, att);
+      try {
+        await action(b, att);
+      } catch {
+        setBody(b);
+        setAttachment(att);
+        setError(true);
+      }
     });
   };
 
@@ -133,19 +151,21 @@ export function SupportComposer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            // A phone's return key (and Enter while composing a word) is a new line.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
               e.preventDefault();
               submit();
             }
           }}
           placeholder={placeholder}
           rows={1}
-          className="min-h-[40px] flex-1 resize-none rounded-lg border px-3 py-2 text-sm"
+          className="max-h-40 min-h-[40px] flex-1 resize-none rounded-lg border px-3 py-2 text-sm [field-sizing:content]"
         />
-        <button type="submit" disabled={(!body.trim() && !attachment) || pending || uploading} className="btn btn-sm">
+        <button type="submit" disabled={(!body.trim() && !attachment) || uploading} className="btn btn-sm">
           {sendLabel}
         </button>
       </form>
+      {error && <p className="mt-2 text-sm text-[var(--danger)]">{t.external.somethingWrong}</p>}
     </div>
   );
 }

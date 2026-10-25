@@ -1,7 +1,6 @@
 import { PageHeader } from "@/components/AppShell";
 import { ContactCard } from "@/components/ContactCard";
-import { SupportComposer } from "@/components/SupportComposer";
-import { SupportConversation } from "@/components/SupportConversation";
+import { SupportChat } from "@/components/SupportChat";
 import { SupportRatePrompt } from "@/components/SupportRatePrompt";
 import { Card } from "@/components/ui";
 import { getLocale, getT } from "@/lib/locale";
@@ -35,23 +34,24 @@ export default async function SupportPage() {
       <PageHeader title={t.support.title} subtitle={t.support.subtitle} />
       {contact && <ContactCard contact={contact} title={t.support.contactTitle} />}
       <Card className="overflow-hidden p-0">
-        <SupportConversation
+        <SupportChat
           messages={thread.messages ?? []}
           currentUserId={user.id}
           emptyText={t.support.emptyHint}
           locale={locale}
+          composer={
+            thread.status === "resolved"
+              ? undefined
+              : {
+                  action: sendSupportMessageAction,
+                  uploadAction: uploadSupportImageAction,
+                  placeholder: t.support.inputPlaceholder,
+                  sendLabel: t.support.send,
+                  attachLabel: t.messages.attachImage,
+                }
+          }
         />
-        {thread.status === "resolved" ? (
-          thread.rating ? null : <SupportRatePrompt />
-        ) : (
-          <SupportComposer
-            action={sendSupportMessageAction}
-            uploadAction={uploadSupportImageAction}
-            placeholder={t.support.inputPlaceholder}
-            sendLabel={t.support.send}
-            attachLabel={t.messages.attachImage}
-          />
-        )}
+        {thread.status === "resolved" && !thread.rating && <SupportRatePrompt />}
       </Card>
     </div>
   );

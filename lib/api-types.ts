@@ -1233,6 +1233,19 @@ export interface TractorAccount {
     has_id_document: boolean;
     drives_self: boolean;
     tractors: number;
+    /** Each tractor as the owner entered it, to check before approving. */
+    tractor_list?: {
+      id: number;
+      name: string;
+      make: string | null;
+      model: string | null;
+      year: number | null;
+      horsepower: number | null;
+      plate_number: string | null;
+      serial_number: string | null;
+      photo_url: string | null;
+      notes: string | null;
+    }[];
     reviewed_at: string | null;
     rejection_reason: string | null;
     submitted_at: string | null;

@@ -24,7 +24,7 @@ export function SupportConversation({
         return (
           <div key={m.id} className={`flex flex-col ${mine ? "items-end self-end" : "items-start self-start"}`} style={{ maxWidth: "82%" }}>
             <div
-              className={`rounded-2xl px-3 py-2 text-sm ${mine ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--border-soft)] text-[var(--foreground)]"}`}
+              className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${mine ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--border-soft)] text-[var(--foreground)]"}`}
             >
               {m.attachment_url && (
                 // eslint-disable-next-line @next/next/no-img-element
