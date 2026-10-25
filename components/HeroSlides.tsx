@@ -49,7 +49,7 @@ export function BannerCard({ banners }: { banners: Banner[] }) {
     <div className="banner-card mb-6 xl:hidden">
       <Slider
         className="aspect-video rounded-[20px]"
-        dotsClassName="bottom-2 justify-center"
+        dotsClassName="top-3 justify-end px-3"
         slides={banners.map((b, i) => <BannerSlide key={b.id} banner={b} eager={i === 0} />)}
         links={banners}
       />
