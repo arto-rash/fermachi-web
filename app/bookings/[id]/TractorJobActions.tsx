@@ -6,7 +6,7 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 import { Card, Icon, InfoRow, type IconName } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
 import { fmtDate, fmtMoney } from "@/lib/format";
-import type { Booking } from "@/lib/api-types";
+import type { BankDetails as Bank, Booking } from "@/lib/api-types";
 import { trimNum } from "@/lib/tractor";
 import { startAction, withdrawAction } from "../actions";
 import { confirmDoneAction, reviewBookingAction } from "./actions";
@@ -20,7 +20,18 @@ import { Panels, type Panel } from "./BookingDetailView";
  * `part="main"`: the one next step (for the card at the top);
  * `part="more"`: calling the farmer, cancelling, backing out (at the foot).
  */
-export function TractorJobActions({ job: b, meId, part = "main" }: { job: Booking; meId: number; part?: "main" | "more" }) {
+export function TractorJobActions({
+  job: b,
+  meId,
+  part = "main",
+  bank = null,
+}: {
+  job: Booking;
+  meId: number;
+  part?: "main" | "more";
+  /** Our account for a bank transfer (the farmer's pay sheet). */
+  bank?: Bank | null;
+}) {
   const t = useT();
   const j = t.tractorJob;
   const B = t.booking;
@@ -78,7 +89,7 @@ export function TractorJobActions({ job: b, meId, part = "main" }: { job: Bookin
     if (role === "customer" && !b.is_paid) items.push(<div key="payFee">{btn(B.payCancellationFee, "card", () => setPanel("pay"))}</div>);
   }
   if (role === "customer" && stage === "awaiting_funding")
-    items.push(<div key="pay">{btn(t.simple.payByCard(fmtMoney(b.total_due ?? b.agreed_price, b.currency, locale)), "card", () => setPanel("pay"))}</div>);
+    items.push(<div key="pay">{btn(`${t.tractorPay.pay} ${fmtMoney(b.total_due ?? b.agreed_price, b.currency, locale)}`, "card", () => setPanel("pay"))}</div>);
   if (role === "customer" && stage === "awaiting_confirmation")
     items.push(<div key="confirm">{btn(t.simple.confirmWork, "checkDone", () => setConfirm("done"))}</div>);
   if (works && stage === "ready")
@@ -101,9 +112,9 @@ export function TractorJobActions({ job: b, meId, part = "main" }: { job: Bookin
   // Everyone to rate, in one sheet.
   const toRate = stage === "completed" ? (b.review_targets ?? []).filter((r) => !r.reviewed) : [];
   if (toRate.length > 0) items.push(<div key="review">{btn(t.simple.rateIt, "star", () => setReviewing(true))}</div>);
-  if (role === "customer" && ["open", "needs_operator", "awaiting_funding", "ready"].includes(stage))
+  if (role === "customer" && ["open", "needs_operator", "awaiting_funding", "awaiting_bank", "ready"].includes(stage))
     more.push(<div key="cancel">{btn(B.cancel, "closeCircle", () => setPanel("cancel"), "danger")}</div>);
-  if (role === "provider" && ["needs_operator", "awaiting_funding", "ready"].includes(stage))
+  if (role === "provider" && ["needs_operator", "awaiting_funding", "awaiting_bank", "ready"].includes(stage))
     more.push(<div key="withdraw">{btn(j.withdrawJob, "logout", () => setConfirm("withdraw"), "outline")}</div>);
 
   const shown = part === "main" ? items : more;
@@ -112,7 +123,7 @@ export function TractorJobActions({ job: b, meId, part = "main" }: { job: Bookin
     <div className="space-y-2">
       {shown}
       {error && !panel && <p className="text-sm text-[var(--danger)]">{error}</p>}
-      <Panels panel={panel} booking={b} meId={meId} pending={pending} error={error} onClose={() => setPanel(null)} run={run} />
+      <Panels panel={panel} booking={b} meId={meId} pending={pending} error={error} onClose={() => setPanel(null)} run={run} bank={bank} />
       {reviewing && <ReviewSheet job={b} targets={toRate} onClose={() => setReviewing(false)} />}
       <Sheet
         open={confirm != null}

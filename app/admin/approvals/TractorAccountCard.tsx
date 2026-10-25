@@ -9,9 +9,11 @@ import type { BadgeTone } from "@/components/StatusBadge";
 import { Sheet } from "@/components/Sheet";
 import { relative } from "@/lib/format";
 import { tService } from "@/lib/i18n";
-import type { ApprovalState, TractorAccount } from "@/lib/api-types";
+import type { ActionResult } from "@/lib/action-result";
+import type { ApprovalState, ApprovalTractor, EquipmentApproval, TractorAccount } from "@/lib/api-types";
+import { EquipmentApprovalBadge } from "@/components/EquipmentApproval";
 import { tractorLabel, trimNum } from "@/lib/tractor";
-import { decideTractorAction, documentUrlAction } from "./actions";
+import { decideEquipmentAction, decideTractorAction, documentUrlAction, texpasportUrlAction } from "./actions";
 
 const TONE: Record<ApprovalState, BadgeTone> = { none: "gray", pending: "amber", approved: "green", rejected: "red" };
 
@@ -21,7 +23,16 @@ const TONE: Record<ApprovalState, BadgeTone> = { none: "gray", pending: "amber",
  * reason the member sees) for whichever is waiting. Used by the approvals
  * queue and the user page.
  */
-export function TractorAccountCard({ account: a, linkUser = true }: { account: TractorAccount; linkUser?: boolean }) {
+export function TractorAccountCard({
+  account: a,
+  linkUser = true,
+  showTractors = true,
+}: {
+  account: TractorAccount;
+  linkUser?: boolean;
+  /** The user page lists the tractors in its own section. */
+  showTractors?: boolean;
+}) {
   const t = useT();
   const A = t.adminTractor;
   const s = t.accountTypes;
@@ -30,6 +41,7 @@ export function TractorAccountCard({ account: a, linkUser = true }: { account: T
     ({ none: s.statusNone, pending: s.statusPending, approved: s.statusApproved, rejected: s.statusRejected })[x];
   const u = a.user;
   const profile = a.operator?.profile;
+  const tractors = a.tractor_list ?? a.owner?.tractor_list ?? [];
 
   const head = (
     <div className="flex items-center gap-3">
@@ -71,7 +83,7 @@ export function TractorAccountCard({ account: a, linkUser = true }: { account: T
             [A.drivesSelf, a.owner.drives_self ? A.yes : A.no],
             [A.tractors, String(a.owner.tractors)],
           ]}
-          extra={<TractorList tractors={a.owner.tractor_list ?? []} />}
+          extra={showTractors ? <TractorList tractors={tractors} /> : null}
           docs={
             <>
               {a.owner.has_id_document && <DocButton userId={u.id} kind="id" label={A.idDocument} />}
@@ -107,6 +119,14 @@ export function TractorAccountCard({ account: a, linkUser = true }: { account: T
           // Sent together with the owner side: decided with it.
           actions={a.operator.status === "pending" && !(a.owner?.drives_self && a.owner.status === "pending") ? <Decide userId={u.id} side="operator" /> : null}
         />
+      )}
+
+      {/* An operator-only account can own a tractor too. */}
+      {showTractors && !a.owner && tractors.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-[var(--border)] p-3">
+          <div className="font-semibold">{A.tractors}</div>
+          <TractorList tractors={tractors} />
+        </div>
       )}
     </Card>
   );
@@ -166,7 +186,7 @@ function Side({
 }
 
 /** The owner's tractors as entered: photo, make and model, year, power, plate. */
-function TractorList({ tractors }: { tractors: NonNullable<NonNullable<TractorAccount["owner"]>["tractor_list"]> }) {
+function TractorList({ tractors }: { tractors: ApprovalTractor[] }) {
   const t = useT();
   if (tractors.length === 0) return null;
   return (
@@ -200,6 +220,7 @@ function TractorList({ tractors }: { tractors: NonNullable<NonNullable<TractorAc
               </div>
             )}
             {e.notes && <p className="mt-1 break-words text-[var(--muted)]">{e.notes}</p>}
+            <TractorCheck id={e.id} status={e.approval_status} reason={e.approval_reason} hasTexpasport={e.has_texpasport} />
           </div>
         </li>
       ))}
@@ -207,8 +228,51 @@ function TractorList({ tractors }: { tractors: NonNullable<NonNullable<TractorAc
   );
 }
 
-/** Opens a private ID card or licence through a link that expires in minutes. */
-function DocButton({ userId, kind, label }: { userId: number; kind: "id" | "licence"; label: string }) {
+/**
+ * One tractor's check: its state, the texpasport, and approve / reject while
+ * it waits. Also on the admin user page.
+ */
+export function TractorCheck({
+  id,
+  status,
+  reason,
+  hasTexpasport,
+}: {
+  id: number;
+  status?: EquipmentApproval | null;
+  reason?: string | null;
+  hasTexpasport?: boolean;
+}) {
+  const t = useT();
+  const c = t.tractorCheck;
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <EquipmentApprovalBadge status={status} t={t} showApproved />
+        {hasTexpasport ? (
+          <DocButton label={c.texpasport} open={() => texpasportUrlAction(id)} />
+        ) : (
+          <span className="text-xs font-semibold text-[var(--amber)]">{c.noTexpasport}</span>
+        )}
+      </div>
+      {status === "rejected" && reason && <p className="text-sm text-[var(--danger)]">{t.accountTypes.reason(reason)}</p>}
+      {status === "pending" && <Decide small decide={(d, r) => decideEquipmentAction(id, d, r)} />}
+    </div>
+  );
+}
+
+/** Opens a private document (ID card, licence, texpasport) through a link that expires in minutes. */
+function DocButton({
+  userId,
+  kind,
+  label,
+  open,
+}: {
+  userId?: number;
+  kind?: "id" | "licence";
+  label: string;
+  open?: () => Promise<ActionResult & { url?: string }>;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -219,7 +283,7 @@ function DocButton({ userId, kind, label }: { userId: number; kind: "id" | "lice
         className="btn btn-outline btn-sm"
         onClick={() =>
           start(async () => {
-            const r = await documentUrlAction(userId, kind);
+            const r = open ? await open() : await documentUrlAction(userId!, kind!);
             if (r.ok && r.url) window.open(r.url, "_blank", "noopener");
             else setError(r.ok ? null : r.message);
           })
@@ -233,7 +297,21 @@ function DocButton({ userId, kind, label }: { userId: number; kind: "id" | "lice
   );
 }
 
-function Decide({ userId, side, both = false }: { userId: number; side: "owner" | "operator"; both?: boolean }) {
+function Decide({
+  userId,
+  side,
+  both = false,
+  decide: custom,
+  small = false,
+}: {
+  /** Inside a tractor row: smaller buttons. */
+  small?: boolean;
+  userId?: number;
+  side?: "owner" | "operator";
+  both?: boolean;
+  /** Something else to decide (a tractor); defaults to the account side. */
+  decide?: (decision: "approve" | "reject", reason?: string) => Promise<ActionResult>;
+}) {
   const t = useT();
   const A = t.adminTractor;
   const router = useRouter();
@@ -245,7 +323,8 @@ function Decide({ userId, side, both = false }: { userId: number; side: "owner" 
   function decide(decision: "approve" | "reject") {
     setError(null);
     start(async () => {
-      const r = await decideTractorAction(userId, side, decision, decision === "reject" ? reason.trim() : undefined);
+      const why = decision === "reject" ? reason.trim() : undefined;
+      const r = custom ? await custom(decision, why) : await decideTractorAction(userId!, side!, decision, why);
       if (!r.ok) return setError(r.message);
       setRejecting(false);
       router.refresh();
@@ -254,11 +333,16 @@ function Decide({ userId, side, both = false }: { userId: number; side: "owner" 
 
   return (
     <div className="flex gap-2 pt-1">
-      <button type="button" disabled={pending} onClick={() => setRejecting(true)} className="btn btn-outline shrink-0 justify-center disabled:opacity-50">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => setRejecting(true)}
+        className={`btn btn-outline shrink-0 justify-center disabled:opacity-50 ${small ? "btn-sm" : ""}`}
+      >
         <Icon name="closeCircle" size={18} />
         {A.reject}
       </button>
-      <button type="button" disabled={pending} onClick={() => decide("approve")} className="btn btn-primary min-w-0 flex-1 justify-center whitespace-nowrap disabled:opacity-50">
+      <button type="button" disabled={pending} onClick={() => decide("approve")} className={`btn btn-primary min-w-0 flex-1 justify-center whitespace-nowrap disabled:opacity-50 ${small ? "btn-sm" : ""}`}>
         <Icon name="checkCircle" size={18} />
         {both ? A.approveBoth : A.approve}
       </button>

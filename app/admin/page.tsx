@@ -45,7 +45,12 @@ export default async function AdminInboxPage() {
           <Stat label={o.totalBookings} value={stats?.bookings?.total ?? 0} hint={o.activeHint(stats?.bookings?.in_progress ?? 0)} />
         </Link>
         <Link href="/admin/payments" className="block press">
-          <Stat label={o.gmv} value={fmtCompactMoney(stats?.payments?.completed_total ?? 0, undefined, locale)} />
+          <Stat
+            label={o.gmv}
+            value={fmtCompactMoney(stats?.payments?.completed_total ?? 0, undefined, locale)}
+            // Cash tractor jobs: the commission owners still owe us.
+            hint={(stats?.payments?.commission_owed_total ?? 0) > 0 ? `${t.adminEdit.commissionOwed}: ${fmtMoney(stats?.payments?.commission_owed_total ?? 0, undefined, locale)}` : undefined}
+          />
         </Link>
         <Link href="/admin/payments?status=held" className="block press">
           <Stat label={o.inEscrow} value={fmtMoney(stats?.payments?.pending_total ?? 0, undefined, locale)} />

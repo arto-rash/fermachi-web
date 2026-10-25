@@ -94,6 +94,7 @@ export function PlacePicker({
             <FarmMap
               key={place.draw ? "draw" : "pin"}
               mode={place.draw ? "polygon" : "point"}
+              locate
               height={300}
               initialPoint={place.draw ? null : place.pin}
               initialBoundary={place.draw ? place.boundary : null}

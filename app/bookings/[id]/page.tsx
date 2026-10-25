@@ -35,7 +35,18 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
   if (booking.kind === "tractor_job") {
     // OFFERS (disabled): the offers and the owner's driver candidates were loaded here.
     // A tractor owner who can't take an open job is pointed to WhatsApp.
-    const contact = booking.stage === "open" && booking.my_role !== "customer" ? await getContact().catch(() => null) : null;
+    // The farmer paying by bank transfer needs our account details.
+    const paying = booking.my_role === "customer" && ["awaiting_funding", "awaiting_bank", "cancelled"].includes(booking.stage ?? "");
+    const contact =
+      (booking.stage === "open" && booking.my_role !== "customer") || paying ? await getContact().catch(() => null) : null;
+    const bank = paying && contact
+      ? {
+          bank_name: contact.bank_name ?? null,
+          bank_iban: contact.bank_iban ?? null,
+          bank_recipient: contact.bank_recipient ?? null,
+          bank_voen: contact.bank_voen ?? null,
+        }
+      : null;
     // The work's uploaded photo, if an admin set one (best-effort).
     const uploaded = await getTractorCatalog()
       .then((c) => c.data.find((s) => s.category_id === booking.category?.id)?.image_url ?? null)
@@ -49,7 +60,8 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
           booking={booking}
           me={user}
           conversationId={conversationId}
-          whatsapp={contact?.whatsapp || contact?.phone || null}
+          whatsapp={booking.stage === "open" ? contact?.whatsapp || contact?.phone || null : null}
+          bank={bank}
           photo={workPhoto(booking.category?.slug, uploaded)}
         />
       </div>

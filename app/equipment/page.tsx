@@ -9,6 +9,7 @@ import { PAGE_SIZE, toPage } from "@/lib/pagination";
 import { EquipmentDialog } from "./EquipmentDialog";
 import { BecomeOwner } from "./BecomeOwner";
 import { roleOf } from "@/lib/role";
+import { EquipmentApprovalBadge } from "@/components/EquipmentApproval";
 
 export const dynamic = "force-dynamic";
 
@@ -68,10 +69,21 @@ export default async function MyEquipment({ searchParams }: { searchParams: Prom
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="green">{e.type_name}</Badge>
+                {e.type_slug === "tractor" && <EquipmentApprovalBadge status={e.approval_status} t={t} />}
                 <span className="text-sm text-[var(--muted)]">
                   {e.functions.length ? e.functions.map((f) => tService(t, f.slug, f.name)).join(", ") : t.farmer.equipment.none}
                 </span>
               </div>
+              {/* The admin's check: why it was turned down, or that it is waiting. */}
+              {e.type_slug === "tractor" && e.approval_status === "rejected" && e.approval_reason && (
+                <p className="text-sm text-[var(--danger)]">{t.tractorCheck.rejectedReason(e.approval_reason)}</p>
+              )}
+              {e.type_slug === "tractor" && e.approval_status !== "approved" && e.has_texpasport === false && (
+                <p className="text-sm font-semibold text-[var(--amber)]">{t.tractorCheck.addTexpasport}</p>
+              )}
+              {e.type_slug === "tractor" && e.approval_status === "pending" && e.has_texpasport !== false && (
+                <p className="text-sm text-[var(--muted)]">{t.tractorCheck.savedHint}</p>
+              )}
             </Card>
           ))}
         </div>

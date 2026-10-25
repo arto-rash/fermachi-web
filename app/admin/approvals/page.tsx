@@ -8,11 +8,11 @@ import { TractorAccountCard } from "./TractorAccountCard";
 
 export const dynamic = "force-dynamic";
 
-/** Owners (company + VÖEN) and operators (licence) waiting for review, longest-waiting first. */
+/** Owners (company + VÖEN), operators (licence) and tractors (texpasport) waiting for review, longest-waiting first. */
 export default async function AdminApprovalsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   await requireRole("admin");
   const { type } = await searchParams;
-  const side = type === "owner" || type === "operator" ? type : undefined;
+  const side = type === "owner" || type === "operator" || type === "tractor" ? type : undefined;
   const [t, res] = await Promise.all([getT(), adminTractorApprovals(side)]);
   const a = t.adminTractor;
 
@@ -28,6 +28,7 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
           { value: "", label: t.tractorJob.roleAll },
           { value: "owner", label: a.owner },
           { value: "operator", label: a.operator },
+          { value: "tractor", label: t.tractorJob.tractor },
         ]}
       />
       {res.data.length === 0 ? (

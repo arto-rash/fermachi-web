@@ -26,6 +26,17 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
   const [email, setEmail] = useState(initial.email ?? "");
   const [whatsapp, setWhatsapp] = useState(initial.whatsapp ?? "");
   const [address, setAddress] = useState(initial.address ?? "");
+  // Our account for tractor-job bank transfers.
+  const [bank, setBank] = useState({
+    bank_name: initial.bank_name ?? "",
+    bank_iban: initial.bank_iban ?? "",
+    bank_recipient: initial.bank_recipient ?? "",
+    bank_voen: initial.bank_voen ?? "",
+  });
+  const setBankField = (k: keyof typeof bank) => (v: string) => {
+    setBank((b) => ({ ...b, [k]: v }));
+    setStatus("idle");
+  };
   const [socials, setSocials] = useState<SocialLink[]>(initial.socials ?? []);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pending, start] = useTransition();
@@ -61,6 +72,10 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
         email: email.trim() || null,
         whatsapp: whatsapp.trim() || null,
         address: address.trim() || null,
+        bank_name: bank.bank_name.trim() || null,
+        bank_iban: bank.bank_iban.trim() || null,
+        bank_recipient: bank.bank_recipient.trim() || null,
+        bank_voen: bank.bank_voen.trim() || null,
         socials: socials
           .filter((s) => s.url.trim())
           .map((s) => ({ platform: s.platform, url: s.url.trim() })),
@@ -85,6 +100,18 @@ export function ContactEditor({ initial }: { initial: ContactSettings }) {
         <TextField label={t.admin.settings.emailLabel} type="email" value={email} onChange={(v) => { setEmail(v); setStatus("idle"); }} />
         <TextField label={t.admin.settings.whatsappLabel} type="tel" value={whatsapp} onChange={(v) => { setWhatsapp(v); setStatus("idle"); }} />
         <TextField label={t.admin.settings.addressLabel} value={address} onChange={(v) => { setAddress(v); setStatus("idle"); }} />
+      </div>
+
+      {/* Bank account: where farmers send tractor-job transfers. */}
+      <div className="card p-5 space-y-4">
+        <div>
+          <div className="text-sm font-semibold">{t.adminEdit.bankTitle}</div>
+          <p className="text-xs text-[var(--muted)]">{t.adminEdit.bankHint}</p>
+        </div>
+        <TextField label={t.adminEdit.bankName} value={bank.bank_name} onChange={setBankField("bank_name")} />
+        <TextField label={t.adminEdit.iban} value={bank.bank_iban} onChange={setBankField("bank_iban")} />
+        <TextField label={t.adminEdit.recipient} value={bank.bank_recipient} onChange={setBankField("bank_recipient")} />
+        <TextField label={t.adminEdit.voenLabel} value={bank.bank_voen} onChange={setBankField("bank_voen")} />
       </div>
 
       {/* Social links */}

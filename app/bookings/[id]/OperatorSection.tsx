@@ -11,7 +11,7 @@ import { trimNum } from "@/lib/tractor";
 import { inviteOperatorAction, respondInviteAction, withdrawOperatorAction } from "@/app/tractor/actions";
 
 /** Stages in which the job's operator can still change (before the work). */
-const OPEN = ["needs_operator", "awaiting_funding", "ready"];
+const OPEN = ["needs_operator", "awaiting_funding", "awaiting_bank", "ready"];
 
 /**
  * The operator block on a tractor job (operator_hire.dart): the owner hires,

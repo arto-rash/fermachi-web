@@ -169,6 +169,8 @@ export interface EquipmentBody {
   base_lng?: number | null;
   service_radius_km?: number | null;
   services?: { category_id: number; price_per_ha?: number | null; ha_per_day?: number | null }[];
+  /** Tractors: a private path from uploadDocument; omit to keep the one on file. */
+  texpasport?: string | null;
 }
 
 // ---- Tractor side (FLOWS.md "Traktor işi") ----
@@ -831,7 +833,7 @@ export async function adminInboxCounts() {
   return r.data;
 }
 // ---- Admin: tractor side ----
-export async function adminTractorApprovals(type?: "owner" | "operator") {
+export async function adminTractorApprovals(type?: "owner" | "operator" | "tractor") {
   return apiFetch<{ data: TractorAccount[]; meta: { total: number } }>("/admin/tractor/approvals", { query: { type, per_page: 50 } });
 }
 export async function adminTractorAccount(userId: number) {
@@ -840,6 +842,19 @@ export async function adminTractorAccount(userId: number) {
 }
 export async function adminDecideTractor(userId: number, side: "owner" | "operator", decision: "approve" | "reject", reason?: string) {
   const r = await apiFetch<Envelope<TractorAccount>>(`/admin/users/${userId}/tractor/${side}/${decision}`, { method: "PATCH", body: { reason } });
+  return r.data;
+}
+/** Tractor approval: a short-lived link to a tractor's texpasport. */
+export async function adminTexpasportUrl(equipmentId: number) {
+  return apiFetch<{ url: string }>(`/admin/equipment/${equipmentId}/texpasport`);
+}
+export async function adminDecideEquipment(equipmentId: number, decision: "approve" | "reject", reason?: string) {
+  const r = await apiFetch<Envelope<Equipment>>(`/admin/equipment/${equipmentId}/${decision}`, { method: "PATCH", body: { reason } });
+  return r.data;
+}
+/** Correct a member's machine; same fields as the owner form (no texpasport). */
+export async function adminUpdateEquipment(equipmentId: number, body: EquipmentBody) {
+  const r = await apiFetch<Envelope<Equipment>>(`/admin/equipment/${equipmentId}`, { method: "PUT", body });
   return r.data;
 }
 export async function adminTractorServices() {
@@ -870,6 +885,33 @@ export async function adminListUsers(query?: AdminQuery) {
 export async function adminGetUser(id: number) {
   return apiFetch<AdminUserDetail>(`/admin/users/${id}`);
 }
+/** Admin: correct an account, its types and its owner / operator details. */
+export interface AdminUserBody {
+  name?: string;
+  phone?: string;
+  email?: string | null;
+  region?: string | null;
+  is_farmer?: boolean;
+  is_tractor_owner?: boolean;
+  is_operator?: boolean;
+  owner?: {
+    kind?: "person" | "company";
+    business_name?: string | null;
+    voen?: string | null;
+    fin?: string | null;
+    drives_self?: boolean;
+  };
+  operator?: {
+    licence_number?: string | null;
+    experience_years?: number | null;
+    radius_km?: number | null;
+    min_rate_per_ha?: number | null;
+    machine_type_ids?: number[];
+  };
+}
+export async function adminUpdateUser(id: number, body: AdminUserBody) {
+  return apiFetch<AdminUserDetail>(`/admin/users/${id}`, { method: "PATCH", body });
+}
 export async function adminSuspendUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/suspend`, { method: "PATCH" });
 }
@@ -886,6 +928,19 @@ export async function adminListBookings(query?: AdminQuery) {
 export async function adminGetBooking(id: number) {
   // Tractor jobs also carry every offer and operator invite.
   return apiFetch<{ data: Booking; payments: Payment[]; offers?: JobOffer[]; invites?: OperatorInvite[] }>(`/admin/bookings/${id}`);
+}
+/** Move a tractor job to any stage, with a note both sides see. */
+export async function adminChangeBookingStatus(
+  id: number,
+  status: "open" | "ready" | "in_progress" | "completed" | "cancelled",
+  note: string,
+) {
+  return apiFetch<{ data: Booking }>(`/admin/bookings/${id}/status`, { method: "PATCH", body: { status, note } });
+}
+/** A bank transfer reached our account: held, and the job is ready. */
+export async function adminPaymentReceived(paymentId: number) {
+  const r = await apiFetch<Envelope<Payment>>(`/admin/payments/${paymentId}/received`, { method: "PATCH" });
+  return r.data;
 }
 export async function adminListPayments(query?: AdminQuery) {
   return apiFetch<Paginated<Payment>>("/admin/payments", { query });

@@ -284,7 +284,14 @@ export interface Equipment {
   base_lng?: number | null;
   service_radius_km?: number | null;
   ha_per_day?: number | null;
+  /** Tractor approval (FLOWS.md "Traktor işi"): the admin checks the texpasport. */
+  has_texpasport?: boolean;
+  approval_status?: EquipmentApproval | null;
+  approval_reason?: string | null;
+  reviewed_at?: string | null;
 }
+
+export type EquipmentApproval = "pending" | "approved" | "rejected";
 
 /** One work a machine does, with its own rate and pace. */
 export interface EquipmentService {
@@ -651,7 +658,7 @@ export interface Weather {
   days: WeatherDay[];
 }
 
-export type CannotTakeReason = "not_approved" | "no_tractor" | "too_far" | "work_not_done";
+export type CannotTakeReason = "not_approved" | "no_tractor" | "tractor_pending" | "too_far" | "work_not_done";
 
 export interface Booking {
   id: number;
@@ -738,6 +745,8 @@ export interface Booking {
   listing: Listing | null;
   // ---- Tractor jobs (kind "tractor_job"; FLOWS.md "Traktor işi") ----
   stage?: TractorStage | null;
+  /** How the farmer pays: cash, a bank transfer to us, or card; null before. */
+  payment_method?: PaymentMethod | null;
   window_start?: string | null;
   window_end?: string | null;
   price_min_per_ha?: number | null;
@@ -778,6 +787,7 @@ export type TractorStage =
   | "open"
   | "needs_operator"
   | "awaiting_funding"
+  | "awaiting_bank"
   | "ready"
   | "in_progress"
   | "awaiting_confirmation"
@@ -909,6 +919,18 @@ export interface Payment {
   commission_amount?: number | null;
   payout_amount?: number | null;
   operator_payout_amount?: number | null;
+  /** Cash tractor jobs: the owner owes us `commission_amount`. */
+  commission_owed?: boolean;
+  /** A bank transfer: our account the farmer sends it to. */
+  bank_details?: BankDetails | null;
+}
+
+/** Our account for tractor-job bank transfers (admin contact settings). */
+export interface BankDetails {
+  bank_name: string | null;
+  bank_iban: string | null;
+  bank_recipient: string | null;
+  bank_voen: string | null;
 }
 
 export interface Notification {
@@ -1085,6 +1107,8 @@ export interface AdminUserDetail {
   // A nested resource collection serializes as a plain array (the `data`
   // wrapper is only added for a top-level resource response).
   recent_bookings: Booking[];
+  /** Their machines, for the admin to check or correct. */
+  equipment?: Equipment[];
 }
 
 export interface ContactSettings {
@@ -1093,6 +1117,10 @@ export interface ContactSettings {
   whatsapp: string | null;
   address: string | null;
   socials: SocialLink[];
+  bank_name?: string | null;
+  bank_iban?: string | null;
+  bank_recipient?: string | null;
+  bank_voen?: string | null;
 }
 
 /** What the admin editor sends when saving the contact block. */
@@ -1102,6 +1130,10 @@ export interface ContactSettingsInput {
   whatsapp?: string | null;
   address?: string | null;
   socials: SocialLink[];
+  bank_name?: string | null;
+  bank_iban?: string | null;
+  bank_recipient?: string | null;
+  bank_voen?: string | null;
 }
 
 export interface AuthResponse {
@@ -1140,6 +1172,8 @@ export interface AdminStats {
   payments?: {
     completed_total?: number;
     pending_total?: number;
+    /** Cash tractor jobs done: the commission owners owe us. */
+    commission_owed_total?: number;
   };
   /** Farming-sector distribution by number of farms, most-used first. */
   sectors?: Array<{ slug: string; name: string; icon: string | null; farms: number }>;
@@ -1220,10 +1254,30 @@ export interface AdminInboxCounts {
   total: number;
 }
 
+/** One tractor in an approval row, as the owner entered it. */
+export interface ApprovalTractor {
+  id: number;
+  name: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  horsepower: number | null;
+  plate_number: string | null;
+  serial_number: string | null;
+  photo_url: string | null;
+  notes: string | null;
+  is_active?: boolean;
+  approval_status?: EquipmentApproval | null;
+  approval_reason?: string | null;
+  has_texpasport?: boolean;
+}
+
 /** One account's tractor side, as admins review it. */
 export interface TractorAccount {
   user: User;
   tractor_strikes: number;
+  /** Every tractor of the account (also operator-only accounts). */
+  tractor_list?: ApprovalTractor[];
   owner: {
     status: ApprovalState;
     kind: OwnerKind | null;
@@ -1233,19 +1287,10 @@ export interface TractorAccount {
     has_id_document: boolean;
     drives_self: boolean;
     tractors: number;
+    /** Tractors waiting for the admin's check. */
+    tractors_pending?: number;
     /** Each tractor as the owner entered it, to check before approving. */
-    tractor_list?: {
-      id: number;
-      name: string;
-      make: string | null;
-      model: string | null;
-      year: number | null;
-      horsepower: number | null;
-      plate_number: string | null;
-      serial_number: string | null;
-      photo_url: string | null;
-      notes: string | null;
-    }[];
+    tractor_list?: ApprovalTractor[];
     reviewed_at: string | null;
     rejection_reason: string | null;
     submitted_at: string | null;

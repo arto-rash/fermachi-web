@@ -2,13 +2,47 @@
 
 import { revalidatePath } from "next/cache";
 import { actionError, type ActionResult } from "@/lib/action-result";
-import { adminDecideTractor, adminDocumentUrl, adminUpdateTractorService, adminUpdateTractorSettings } from "@/lib/services";
+import {
+  adminDecideEquipment,
+  adminDecideTractor,
+  adminDocumentUrl,
+  adminTexpasportUrl,
+  adminUpdateTractorService,
+  adminUpdateTractorSettings,
+} from "@/lib/services";
 
 /** A short-lived link to an applicant's ID card or licence. */
 export async function documentUrlAction(userId: number, kind: "id" | "licence"): Promise<ActionResult & { url?: string }> {
   try {
     const r = await adminDocumentUrl(userId, kind);
     return { ok: true, url: r.url };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** A short-lived link to a tractor's texpasport. */
+export async function texpasportUrlAction(equipmentId: number): Promise<ActionResult & { url?: string }> {
+  try {
+    const r = await adminTexpasportUrl(equipmentId);
+    return { ok: true, url: r.url };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** Approve or reject one tractor (a reason on a rejection). */
+export async function decideEquipmentAction(
+  equipmentId: number,
+  decision: "approve" | "reject",
+  reason?: string,
+): Promise<ActionResult> {
+  try {
+    await adminDecideEquipment(equipmentId, decision, reason);
+    revalidatePath("/admin/approvals");
+    revalidatePath("/admin/users", "layout");
+    revalidatePath("/admin");
+    return { ok: true };
   } catch (e) {
     return actionError(e);
   }

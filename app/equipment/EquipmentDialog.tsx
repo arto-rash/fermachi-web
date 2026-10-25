@@ -6,7 +6,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
-import { addEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
+import { addEquipmentAction, adminUpdateEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
+import { DocumentPicker } from "@/app/tractor/DocumentPicker";
 import type { Category, Equipment, TractorService } from "@/lib/api-types";
 import { Checkbox } from "@/components/Checkbox";
 import { SearchSelect } from "@/components/SearchSelect";
@@ -43,6 +44,7 @@ export function EquipmentDialog({
   equipment,
   works = [],
   compact = false,
+  admin = false,
 }: {
   /** Rental categories – the equipment type options. */
   types: Category[];
@@ -52,6 +54,8 @@ export function EquipmentDialog({
   /** The tractor works with reference prices (tractor type only). */
   works?: TractorService[];
   compact?: boolean;
+  /** An admin correcting a member's machine: saved via the admin route, no texpasport, no delete. */
+  admin?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -76,6 +80,8 @@ export function EquipmentDialog({
         .map((s) => [s.category_id, { price: num(s.price_per_ha), pace: num(s.ha_per_day) }]),
     ),
   );
+  // Tractors: the texpasport photo's private path (required on create).
+  const [texpasport, setTexpasport] = useState<string | null>(null);
   const [base, setBase] = useState<{ lat: number; lng: number } | null>(
     equipment?.base_lat != null && equipment?.base_lng != null ? { lat: equipment.base_lat, lng: equipment.base_lng } : null,
   );
@@ -127,9 +133,11 @@ export function EquipmentDialog({
   function onSubmit(formData: FormData) {
     setError(null);
     start(async () => {
-      const r = isEdit
-        ? await updateEquipmentAction(equipment!.id, formData)
-        : await addEquipmentAction(formData);
+      const r = admin && isEdit
+        ? await adminUpdateEquipmentAction(equipment!.id, formData)
+        : isEdit
+          ? await updateEquipmentAction(equipment!.id, formData)
+          : await addEquipmentAction(formData);
       if (!r.ok) setError(r.message);
       else {
         setOpen(false);
@@ -167,18 +175,30 @@ export function EquipmentDialog({
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-5 border-b flex items-center justify-between">
               <h3 className="font-semibold">
-                {isEdit ? t.farmer.equipment.editTitle : t.farmer.equipment.dialogTitle}
+                {admin ? t.adminEdit.tractorTitle : isEdit ? t.farmer.equipment.editTitle : t.farmer.equipment.dialogTitle}
               </h3>
               <button onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
                 ✕
               </button>
             </div>
 
-            <form action={onSubmit} className="p-5 space-y-3">
+            <form
+              action={onSubmit}
+              // Mirrors the server: a new tractor needs its texpasport. Checked
+              // before the action runs, so the form keeps what was typed.
+              onSubmit={(ev) => {
+                if (isTractor && !admin && !isEdit && !texpasport) {
+                  ev.preventDefault();
+                  setError(t.tractorCheck.texpasportRequired);
+                }
+              }}
+              className="p-5 space-y-3"
+            >
               <input type="hidden" name="function_ids" value={fnIds.join(",")} />
               {isTractor && <input type="hidden" name="services" value={servicesJson} />}
               {isTractor && base && <input type="hidden" name="base_lat" value={base.lat} />}
               {isTractor && base && <input type="hidden" name="base_lng" value={base.lng} />}
+              {isTractor && texpasport && <input type="hidden" name="texpasport" value={texpasport} />}
 
               {/* Type */}
               <div>
@@ -236,6 +256,18 @@ export function EquipmentDialog({
                     <Input name="plate_number" label={t.tractorForm.plate} placeholder="10-AB-123" defaultValue={equipment?.plate_number ?? ""} />
                     <Input name="service_radius_km" label={t.tractorForm.radius} inputMode="numeric" defaultValue={String(equipment?.service_radius_km ?? 50)} />
                   </div>
+                  {/* The admin checks every tractor against its texpasport. */}
+                  {!admin && (
+                    <DocumentPicker
+                      label={`${t.tractorCheck.texpasport}${isEdit ? "" : " *"}`}
+                      hasFile={equipment?.has_texpasport}
+                      onFile={(path) => {
+                        setTexpasport(path);
+                        setError(null);
+                      }}
+                      onError={setError}
+                    />
+                  )}
                 </div>
               )}
 
@@ -298,6 +330,7 @@ export function EquipmentDialog({
                     center={base ?? { lat: 40.4, lng: 47.7 }}
                     zoom={base ? 10 : 6}
                     onPoint={setBase}
+                    locate
                   />
                 </div>
               )}
@@ -352,7 +385,7 @@ export function EquipmentDialog({
               )}
 
               <div className="flex justify-end gap-2 pt-2">
-                {isEdit && (
+                {isEdit && !admin && (
                   <button type="button" onClick={onDelete} className="btn btn-danger mr-auto" disabled={pending}>
                     {t.common.delete}
                   </button>

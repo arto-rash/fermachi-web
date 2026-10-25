@@ -31,6 +31,8 @@ export function hrefFor(n: Notification): string | null {
     // return auctionId ? `/auctions/${auctionId}` : "/auctions/mine";
     return null;
   }
+  // A tractor checked by the admin: the owner's machines.
+  if (type === "tractor_equipment_approved" || type === "tractor_equipment_rejected") return "/equipment";
   switch (n.type) {
     // MARKET (disabled): open requests and listings had their own pages.
     case "open_request":

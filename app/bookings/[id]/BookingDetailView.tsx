@@ -11,7 +11,8 @@ import { BottomActionBar } from "@/components/BottomActionBar";
 import { Sheet } from "@/components/Sheet";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tListingType, tService, type Dict } from "@/lib/i18n";
-import type { Booking } from "@/lib/api-types";
+import type { BankDetails as Bank, Booking } from "@/lib/api-types";
+import { BankDetails } from "./BankDetails";
 import {
   acceptAction,
   agreePriceAction,
@@ -513,7 +514,10 @@ export function Panels({
   onClose,
   run,
   reviewee = null,
+  bank = null,
 }: {
+  /** A tractor job: our account for a bank transfer. */
+  bank?: Bank | null;
   /** A tractor job: whom the review is for (owner or operator). */
   reviewee?: { id: number; name: string } | null;
   panel: Panel | null;
@@ -539,6 +543,8 @@ export function Panels({
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [method, setMethod] = useState<"card" | "mobile_money" | "bank_transfer" | "cash">("card");
+  // Tractor jobs: cash or a bank transfer to us; cards come later.
+  const [tractorMethod, setTractorMethod] = useState<"cash" | "bank_transfer" | null>(null);
   const isFee = b.status === "cancelled" && (b.cancellation_fee ?? 0) > 0;
   const amount = isFee ? b.cancellation_fee ?? 0 : b.total_due ?? b.final_price ?? b.agreed_price ?? b.quoted_price ?? 0;
   const declining = b.provider?.id === meId && b.status === "pending";
@@ -639,39 +645,66 @@ export function Panels({
         {err}
       </Sheet>
 
-      <Sheet open={panel === "pay"} onClose={onClose} title={`${B.pay} ${fmtMoney(amount, b.currency, locale)}`}>
-        {!isFee && <p className="text-[13px] text-[var(--muted)]">{tractor ? t.simple.escrowShort : B.escrowNote}</p>}
-        {/* Tractor jobs are paid by card only: only a card payment can be held. */}
-        {!tractor && <p className="mt-2 text-[13px] text-[var(--muted)]">{B.choosePaymentMethod}</p>}
-        {!tractor && <div className="mt-2 grid grid-cols-2 gap-2">
-          {(
-            [
-              ["card", B.methodCard, "card"],
-              ["mobile_money", B.methodMobile, "phone"],
-              ["bank_transfer", B.methodBank, "business"],
-              ["cash", B.methodCash, "cash"],
-            ] as const
-          ).map(([m, label, icon]) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMethod(m)}
-              className={`flex items-center gap-2 rounded-[14px] border px-3 py-3 text-sm font-semibold ${
-                method === m ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]" : "border-[var(--border)]"
-              }`}
-            >
-              <Icon name={icon} size={18} />
-              {label}
-            </button>
-          ))}
-        </div>}
-        {submit(tractor ? t.simple.payByCard(fmtMoney(amount, b.currency, locale)) : `${B.pay} ${fmtMoney(amount, b.currency, locale)}`, () =>
-          run(async () => {
-            const r = await payBookingAction(b.id, { amount, method: tractor ? "card" : method, currency: b.currency ?? undefined });
-            // Redirect rail: hand the buyer to the hosted bank page.
-            if (r.ok && r.checkoutUrl) window.location.href = r.checkoutUrl;
-            return r;
-          }), "lock")}
+      <Sheet open={panel === "pay"} onClose={onClose} title={`${tractor ? t.tractorPay.pay : B.pay} ${fmtMoney(amount, b.currency, locale)}`}>
+        {tractor ? (
+          <TractorPay
+            fee={isFee}
+            method={tractorMethod}
+            setMethod={setTractorMethod}
+            bank={bank}
+            amount={amount}
+            currency={b.currency}
+            reference={b.reference}
+          />
+        ) : (
+          <>
+            {!isFee && <p className="text-[13px] text-[var(--muted)]">{B.escrowNote}</p>}
+            <p className="mt-2 text-[13px] text-[var(--muted)]">{B.choosePaymentMethod}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["card", B.methodCard, "card"],
+                  ["mobile_money", B.methodMobile, "phone"],
+                  ["bank_transfer", B.methodBank, "business"],
+                  ["cash", B.methodCash, "cash"],
+                ] as const
+              ).map(([m, label, icon]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMethod(m)}
+                  className={`flex items-center gap-2 rounded-[14px] border px-3 py-3 text-sm font-semibold ${
+                    method === m ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]" : "border-[var(--border)]"
+                  }`}
+                >
+                  <Icon name={icon} size={18} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {/* A transfer needs our account on file; without it the sheet says to contact us. */}
+        {(!tractor || (tractorMethod && (tractorMethod === "cash" || bank?.bank_iban))) &&
+          submit(
+            !tractor
+              ? `${B.pay} ${fmtMoney(amount, b.currency, locale)}`
+              : tractorMethod === "cash"
+                ? t.tractorPay.cashButton
+                : t.tractorPay.bankButton,
+            () =>
+              run(async () => {
+                const r = await payBookingAction(b.id, {
+                  amount,
+                  method: tractor ? tractorMethod! : method,
+                  currency: b.currency ?? undefined,
+                });
+                // Redirect rail: hand the buyer to the hosted bank page.
+                if (r.ok && r.checkoutUrl) window.location.href = r.checkoutUrl;
+                return r;
+              }),
+            tractor ? "checkCircle" : "lock",
+          )}
         {err}
       </Sheet>
 
@@ -693,5 +726,78 @@ export function Panels({
         {err}
       </Sheet>
     </>
+  );
+}
+
+/**
+ * How a farmer pays for a tractor job (FLOWS.md "Traktor işi" → Money): cash
+ * to the owner after the work, or a bank transfer to our account (an admin
+ * confirms it). Card and Ferma kartı are shown as "Tezliklə". Our own option
+ * cards, not native radios. A late-cancel fee is not paid in cash.
+ */
+function TractorPay({
+  fee,
+  method,
+  setMethod,
+  bank,
+  amount,
+  currency,
+  reference,
+}: {
+  fee: boolean;
+  method: "cash" | "bank_transfer" | null;
+  setMethod: (m: "cash" | "bank_transfer") => void;
+  bank: Bank | null;
+  amount: number;
+  currency: string | null;
+  reference: string;
+}) {
+  const t = useT();
+  const p = t.tractorPay;
+  const options: { id: "cash" | "bank_transfer" | "card" | "ferma"; label: string; sub: string; icon: IconName; soon?: boolean }[] = [
+    ...(fee ? [] : [{ id: "cash" as const, label: p.cash, sub: p.cashSub, icon: "cash" as IconName }]),
+    { id: "bank_transfer", label: p.bank, sub: p.bankSub, icon: "business" },
+    { id: "card", label: p.card, sub: p.soon, icon: "card", soon: true },
+    { id: "ferma", label: p.fermaCard, sub: p.soon, icon: "leaf", soon: true },
+  ];
+  return (
+    <div>
+      <div role="radiogroup" aria-label={p.choose} className="grid gap-2">
+        {options.map((o) => {
+          const on = method === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={o.soon}
+              onClick={() => !o.soon && setMethod(o.id as "cash" | "bank_transfer")}
+              className={`flex min-h-[56px] items-center gap-3 rounded-[14px] border px-3 py-2.5 text-left ${
+                on ? "border-[var(--primary)] bg-[var(--primary-soft)]" : "border-[var(--border)]"
+              } ${o.soon ? "cursor-not-allowed opacity-55" : ""}`}
+            >
+              <Icon name={o.icon} size={22} className={on ? "text-[var(--primary)]" : "text-[var(--muted)]"} />
+              <span className="min-w-0 flex-1">
+                <span className={`block text-sm font-bold ${on ? "text-[var(--primary)]" : ""}`}>{o.label}</span>
+                <span className="block text-xs text-[var(--muted)]">{o.sub}</span>
+              </span>
+              {o.soon ? (
+                <span className="badge badge-gray shrink-0">{p.soon}</span>
+              ) : (
+                <Icon name={on ? "radioOn" : "radioOff"} size={22} className={on ? "text-[var(--primary)]" : "text-[var(--muted)]"} />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {method === "cash" && <p className="mt-3 text-[13px] text-[var(--muted)]">{p.cashHint}</p>}
+      {method === "bank_transfer" && (
+        <div className="mt-3 space-y-2">
+          <p className="text-[13px] text-[var(--muted)]">{p.bankHint}</p>
+          <BankDetails bank={bank} amount={amount} currency={currency} reference={reference} />
+        </div>
+      )}
+    </div>
   );
 }

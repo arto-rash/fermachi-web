@@ -25,7 +25,14 @@ export function jobHint(b: Booking, t: Dict): JobHint {
         : { label: j.hintWaitOperator, mine: false, icon: "hourglass" };
     case "awaiting_funding":
       return role === "customer" ? { label: s.payNow, mine: true, icon: "card" } : { label: s.waitFarmerPay, mine: false, icon: "hourglass" };
+    case "awaiting_bank":
+      // A bank transfer to us: an admin confirms it, then the job is ready.
+      return role === "customer"
+        ? { label: t.tractorPay.checking, mine: false, icon: "hourglass" }
+        : { label: t.tractorPay.checkingOwner, mine: false, icon: "hourglass" };
     case "ready":
+      // Cash: nothing was paid yet; the farmer pays the owner after the work.
+      if (role === "customer" && b.payment_method === "cash") return { label: t.tractorPay.method(t.tractorPay.cashLower), mine: false, icon: "cash" };
       return role === "customer"
         ? { label: s.paidWaitWork, mine: false, icon: "sync" }
         : { label: s.startOnDay, mine: true, icon: "tractor" };
@@ -51,7 +58,7 @@ export function jobRank(b: Booking, t: Dict): number {
   return b.stage === "completed" ? 4 : b.stage === "open" ? 2 : 1;
 }
 
-export const ACTIVE_STAGES = ["open", "needs_operator", "awaiting_funding", "ready", "in_progress", "awaiting_confirmation"];
+export const ACTIVE_STAGES = ["open", "needs_operator", "awaiting_funding", "awaiting_bank", "ready", "in_progress", "awaiting_confirmation"];
 
 /** One tractor job: the work, where and when, the other person, the next step. */
 export function JobCard({ b, t, locale, photo }: { b: Booking; t: Dict; locale: Locale; photo: string }) {

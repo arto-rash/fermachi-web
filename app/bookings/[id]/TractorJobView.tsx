@@ -8,7 +8,8 @@ import { PhotoHeader, PhotoSheet } from "@/components/PhotoHeader";
 import { PHOTOS } from "@/lib/photos";
 import { fmtAmount, fmtDateTime, fmtMoney } from "@/lib/format";
 import { tService } from "@/lib/i18n";
-import type { Booking, User } from "@/lib/api-types";
+import type { BankDetails as Bank, Booking, User } from "@/lib/api-types";
+import { BankDetails } from "./BankDetails";
 import { dateRange, dayMonth, shortRange, tractorLabel, trimNum } from "@/lib/tractor";
 import { jobHint } from "@/components/JobCard";
 import { TakeJob } from "@/app/tractor/jobs/TakeJob";
@@ -22,7 +23,7 @@ const FarmMap = dynamic(() => import("@/components/FarmMap").then((m) => m.FarmM
 });
 
 /** The job's way from being taken to a review (the farmer's timeline). */
-const FLOW = ["needs_operator", "awaiting_funding", "ready", "in_progress", "awaiting_confirmation", "completed"];
+const FLOW = ["needs_operator", "awaiting_funding", "awaiting_bank", "ready", "in_progress", "awaiting_confirmation", "completed"];
 
 /**
  * A tractor job as each side sees it (tractor_job_screens.dart), E · Tarla:
@@ -39,7 +40,10 @@ export function TractorJobView({
   conversationId,
   whatsapp,
   photo,
+  bank = null,
 }: {
+  /** Our account for a bank transfer (the farmer paying, or checking one). */
+  bank?: Bank | null;
   booking: Booking;
   me: User;
   conversationId: number | null;
@@ -65,7 +69,10 @@ export function TractorJobView({
   const open = stage === "open";
   // The other side: the owner and driver see the farmer, the farmer the owner.
   const other = b.my_role === "customer" ? b.provider?.name : b.customer?.name;
-  const upcoming = ["needs_operator", "awaiting_funding", "ready"].includes(stage) && !!b.start_date;
+  const upcoming = ["needs_operator", "awaiting_funding", "awaiting_bank", "ready"].includes(stage) && !!b.start_date;
+  const tp = t.tractorPay;
+  const cash = b.payment_method === "cash";
+  const methodName = b.payment_method === "cash" ? tp.cash : b.payment_method === "bank_transfer" ? tp.bank : b.payment_method === "card" ? tp.card : null;
   const hint = jobHint(b, t);
   // The price is fixed when the farmer orders (else the typical one, for older jobs).
   const fixedTotal = b.offered_total ?? (b.reference_price_per_ha != null && b.estimated_hectares ? Math.round(b.reference_price_per_ha * b.estimated_hectares * 100) / 100 : null);
@@ -96,7 +103,7 @@ export function TractorJobView({
         <div className="space-y-3">
           {/* 1. The next step. When it's mine, the action button below is the
               step itself; the line only shows while waiting on someone else. */}
-          {hint && !hint.mine && !(open && isCustomer) && (
+          {hint && !hint.mine && !(open && isCustomer) && !(isCustomer && (stage === "awaiting_bank" || (stage === "ready" && cash))) && (
             <div
               className={`flex items-center gap-2.5 rounded-[18px] px-4 py-3 text-[15px] font-extrabold ${
                 hint.mine ? "bg-[var(--amber-soft)] text-[var(--amber)]" : "bg-[var(--blue-soft)] text-[var(--blue)]"
@@ -106,7 +113,21 @@ export function TractorJobView({
               {hint.label}
             </div>
           )}
-          <TractorJobActions job={b} meId={meId} />
+          <TractorJobActions job={b} meId={meId} bank={bank} />
+
+          {/* A bank transfer the farmer sent: we check it, then the job is ready. */}
+          {stage === "awaiting_bank" && isCustomer && (
+            <Card className="space-y-3 p-4">
+              <div className="flex items-start gap-3">
+                <Icon name="hourglass" size={22} className="mt-0.5 shrink-0 text-[var(--blue)]" />
+                <div className="min-w-0">
+                  <div className="text-[16px] font-extrabold">{tp.checking}</div>
+                  <p className="text-sm text-[var(--muted)]">{tp.checkingSub}</p>
+                </div>
+              </div>
+              <BankDetails bank={bank} amount={b.total_due ?? b.agreed_price} currency={b.currency} reference={b.reference} />
+            </Card>
+          )}
 
           {open && isCustomer && (
             // A status, tinted like the app's: not a card to act on.
@@ -128,7 +149,17 @@ export function TractorJobView({
           )}
 
           {/* 2. The money held, then who drives (call and chat). */}
-          {!open && b.is_funded && b.agreed_price != null && !["cancelled", "completed"].includes(stage) && b.my_role !== "operator" && (
+          {/* Cash: nothing is held; the farmer pays the owner after the work. */}
+          {!open && cash && !["cancelled", "completed"].includes(stage) && b.my_role !== "operator" && (
+            <div className="flex items-center gap-3 rounded-[18px] bg-[var(--amber-soft)] px-3.5 py-3">
+              <Icon name="cash" size={24} className="shrink-0 text-[var(--amber)]" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[15px] font-extrabold">{tp.method(tp.cashLower)}</div>
+                <div className="text-xs text-[var(--subtle)]">{isCustomer ? tp.cashHint : tp.cashOwner}</div>
+              </div>
+            </div>
+          )}
+          {!open && !cash && b.is_funded && b.agreed_price != null && !["cancelled", "completed"].includes(stage) && b.my_role !== "operator" && (
             <div className="flex items-center gap-3 rounded-[18px] bg-[var(--green-soft)] px-3.5 py-3">
               <Icon name="shield" size={24} className="shrink-0 text-[var(--green)]" />
               <div className="min-w-0 flex-1">
@@ -185,6 +216,7 @@ export function TractorJobView({
             {!open && b.agreed_price != null && b.my_role !== "operator" && (
               <InfoRow icon="cash" label={j.agreed} value={`${fmtMoney(b.agreed_price, b.currency, locale)} · ${j.perHa(fmtAmount(b.price_per_ha))}`} />
             )}
+            {methodName && b.my_role !== "operator" && <InfoRow icon="card" label={tp.choose} value={methodName} />}
             {b.funding_due_at && stage === "awaiting_funding" && b.my_role === "customer" && (
               <p className="pt-1 text-sm text-[var(--muted)]">{j.fundingDue(fmtDateTime(b.funding_due_at, locale))}</p>
             )}

@@ -3,6 +3,7 @@
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { tListingType, tPaymentMethod, tService, tStatus } from "@/lib/i18n";
+import type { ApprovalState, User } from "@/lib/api-types";
 import {
   adminListBookings,
   adminListListings,
@@ -105,6 +106,16 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
   }
 
   if (type === "users") {
+    /** Fermer / Traktor sahibi / Operator, with "(Yoxlanılır)" or "(Rədd edildi)" while not approved. */
+    const accountRole = (u: User) => {
+      const state = (s?: ApprovalState) =>
+        s === "pending" ? ` (${t.accountTypes.statusPending})` : s === "rejected" ? ` (${t.accountTypes.statusRejected})` : "";
+      const parts = [
+        u.is_tractor_owner ? t.adminTractor.owner + state(u.owner_status) : null,
+        u.is_operator ? t.adminTractor.operator + state(u.operator_status) : null,
+      ].filter(Boolean);
+      return parts.length ? parts.join(", ") : t.simple.roleFarmer;
+    };
     const res = await adminListUsers({ ...ALL, status: filters.status, q: filters.q });
     const rows = pickArray(res);
     return {
@@ -115,6 +126,7 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         t.admin.users.tUser,
         ex.email,
         ex.phone,
+        t.admin.users.tAccountRole,
         t.admin.users.tRoles,
         t.admin.users.tRegion,
         t.admin.users.tJoined,
@@ -124,6 +136,7 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         u.name,
         u.email ?? DASH,
         u.phone ?? DASH,
+        accountRole(u),
         (u.roles ?? []).join(", "),
         [u.region_label ?? u.region, u.country ? u.country.toUpperCase() : null].filter(Boolean).join(" · ") || DASH,
         fmtDateTime(u.created_at, locale),

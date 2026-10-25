@@ -20,6 +20,8 @@ import {
   type LngLat,
 } from "@/lib/geo";
 import type { GeoJSONPolygon } from "@/lib/api-types";
+import { reverseGeocode } from "@/lib/geocode";
+import { Icon } from "@/components/ui";
 
 // Minimal structural typings for the dynamically-imported maplibre module –
 // avoids a hard top-level dependency that could leak into the server bundle.
@@ -91,6 +93,7 @@ export function FarmMap({
   onPolygon,
   onPoint,
   onPlaceName,
+  locate = false,
 }: {
   mode?: "polygon" | "point";
   readOnly?: boolean;
@@ -103,6 +106,8 @@ export function FarmMap({
   onPoint?: (point: { lat: number; lng: number }) => void;
   /** The name of the search result the user picked (an order's place name). */
   onPlaceName?: (name: string) => void;
+  /** A "Yerimi tap" button: flies to the device's position (and pins it in point mode). */
+  locate?: boolean;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -469,6 +474,30 @@ export function FarmMap({
     onPlaceName?.(r.name);
   }
 
+  const [locating, setLocating] = useState(false);
+  const [geoDenied, setGeoDenied] = useState(false);
+  function locateMe() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return setGeoDenied(true);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setLocating(false);
+        setGeoDenied(false);
+        mapRef.current?.flyTo({ center: [lng, lat], zoom: 15, duration: 800 });
+        if (mode === "point") {
+          placePointAt(lng, lat);
+          if (onPlaceName) void reverseGeocode({ lat, lng }, locale).then((r) => r.address && onPlaceName(r.address));
+        }
+      },
+      () => {
+        setLocating(false);
+        setGeoDenied(true);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+    );
+  }
+
   const showDrawTools = mode === "polygon" && !readOnly;
 
   return (
@@ -503,7 +532,19 @@ export function FarmMap({
             )}
           </div>
         )}
+        {locate && !readOnly && (
+          <button
+            type="button"
+            onClick={locateMe}
+            disabled={!ready || locating}
+            className="absolute bottom-3 left-3 z-10 inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--card)] px-3.5 text-sm font-semibold text-[var(--foreground)] shadow-md disabled:opacity-60"
+          >
+            <Icon name="navigate" size={16} />
+            {t.cityPicker.useLocation}
+          </button>
+        )}
       </div>
+      {geoDenied && locate && <p className="text-xs text-[var(--danger)]">{t.map.locationDenied}</p>}
       {showDrawTools && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-[var(--muted)]">

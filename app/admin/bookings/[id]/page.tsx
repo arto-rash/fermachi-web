@@ -11,11 +11,14 @@ import { adminGetBooking } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 import type { User } from "@/lib/api-types";
 import { dateRange, tractorLabel, trimNum } from "@/lib/tractor";
+import { HistoryCard } from "@/components/admin/HistoryCard";
+import { PaymentReceivedButton, StatusCard } from "./AdminJobControls";
 
 export const dynamic = "force-dynamic";
 
 /**
- * One booking, read-only: who, what, when, the money, and the conversation.
+ * One booking: who, what, when, the money, and the conversation; on a
+ * tractor job also "Statusu dəyiş" and "Ödəniş alındı" (logged, both sides told).
  * Deliberately not the member booking page: an admin may perform every
  * booking action server-side, and a page built for the parties would offer
  * them all.
@@ -38,6 +41,7 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
   const A = t.adminTractor;
   const j = t.tractorJob;
   const bk = t.admin.booking;
+  const E = t.adminEdit;
   const money = (v: number | null | undefined) => (v != null ? fmtMoney(v, b.currency, locale) : "–");
   const quantity =
     b.quantity != null
@@ -131,11 +135,27 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
                     {(p.refunded_amount ?? 0) > 0 && ` · ${j.refunded} ${money(p.refunded_amount)}`}
                   </span>
                 )}
+                {/* Cash: the farmer paid the owner, who owes us the commission. */}
+                {p.commission_owed && p.commission_amount != null && (
+                  <span className="w-full text-xs font-semibold text-[var(--amber)]">
+                    {E.commissionOwed}: {money(p.commission_amount)}
+                  </span>
+                )}
+                {p.provider === "bank" && p.status === "pending" && (
+                  <span className="flex w-full items-center gap-3">
+                    <span className="badge badge-amber">{E.pendingBank}</span>
+                    <span className="ml-auto">
+                      <PaymentReceivedButton paymentId={p.id} small />
+                    </span>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
+
+      {tractor && <StatusCard bookingId={b.id} />}
 
       {tractor && (
         <div className="grid gap-5 lg:grid-cols-2">
@@ -181,6 +201,8 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
           </Card>
         </div>
       )}
+
+      <HistoryCard subjectType="booking" subjectId={b.id} />
     </div>
   );
 }

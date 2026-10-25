@@ -35,6 +35,11 @@ const TYPE_ICON: Record<string, IconName> = {
   auction_cancelled: "closeCircle",
   support_reply: "chat",
   support_message: "chat",
+  tractor_equipment_approved: "checkCircle",
+  tractor_equipment_rejected: "closeCircle",
+  admin_status_changed: "sync",
+  tractor_completed_cash: "cash",
+  tractor_cash_due: "cash",
 };
 
 function typeOf(n: Notification): string {

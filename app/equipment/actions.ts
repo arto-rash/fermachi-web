@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
+import { requireRole } from "@/lib/session";
 import {
+  adminUpdateEquipment,
   createEquipment,
   deleteEquipment,
   updateEquipment,
@@ -55,6 +57,7 @@ function buildBody(formData: FormData): EquipmentBody {
           horsepower: n("horsepower"),
           plate_number: get("plate_number") || null,
           service_radius_km: n("service_radius_km"),
+          ...(get("texpasport") ? { texpasport: get("texpasport") } : {}),
           ...(get("base_lat") ? { base_lat: n("base_lat"), base_lng: n("base_lng") } : {}),
         }
       : {}),
@@ -95,5 +98,20 @@ export async function deleteEquipmentAction(id: number): Promise<Result> {
     return { ok: true };
   } catch (e) {
     return toErr(e);
+  }
+}
+
+/** Admin: correct a member's machine (PUT /admin/equipment/{id}); approval is kept. */
+export async function adminUpdateEquipmentAction(id: number, formData: FormData): Promise<Result> {
+  const body = buildBody(formData);
+  if (!body.name) return { ok: false, message: "Name is required." };
+  await requireRole("admin");
+  try {
+    await adminUpdateEquipment(id, body);
+    revalidatePath("/admin/users", "layout");
+    revalidatePath("/admin/approvals");
+    return { ok: true };
+  } catch (err) {
+    return toErr(err);
   }
 }

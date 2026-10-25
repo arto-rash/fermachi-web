@@ -12,10 +12,12 @@ import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { PAGE_SIZE, param, toPage } from "@/lib/pagination";
 import { tPaymentMethod, tStatus } from "@/lib/i18n";
 import type { Payment } from "@/lib/api-types";
+import { PaymentReceivedButton } from "../bookings/[id]/AdminJobControls";
 
 export const dynamic = "force-dynamic";
 
-const STATUSES = ["all", "held", "completed", "processing", "pending", "failed", "refunded"] as const;
+// "bank": bank transfers the farmer declared, waiting for "Ödəniş alındı".
+const STATUSES = ["all", "bank", "held", "completed", "processing", "pending", "failed", "refunded"] as const;
 const SORTS = ["created_at", "amount"];
 
 type Totals = Record<string, { amount: number; refunded: number; count: number }>;
@@ -35,10 +37,18 @@ export default async function AdminPayments({
   const [t, locale, res] = await Promise.all([
     getT(),
     getLocale(),
-    adminListPayments({ page, per_page: PAGE_SIZE, status: status === "all" ? undefined : status, q, sort, dir }),
+    adminListPayments({
+      page,
+      per_page: PAGE_SIZE,
+      ...(status === "bank" ? { status: "pending", method: "bank_transfer" } : { status: status === "all" ? undefined : status }),
+      q,
+      sort,
+      dir,
+    }),
   ]);
   const payments = pickArray(res);
   const p = t.admin.payments;
+  const E = t.adminEdit;
 
   // Sums over everything the search matches (not just this page), by status.
   const totals = ((res.meta as unknown as { totals?: Totals }).totals ?? {}) as Totals;
@@ -84,6 +94,21 @@ export default async function AdminPayments({
       align: "right",
       cell: (row) => <span className="font-semibold tabular-nums">{fmtMoney(row.amount, row.currency, locale)}</span>,
     },
+    {
+      // Cash jobs: the owner owes us the commission; bank: confirm it arrived.
+      key: "next",
+      header: E.commissionOwed,
+      interactive: true,
+      align: "right",
+      cell: (row) =>
+        row.provider === "bank" && row.status === "pending" ? (
+          <PaymentReceivedButton paymentId={row.id} small />
+        ) : row.commission_owed && row.commission_amount != null ? (
+          <span className="text-xs font-semibold tabular-nums text-[var(--amber)]">{fmtMoney(row.commission_amount, row.currency, locale)}</span>
+        ) : (
+          <span className="text-xs text-[var(--muted)]">–</span>
+        ),
+    },
   ];
 
   return (
@@ -91,7 +116,7 @@ export default async function AdminPayments({
       <PageHeader
         title={p.title}
         subtitle={p.countN(res.meta.total)}
-        actions={<ExportMenu type="payments" filters={{ status: status === "all" ? undefined : status, q }} />}
+        actions={<ExportMenu type="payments" filters={{ status: status === "all" ? undefined : status === "bank" ? "pending" : status, q }} />}
       />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
@@ -109,8 +134,8 @@ export default async function AdminPayments({
           params={params}
           options={STATUSES.map((s) => ({
             value: s,
-            label: s === "all" ? t.admin.table.all : tStatus(t, s),
-            count: s === "all" ? all : count(s) || undefined,
+            label: s === "all" ? t.admin.table.all : s === "bank" ? E.pendingTransfers : tStatus(t, s),
+            count: s === "all" ? all : s === "bank" ? undefined : count(s) || undefined,
           }))}
         />
       </div>

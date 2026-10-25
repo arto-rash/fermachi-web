@@ -38,6 +38,16 @@ export function activityHref(a: AdminActivity): string | null {
       return a.action === "settings.tractor_updated" ? "/admin/tractor-prices" : "/admin/settings";
     case "tractor_service":
       return "/admin/tractor-prices";
+    case "booking":
+      return id ? `/admin/bookings/${id}` : null;
+    case "payment": {
+      const bookingId = (a.meta as Record<string, unknown>)?.booking_id;
+      return bookingId ? `/admin/bookings/${bookingId}` : "/admin/payments";
+    }
+    case "equipment": {
+      const ownerId = (a.meta as Record<string, unknown>)?.owner_id;
+      return ownerId ? `/admin/users/${ownerId}` : null;
+    }
     default:
       return null;
   }
@@ -52,6 +62,11 @@ export function activityDetail(a: AdminActivity, t: Dict): string | null {
   if (typeof m.note === "string") parts.push(`${h.note}: ${m.note}`);
   if (typeof m.photos_removed === "number") {
     parts.push(h.photosRemoved(m.photos_removed) + (typeof m.photos_reason === "string" ? ` (${m.photos_reason})` : ""));
+  }
+  // An admin moving a tractor job: "Hazır → Tamamlandı".
+  if (a.action === "booking.status_changed" && typeof m.to === "string") {
+    const stage = (s: unknown) => (typeof s === "string" ? (t.adminEdit.statusOption[s] ?? t.tractorJob.stage[s] ?? s) : "–");
+    parts.unshift(h.runs(stage(m.from), stage(m.to)));
   }
   if (a.action === "listing.auction_runs_set") {
     const show = (v: unknown) => (v == null ? h.houseLimit : String(v));

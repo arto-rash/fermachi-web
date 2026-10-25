@@ -47,6 +47,8 @@ function tractorHint(b: Booking, t: Dict): Hint {
         : { label: j.hintWaitOperator, tone: "wait", icon: "hourglass" };
     case "awaiting_funding":
       return role === "customer" ? { label: B.hintFund, tone: "act", icon: "card" } : { label: B.hintWaitPayment, tone: "wait", icon: "hourglass" };
+    case "awaiting_bank":
+      return { label: role === "customer" ? t.tractorPay.checking : t.tractorPay.checkingOwner, tone: "wait", icon: "hourglass" };
     case "ready":
     case "in_progress":
       return role === "customer" ? { label: B.hintWaitWork, tone: "wait", icon: "sync" } : { label: B.hintDoWork, tone: "act", icon: "wrench" };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionError, type ActionResult } from "@/lib/action-result";
-import { adminReactivateUser, adminRestoreUser, adminSuspendUser } from "@/lib/services";
+import { adminReactivateUser, adminRestoreUser, adminSuspendUser, adminUpdateUser, type AdminUserBody } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 
 type Result = ActionResult;
@@ -31,6 +31,18 @@ export async function restoreUserAction(id: number): Promise<Result> {
   try {
     await requireRole("admin");
     await adminRestoreUser(id);
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+/** Correct an account, its types and its owner / operator details. */
+export async function updateUserAction(id: number, body: AdminUserBody): Promise<Result> {
+  await requireRole("admin");
+  try {
+    await adminUpdateUser(id, body);
     revalidatePath("/admin", "layout");
     return { ok: true };
   } catch (e) {

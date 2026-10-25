@@ -70,7 +70,11 @@ export function TakeJob({
           ? z.noTractorYet
           : reason === "not_approved"
             ? z.awaitingApproval
-            : null;
+            : reason === "tractor_pending"
+              ? t.tractorCheck.takeReason
+              : null;
+  // Waiting on our check: nothing to ask us on WhatsApp.
+  const ask = reason !== "not_approved" && reason !== "tractor_pending";
   if (!text) return null;
   const digits = (whatsapp ?? "").replace(/[^\d]/g, "");
   return (
@@ -82,13 +86,13 @@ export function TakeJob({
       ) : (
         <p className="text-[var(--muted)]">{text}</p>
       )}
-      {reason !== "not_approved" && digits && compact && (
+      {ask && digits && compact && (
         <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--primary)]">
           <Icon name="whatsapp" size={14} />
           {z.askWhatsAppShort}
         </a>
       )}
-      {reason !== "not_approved" && digits && !compact && (
+      {ask && digits && !compact && (
         <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--whatsapp)] text-white">
             <Icon name="whatsapp" size={15} />

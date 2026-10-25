@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { Avatar, Card, CardHeader, Chevron, Icon, Stat, StatusBadge } from "@/components/ui";
 import { SectorIcon } from "@/components/SectorIcon";
-import { adminGetUser, adminTractorAccount } from "@/lib/services";
-import { TractorAccountCard } from "../../approvals/TractorAccountCard";
+import { adminGetUser, adminTractorAccount, getTractorCatalog, listCategories, listCities } from "@/lib/services";
+import { TractorAccountCard, TractorCheck } from "../../approvals/TractorAccountCard";
+import { EquipmentDialog } from "@/app/equipment/EquipmentDialog";
+import { tractorLabel } from "@/lib/tractor";
+import { UserEditSheet } from "./UserEditSheet";
 import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate, fmtDateTime, fmtMoney, DEFAULT_CURRENCY } from "@/lib/format";
@@ -20,7 +23,14 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const userId = Number(id);
   if (!Number.isFinite(userId)) notFound();
 
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const [t, locale, cities, types, functions, catalog] = await Promise.all([
+    getT(),
+    getLocale(),
+    listCities().catch(() => []),
+    listCategories("rental").catch(() => []),
+    listCategories("service").catch(() => []),
+    getTractorCatalog().catch(() => null),
+  ]);
 
   let detail;
   let tractorSide;
@@ -34,6 +44,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const s = detail.stats;
   const recent = detail.recent_bookings;
   const farms = detail.farms ?? [];
+  const equipment = detail.equipment ?? [];
+  const e = t.adminEdit;
   const au = t.admin.users;
 
   const contact: { label: string; value: string }[] = [
@@ -68,7 +80,10 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               {(u.rating_count ?? 0) > 0 && ` · ★ ${u.rating_avg.toFixed(1)} (${u.rating_count})`}
             </div>
           </div>
-          <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <UserEditSheet user={u} tractor={tractorSide ?? null} cities={cities} machineTypes={types} />
+            <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
+          </div>
         </div>
       </Card>
 
@@ -204,7 +219,34 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       </div>
 
       {/* The tractor side: owner company, operator licence, strikes, decisions. */}
-      {tractorSide && (tractorSide.owner || tractorSide.operator) && <TractorAccountCard account={tractorSide} linkUser={false} />}
+      {tractorSide && (tractorSide.owner || tractorSide.operator) && (
+        <TractorAccountCard account={tractorSide} linkUser={false} showTractors={false} />
+      )}
+
+      {/* Their machines: the check (texpasport, approve / reject) and corrections. */}
+      {equipment.length > 0 && (
+        <Card>
+          <CardHeader title={e.tractors} subtitle={String(equipment.length)} />
+          <ul className="divide-y divide-[var(--border)]">
+            {equipment.map((eq) => (
+              <li key={eq.id} className="flex items-start gap-3 px-5 py-3">
+                <Icon name="tractor" size={20} className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="font-bold">{eq.type_slug === "tractor" ? tractorLabel(eq) : eq.name}</div>
+                  <div className="text-[var(--muted)]">
+                    {[eq.type_name, eq.plate_number, eq.year].filter(Boolean).join(" · ")}
+                    {!eq.is_active && ` · ${t.tractorCheck.inactive}`}
+                  </div>
+                  {eq.type_slug === "tractor" && (
+                    <TractorCheck id={eq.id} status={eq.approval_status} reason={eq.approval_reason} hasTexpasport={eq.has_texpasport} />
+                  )}
+                </div>
+                <EquipmentDialog types={types} functions={functions} works={catalog?.data ?? []} equipment={eq} compact admin />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <HistoryCard subjectType="user" subjectId={u.id} />
     </div>
