@@ -289,6 +289,26 @@ export interface Equipment {
   approval_status?: EquipmentApproval | null;
   approval_reason?: string | null;
   reviewed_at?: string | null;
+  /** False for a company's tractor I'm assigned to drive (Şirkət operatorları). */
+  is_mine?: boolean;
+  /** The company, only when the tractor isn't mine. */
+  owner?: { id: number; name: string } | null;
+  /** Who may drive it, only on the owner's view. */
+  operators?: { id: number; name: string }[];
+}
+
+/** A company's driver: who, and which of the company's tractors they drive. */
+export interface CrewMember {
+  id: number;
+  name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  equipment_ids: number[];
+}
+
+export interface CrewList {
+  data: CrewMember[];
+  tractors: { id: number; name: string }[];
 }
 
 export type EquipmentApproval = "pending" | "approved" | "rejected";

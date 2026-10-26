@@ -31,6 +31,8 @@ import type {
   ContactSettingsInput,
   Conversation,
   Envelope,
+  CrewList,
+  CrewMember,
   Equipment,
   Farm,
   GeoJSONPolygon,
@@ -318,6 +320,30 @@ export async function updateEquipment(id: number, body: EquipmentBody) {
 }
 export async function deleteEquipment(id: number) {
   return apiFetch<void>(`/equipment/${id}`, { method: "DELETE" });
+}
+/** An operator leaves a company tractor ("Tərk et"). */
+export async function leaveEquipment(id: number) {
+  return apiFetch<void>(`/equipment/${id}/assignment`, { method: "DELETE" });
+}
+
+// ---- Crew: a company's operators (FLOWS.md "Şirkət operatorları") ----
+export async function getCrew() {
+  return apiFetch<CrewList>("/crew");
+}
+export async function lookupCrewPhone(phone: string) {
+  return apiFetch<{ exists: boolean; name: string | null }>("/crew/lookup", { query: { phone } });
+}
+export type CrewAssign = { equipment_ids: number[] } | { all: true };
+export async function addCrewMember(body: { phone: string; name?: string } & CrewAssign) {
+  const r = await apiFetch<Envelope<CrewMember>>("/crew", { method: "POST", body });
+  return r.data;
+}
+export async function updateCrewMember(id: number, body: CrewAssign) {
+  const r = await apiFetch<Envelope<CrewMember>>(`/crew/${id}`, { method: "PUT", body });
+  return r.data;
+}
+export async function removeCrewMember(id: number) {
+  return apiFetch<void>(`/crew/${id}`, { method: "DELETE" });
 }
 
 // ---- Bookings & orders ----

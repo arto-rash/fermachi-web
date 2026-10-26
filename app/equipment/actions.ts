@@ -4,10 +4,16 @@ import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
 import { requireRole } from "@/lib/session";
 import {
+  addCrewMember,
   adminUpdateEquipment,
   createEquipment,
   deleteEquipment,
+  leaveEquipment,
+  lookupCrewPhone,
+  removeCrewMember,
+  updateCrewMember,
   updateEquipment,
+  type CrewAssign,
   type EquipmentBody,
 } from "@/lib/services";
 
@@ -113,5 +119,75 @@ export async function adminUpdateEquipmentAction(id: number, formData: FormData)
     return { ok: true };
   } catch (err) {
     return toErr(err);
+  }
+}
+
+// ---- Crew: a company's operators ----
+
+/** A crew save's result: the server's message per field (phone, name, equipment_ids). */
+export type CrewResult = { ok: true } | { ok: false; message: string; fields: Record<string, string> };
+
+function crewErr(e: unknown): { ok: false; message: string; fields: Record<string, string> } {
+  if (e instanceof ApiError) {
+    const b = e.body as { message?: string; errors?: Record<string, string[]> } | null;
+    const fields: Record<string, string> = {};
+    for (const [k, v] of Object.entries(b?.errors ?? {})) if (v?.[0]) fields[k.split(".")[0]] = v[0];
+    return { ok: false, message: b?.message || e.message, fields };
+  }
+  return { ok: false, message: (e as Error).message, fields: {} };
+}
+
+function crewDone() {
+  revalidatePath("/equipment");
+}
+
+/** Whether a number has an account (its name only). Null when it can't be checked. */
+export async function lookupCrewAction(phone: string): Promise<{ exists: boolean; name: string | null } | null> {
+  try {
+    return await lookupCrewPhone(phone);
+  } catch {
+    return null;
+  }
+}
+
+export async function addCrewAction(body: { phone: string; name?: string } & CrewAssign): Promise<CrewResult> {
+  try {
+    await addCrewMember(body);
+    crewDone();
+    return { ok: true };
+  } catch (e) {
+    return crewErr(e);
+  }
+}
+
+export async function updateCrewAction(id: number, body: CrewAssign): Promise<CrewResult> {
+  try {
+    await updateCrewMember(id, body);
+    crewDone();
+    return { ok: true };
+  } catch (e) {
+    return crewErr(e);
+  }
+}
+
+export async function removeCrewAction(id: number): Promise<Result> {
+  try {
+    await removeCrewMember(id);
+    crewDone();
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
+  }
+}
+
+/** The operator leaves a company tractor. */
+export async function leaveEquipmentAction(id: number): Promise<Result> {
+  try {
+    await leaveEquipment(id);
+    crewDone();
+    revalidatePath("/");
+    return { ok: true };
+  } catch (e) {
+    return toErr(e);
   }
 }

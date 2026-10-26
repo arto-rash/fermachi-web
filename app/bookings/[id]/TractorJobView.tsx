@@ -209,6 +209,10 @@ export function TractorJobView({
             {b.my_role !== "customer" && <InfoRow icon="person" label={t.simple.roleFarmer} value={b.customer.name} />}
             {b.my_role !== "provider" && b.provider && <InfoRow icon="business" label={t.simple.roleOwner} value={b.provider.name} />}
             {b.tractor && <InfoRow icon="tractor" label={j.tractor} value={tractorLabel(b.tractor)} />}
+            {/* A company's job its driver took: who drives. */}
+            {b.my_role === "provider" && b.operator && b.operator.id !== b.provider?.id && (
+              <InfoRow icon="person" label={t.crew.driver} value={b.operator.name} />
+            )}
             {open && fixedTotal != null && (
               <InfoRow icon="cash" label={j.fixedPrice} value={`${fmtMoney(fixedTotal, b.currency, locale)}${fixedPerHa != null ? ` · ${j.perHa(fmtAmount(fixedPerHa))}` : ""}`} />
             )}

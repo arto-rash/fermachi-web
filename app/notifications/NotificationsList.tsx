@@ -40,6 +40,8 @@ const TYPE_ICON: Record<string, IconName> = {
   admin_status_changed: "sync",
   tractor_completed_cash: "cash",
   tractor_cash_due: "cash",
+  tractor_crew_added: "tractor",
+  tractor_job_taken_by_crew: "person",
 };
 
 function typeOf(n: Notification): string {
