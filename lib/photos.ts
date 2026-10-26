@@ -23,6 +23,7 @@ const BY_GROUP: Record<string, string> = {
   planting: PHOTOS.hands,
   spraying: PHOTOS.aerial,
   "soil-cultivation": PHOTOS.field,
+  harvesting: PHOTOS.harvest,
 };
 
 /** A tractor work's photo: the uploaded one, else its group's. */
@@ -53,6 +54,14 @@ const WORK_GROUP: Record<string, string> = {
   ridging: "soil-cultivation",
   furrowing: "soil-cultivation",
   "residue-mulching": "soil-cultivation",
+  "disc-ripper": "plowing",
+  "heavy-disc-harrow": "harrowing",
+  "crust-harrow": "harrowing",
+  "fertilizer-sowing": "planting",
+  "fertilizer-cultivation": "soil-cultivation",
+  "water-pump": "soil-cultivation",
+  "cotton-picking": "harvesting",
+  "cotton-repicking": "harvesting",
 };
 
 /** A job's photo from its category slug (the job carries no catalogue row). */
