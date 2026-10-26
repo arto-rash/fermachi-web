@@ -60,6 +60,7 @@ const WORK_GROUP: Record<string, string> = {
   "fertilizer-sowing": "planting",
   "fertilizer-cultivation": "soil-cultivation",
   "water-pump": "soil-cultivation",
+  "laser-levelling": "soil-cultivation",
   "cotton-picking": "harvesting",
   "cotton-repicking": "harvesting",
 };
