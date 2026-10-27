@@ -1298,6 +1298,8 @@ export interface TractorAccount {
   tractor_strikes: number;
   /** Every tractor of the account (also operator-only accounts). */
   tractor_list?: ApprovalTractor[];
+  /** The person's ID card, also when the owner side is off. */
+  has_id_document?: boolean;
   owner: {
     status: ApprovalState;
     kind: OwnerKind | null;

@@ -115,7 +115,13 @@ export function TractorAccountCard({
           photoLabel={A.licence}
           since={a.operator.status === "pending" && a.operator.submitted_at ? relative(a.operator.submitted_at, locale) : null}
           reason={a.operator.status === "rejected" ? a.operator.rejection_reason : null}
-          docs={!a.owner?.drives_self && a.operator.has_licence_document ? <DocButton userId={u.id} kind="licence" label={A.licenceDocument} /> : null}
+          docs={
+            <>
+              {/* The ID card is the person's: it stays when the owner side is off. */}
+              {!a.owner && a.has_id_document && <DocButton userId={u.id} kind="id" label={A.idDocument} />}
+              {!a.owner?.drives_self && a.operator.has_licence_document && <DocButton userId={u.id} kind="licence" label={A.licenceDocument} />}
+            </>
+          }
           // Sent together with the owner side: decided with it.
           actions={a.operator.status === "pending" && !(a.owner?.drives_self && a.owner.status === "pending") ? <Decide userId={u.id} side="operator" /> : null}
         />

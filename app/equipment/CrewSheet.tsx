@@ -54,6 +54,8 @@ function CrewForm({ onClose, tractors, member, preset }: { onClose: () => void; 
   const [sel, setSel] = useState<number[]>(member ? member.equipment_ids : preset != null ? [preset] : []);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
+  const fullName = `${name.trim()} ${surname.trim()}`.trim();
   const [lookup, setLookup] = useState<Lookup>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +88,7 @@ function CrewForm({ onClose, tractors, member, preset }: { onClose: () => void; 
     start(async () => {
       const r = member
         ? await updateCrewAction(member.id, assign)
-        : await addCrewAction({ phone, ...(found && !found.exists && name.trim() ? { name: name.trim() } : {}), ...assign });
+        : await addCrewAction({ phone, ...(found && !found.exists && fullName ? { name: fullName } : {}), ...assign });
       if (r.ok) {
         onClose();
         router.refresh();
@@ -108,7 +110,7 @@ function CrewForm({ onClose, tractors, member, preset }: { onClose: () => void; 
     });
   }
 
-  const canSave = !pending && tractors.length > 0 && (member != null || (found != null && (found.exists || name.trim() !== "")));
+  const canSave = !pending && tractors.length > 0 && (member != null || (found != null && (found.exists || (name.trim() !== "" && surname.trim() !== ""))));
 
   return (
     <Sheet open onClose={onClose} title={member ? undefined : c.add}>
@@ -133,15 +135,23 @@ function CrewForm({ onClose, tractors, member, preset }: { onClose: () => void; 
               </div>
             )}
             {found && !found.exists && (
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold">{c.name}</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} className={`input w-full ${errors.name ? "border-[var(--danger)]" : ""}`} autoFocus />
+              <div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold">{c.name}</span>
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.login.firstNamePh} autoComplete="off" className={`input w-full ${errors.name ? "border-[var(--danger)]" : ""}`} autoFocus />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold">{c.surname}</span>
+                    <input value={surname} onChange={(e) => setSurname(e.target.value)} placeholder={t.login.lastNamePh} autoComplete="off" className={`input w-full ${errors.name ? "border-[var(--danger)]" : ""}`} />
+                  </label>
+                </div>
                 {errors.name ? (
                   <span className="mt-1 block text-xs text-[var(--danger)]">{errors.name}</span>
                 ) : (
                   <span className="mt-1 block text-[13px] text-[var(--muted)]">{c.newAccount}</span>
                 )}
-              </label>
+              </div>
             )}
           </>
         )}

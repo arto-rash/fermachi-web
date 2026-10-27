@@ -13,7 +13,7 @@ export default async function OwnerSetupPage({ searchParams }: { searchParams: P
     <div className="mx-auto max-w-[560px]">
       <PageHeader title={t.ownerSetup.title} />
       {/* ?drives=0|1: the answer to "Traktoru özün sürürsən?" at sign-up. */}
-      <OwnerForm user={user} hasLicence={!!(operator?.licence_photo_url || operator?.has_licence_document)} drivesDefault={drives === "0" ? false : drives === "1" ? true : undefined} />
+      <OwnerForm user={user} hasLicence={!!(operator?.licence_photo_url || operator?.has_licence_document)} licenceNumber={operator?.licence_number ?? ""} drivesDefault={drives === "0" ? false : drives === "1" ? true : undefined} />
     </div>
   );
 }

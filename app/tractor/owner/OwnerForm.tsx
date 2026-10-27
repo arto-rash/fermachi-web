@@ -8,6 +8,7 @@ import { Card, Icon, SegmentedPills } from "@/components/ui";
 import type { OwnerKind, User } from "@/lib/api-types";
 import { submitOwnerAction } from "../actions";
 import { DocumentPicker } from "../DocumentPicker";
+import { LicenceNumberField } from "../LicenceNumberField";
 import { Checkbox } from "@/components/Checkbox";
 
 /**
@@ -15,7 +16,7 @@ import { Checkbox } from "@/components/Checkbox";
  * a person their FIN and ID card; whoever drives their own tractor adds the
  * licence here too, so the operator side comes with it.
  */
-export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; hasLicence: boolean; drivesDefault?: boolean }) {
+export function OwnerForm({ user, hasLicence, licenceNumber: savedNumber = "", drivesDefault }: { user: User; hasLicence: boolean; licenceNumber?: string; drivesDefault?: boolean }) {
   const t = useT();
   const o = t.ownerSetup;
   const router = useRouter();
@@ -28,6 +29,7 @@ export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; has
   const [idDoc, setIdDoc] = useState<string | null>(null);
   const [drives, setDrives] = useState(p?.drives_self ?? drivesDefault ?? true);
   const [licence, setLicence] = useState<string | null>(null);
+  const [licenceNumber, setLicenceNumber] = useState(savedNumber);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
@@ -38,6 +40,7 @@ export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; has
   function submit() {
     if (kind === "person" && !idDoc && !hasId) return setError(o.needId);
     if (drives && !licence && !hasLicence) return setError(o.needLicence);
+    if (drives && !licenceNumber.trim()) return setError(t.operatorSetup.needLicenceNumber);
     setError(null);
     start(async () => {
       const r = await submitOwnerAction({
@@ -48,6 +51,7 @@ export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; has
         id_document: idDoc,
         drives_self: drives,
         licence_document: drives ? licence : null,
+        licence_number: drives ? licenceNumber.trim() : null,
       });
       if (!r.ok) return setError(r.message);
       setSent(true);
@@ -130,6 +134,7 @@ export function OwnerForm({ user, hasLicence, drivesDefault }: { user: User; has
       <Card className="space-y-3 p-4">
         <Checkbox checked={drives} onChange={setDrives} label={o.drivesSelf} hint={o.drivesSelfHint} />
         {drives && <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicence} onError={setError} />}
+        {drives && <LicenceNumberField value={licenceNumber} onChange={setLicenceNumber} />}
       </Card>
 
       <p className="flex items-center gap-2 text-xs text-[var(--muted)]">

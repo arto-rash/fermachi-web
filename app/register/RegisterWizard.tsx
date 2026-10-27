@@ -83,6 +83,7 @@ export function RegisterWizard({
   // Credentials. The phone is the account identity; email is optional and can
   // just as well be added later from Profile.
   const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -192,6 +193,7 @@ export function RegisterWizard({
     // Say exactly what's missing: a short password used to read as "name,
     // phone and password are required" with all three filled in.
     if (!name.trim()) next.name = t.login.fieldRequired;
+    if (!surname.trim()) next.surname = t.login.fieldRequired;
     if (!phone.trim()) next.phone = t.login.fieldRequired;
     if (password.length < 8) next.password = t.login.minPassword;
     if (password !== confirm) next.confirm = t.login.passMismatch;
@@ -286,8 +288,13 @@ export function RegisterWizard({
     setStep((s) => s - 1);
   }
 
+  /** Ad and soyad, saved as one name. */
+  function fullName(): string {
+    return `${name.trim()} ${surname.trim()}`.trim();
+  }
+
   function farmName(): string {
-    const n = name.trim();
+    const n = fullName();
     return locale === "en" ? `${n}'s farm` : locale === "ru" ? `Ферма ${n}` : `${n} təsərrüfatı`;
   }
 
@@ -302,7 +309,7 @@ export function RegisterWizard({
     setError(null);
     startTransition(async () => {
       const res = await registerUserAction({
-        name: name.trim(),
+        name: fullName(),
         phone,
         otp_token: otpToken,
         password,
@@ -412,7 +419,10 @@ export function RegisterWizard({
 
       {stepKey === "credentials" && (
         <div className="space-y-3">
-          <FieldRow label={t.login.fullName} value={name} onChange={setName} error={fieldErrors.name} />
+          <div className="grid grid-cols-2 gap-3">
+            <FieldRow label={t.login.firstName} value={name} onChange={setName} error={fieldErrors.name} placeholder={t.login.firstNamePh} autoComplete="given-name" />
+            <FieldRow label={t.login.lastName} value={surname} onChange={setSurname} error={fieldErrors.surname} placeholder={t.login.lastNamePh} autoComplete="family-name" />
+          </div>
           <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
           <p className="text-xs text-[var(--muted)]">{t.login.phoneHint}</p>
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} hint={t.login.minPassword} autoComplete="new-password" />
@@ -667,6 +677,7 @@ function FieldRow({
   hint,
   type = "text",
   autoComplete,
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -676,6 +687,7 @@ function FieldRow({
   hint?: string;
   type?: string;
   autoComplete?: string;
+  placeholder?: string;
 }) {
   const [reveal, setReveal] = useState(false);
   const isPassword = type === "password";
@@ -688,6 +700,7 @@ function FieldRow({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           className={`input ${isPassword ? "pr-11" : ""}`}
         />
         {isPassword && <EyeToggle reveal={reveal} onToggle={() => setReveal((v) => !v)} />}

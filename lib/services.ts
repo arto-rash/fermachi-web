@@ -190,6 +190,8 @@ export interface OwnerProfileBody {
   id_document?: string | null;
   drives_self: boolean;
   licence_document?: string | null;
+  /** Required when they drive themselves. */
+  licence_number?: string | null;
 }
 export async function submitOwnerProfile(body: OwnerProfileBody) {
   const r = await apiFetch<Envelope<User>>("/owner-profile", { method: "PUT", body });

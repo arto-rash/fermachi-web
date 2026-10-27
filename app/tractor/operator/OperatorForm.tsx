@@ -9,6 +9,7 @@ import { tService } from "@/lib/i18n";
 import type { Category, OperatorProfile, User } from "@/lib/api-types";
 import { saveOperatorAction } from "../actions";
 import { DocumentPicker } from "../DocumentPicker";
+import { LicenceNumberField } from "../LicenceNumberField";
 import { Checkbox } from "@/components/Checkbox";
 
 export function OperatorForm({ user, profile, types }: { user: User; profile: OperatorProfile | null; types: Category[] }) {
@@ -32,12 +33,13 @@ export function OperatorForm({ user, profile, types }: { user: User; profile: Op
   function save() {
     if (machines.length === 0) return setError(o.needMachine);
     if (!licenceDoc && !hasLicence) return setError(o.needPhoto);
+    if (!licence.trim()) return setError(o.needLicenceNumber);
     setError(null);
     start(async () => {
       const r = await saveOperatorAction({
         machine_type_ids: machines,
         licence_document: licenceDoc,
-        licence_number: licence.trim() || null,
+        licence_number: licence.trim(),
         experience_years: experience ? Number(experience) : null,
         radius_km: Number(radius) || 50,
         min_rate_per_ha: minRate ? Number(minRate.replace(",", ".")) : null,
@@ -82,9 +84,9 @@ export function OperatorForm({ user, profile, types }: { user: User; profile: Op
         </div>
       </div>
       <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicenceDoc} onError={setError} />
+      <LicenceNumberField value={licence} onChange={setLicence} />
       <p className="text-xs text-[var(--muted)]">{t.ownerSetup.privacy}</p>
       <Card className="space-y-3 p-4">
-        {field(o.licenceNumber, licence, setLicence)}
         {field(o.experience, experience, setExperience, true)}
         {field(o.radius, radius, setRadius, true)}
         {field(o.minRate, minRate, setMinRate, true)}
