@@ -27,7 +27,10 @@ export function OwnerForm({ user, hasLicence, licenceNumber: savedNumber = "", d
   // The FIN comes back masked; an edit leaves it empty to keep it.
   const [fin, setFin] = useState("");
   const [idDoc, setIdDoc] = useState<string | null>(null);
-  const [drives, setDrives] = useState(p?.drives_self ?? drivesDefault ?? true);
+  // A person usually drives their own tractor, a company has drivers. A saved
+  // answer (or the one given at sign-up) wins, as does a tick by hand.
+  const [drives, setDrives] = useState(p?.drives_self ?? drivesDefault ?? (p?.kind ?? "person") !== "company");
+  const [drivesChosen, setDrivesChosen] = useState(p?.drives_self != null || drivesDefault != null);
   const [licence, setLicence] = useState<string | null>(null);
   const [licenceNumber, setLicenceNumber] = useState(savedNumber);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +102,10 @@ export function OwnerForm({ user, hasLicence, licenceNumber: savedNumber = "", d
               { value: "company", label: o.kindCompany },
             ]}
             value={kind}
-            onChange={setKind}
+            onChange={(k) => {
+              setKind(k);
+              if (!drivesChosen) setDrives(k !== "company");
+            }}
           />
         </div>
         {kind === "company" ? (
@@ -132,7 +138,15 @@ export function OwnerForm({ user, hasLicence, licenceNumber: savedNumber = "", d
       </Card>
 
       <Card className="space-y-3 p-4">
-        <Checkbox checked={drives} onChange={setDrives} label={o.drivesSelf} hint={o.drivesSelfHint} />
+        <Checkbox
+          checked={drives}
+          onChange={(v) => {
+            setDrives(v);
+            setDrivesChosen(true);
+          }}
+          label={o.drivesSelf}
+          hint={o.drivesSelfHint}
+        />
         {drives && <DocumentPicker label={o.licencePhoto} hasFile={hasLicence} onFile={setLicence} onError={setError} />}
         {drives && <LicenceNumberField value={licenceNumber} onChange={setLicenceNumber} />}
       </Card>
