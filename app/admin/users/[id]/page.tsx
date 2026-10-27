@@ -80,7 +80,8 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               {(u.rating_count ?? 0) > 0 && ` · ★ ${u.rating_avg.toFixed(1)} (${u.rating_count})`}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Its own row on a phone, so the buttons never cover the name. */}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <UserEditSheet user={u} tractor={tractorSide ?? null} cities={cities} machineTypes={types} />
             <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
           </div>
