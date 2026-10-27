@@ -16,7 +16,7 @@ export function LicenceNumberField({ value, onChange }: { value: string; onChang
         value={value}
         onChange={(e) => onChange(e.target.value.toUpperCase())}
         maxLength={64}
-        placeholder="AB 123456"
+        placeholder="SV 123456"
         autoCapitalize="characters"
       />
       <span className="mt-1 block text-xs text-[var(--muted)]">{o.licenceNumberHint}</span>
