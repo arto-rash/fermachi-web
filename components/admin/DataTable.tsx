@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card, Chevron } from "@/components/ui";
 import { Pagination, type PageMeta } from "@/components/Pagination";
 import { listHref, type ListParams } from "@/lib/pagination";
+import { ClickableRow } from "./ClickableRow";
 
 export type Column<R> = {
   key: string;
@@ -54,10 +55,13 @@ export function DataTable<R>({
   };
   const [first, ...rest] = columns;
 
-  const primary = (row: R) => {
+  // On the phone cards the link stretches over its <li>. In the table the row
+  // itself is clickable (ClickableRow): a stretched link inside a <tr> covers
+  // the whole table in older Safari.
+  const primary = (row: R, stretch: boolean) => {
     const href = rowHref?.(row);
     return href ? (
-      <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+      <Link href={href} className={stretch ? "after:absolute after:inset-0 after:content-['']" : undefined}>
         {first.cell(row)}
       </Link>
     ) : (
@@ -75,7 +79,7 @@ export function DataTable<R>({
           <ul className="divide-y divide-[var(--border)] sm:hidden">
             {rows.map((row) => (
               <li key={rowKey(row)} className="relative px-4 py-3 has-[a:active]:bg-[var(--border-soft)]">
-                <div className="min-w-0">{primary(row)}</div>
+                <div className="min-w-0">{primary(row, true)}</div>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                   {rest
                     .filter((c) => !c.hideOnPhone)
@@ -111,16 +115,16 @@ export function DataTable<R>({
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {rows.map((row) => (
-                  <tr key={rowKey(row)} className="relative hover:bg-[var(--border-soft)]">
+                  <ClickableRow key={rowKey(row)} href={rowHref?.(row)} className="hover:bg-[var(--border-soft)]">
                     {columns.map((c, i) => (
                       <td
                         key={c.key}
                         className={`px-4 py-3 align-middle ${c.align === "right" ? "text-right" : ""} ${c.interactive ? "relative z-10" : ""} ${c.className ?? ""}`}
                       >
-                        {i === 0 ? primary(row) : c.cell(row)}
+                        {i === 0 ? primary(row, false) : c.cell(row)}
                       </td>
                     ))}
-                  </tr>
+                  </ClickableRow>
                 ))}
               </tbody>
             </table>
