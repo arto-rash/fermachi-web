@@ -149,7 +149,7 @@ function CrewForm({ onClose, tractors, member, preset }: { onClose: () => void; 
                 {errors.name ? (
                   <span className="mt-1 block text-xs text-[var(--danger)]">{errors.name}</span>
                 ) : (
-                  <span className="mt-1 block text-[13px] text-[var(--muted)]">{c.newAccount}</span>
+                  <span className="mt-1 block text-[13px] text-[var(--muted)]">{t.login.nameHint} {c.newAccount}</span>
                 )}
               </div>
             )}

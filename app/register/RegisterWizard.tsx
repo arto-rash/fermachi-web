@@ -423,6 +423,7 @@ export function RegisterWizard({
             <FieldRow label={t.login.firstName} value={name} onChange={setName} error={fieldErrors.name} placeholder={t.login.firstNamePh} autoComplete="given-name" />
             <FieldRow label={t.login.lastName} value={surname} onChange={setSurname} error={fieldErrors.surname} placeholder={t.login.lastNamePh} autoComplete="family-name" />
           </div>
+          <p className="-mt-1 text-xs text-[var(--muted)]">{t.login.nameHint}</p>
           <PhoneField label={t.login.phone} value={phone} onChangeE164={setPhone} error={fieldErrors.phone} />
           <p className="text-xs text-[var(--muted)]">{t.login.phoneHint}</p>
           <FieldRow label={t.login.password} type="password" value={password} onChange={setPassword} error={fieldErrors.password} hint={t.login.minPassword} autoComplete="new-password" />
