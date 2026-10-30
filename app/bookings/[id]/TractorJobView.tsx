@@ -214,7 +214,7 @@ export function TractorJobView({
               <InfoRow icon="person" label={t.crew.driver} value={b.operator.name} />
             )}
             {open && fixedTotal != null && (
-              <InfoRow icon="cash" label={j.fixedPrice} value={`${fmtMoney(fixedTotal, b.currency, locale)}${fixedPerHa != null ? ` · ${j.perHa(fmtAmount(fixedPerHa))}` : ""}`} />
+              <InfoRow icon="cash" label={j.fixedPrice} value={`${fmtMoney(fixedTotal, b.currency, locale)}${fixedPerHa != null ? ` · ${j.fromPerHa(fmtAmount(fixedPerHa))}` : ""}`} />
             )}
             {/* The driver's money is their own pay (on the driver card), not the deal. */}
             {!open && b.agreed_price != null && b.my_role !== "operator" && (
