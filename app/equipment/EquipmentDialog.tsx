@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 import { tService } from "@/lib/i18n";
 import { addEquipmentAction, adminUpdateEquipmentAction, deleteEquipmentAction, updateEquipmentAction } from "./actions";
-import { DocumentPicker } from "@/app/tractor/DocumentPicker";
+import { DocumentTile } from "@/app/tractor/DocumentPicker";
 import type { Category, Equipment, TractorService } from "@/lib/api-types";
 import { Checkbox } from "@/components/Checkbox";
 import { SearchSelect } from "@/components/SearchSelect";
@@ -260,26 +260,29 @@ export function EquipmentDialog({
                   </div>
                   {/* The admin checks every tractor against its texpasport. */}
                   {!admin && (
-                    <div className="space-y-3">
-                      <p className="text-sm text-[var(--muted)]">{t.tractorCheck.bothSides}</p>
-                      <DocumentPicker
-                        label={`${t.tractorCheck.texpasportFront}${isEdit ? "" : " *"}`}
-                        hasFile={equipment?.has_texpasport}
-                        onFile={(path) => {
-                          setTexpasport(path);
-                          setError(null);
-                        }}
-                        onError={setError}
-                      />
-                      <DocumentPicker
-                        label={`${t.tractorCheck.texpasportBack}${isEdit ? "" : " *"}`}
-                        hasFile={equipment?.has_texpasport_back}
-                        onFile={(path) => {
-                          setTexpasportBack(path);
-                          setError(null);
-                        }}
-                        onError={setError}
-                      />
+                    <div>
+                      <div className="text-sm font-medium">{`${t.tractorCheck.texpasport}${isEdit ? "" : " *"}`}</div>
+                      <p className="mb-2 text-sm text-[var(--muted)]">{t.tractorCheck.bothSides}</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <DocumentTile
+                          title={t.tractorCheck.front}
+                          hasFile={equipment?.has_texpasport}
+                          onFile={(path) => {
+                            setTexpasport(path);
+                            setError(null);
+                          }}
+                          onError={setError}
+                        />
+                        <DocumentTile
+                          title={t.tractorCheck.back}
+                          hasFile={equipment?.has_texpasport_back}
+                          onFile={(path) => {
+                            setTexpasportBack(path);
+                            setError(null);
+                          }}
+                          onError={setError}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
