@@ -209,7 +209,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   </div>
                   <StatusBadge status={bk.status} />
                   <div className="text-sm font-semibold tabular-nums">
-                    {fmtMoney(bk.final_price ?? bk.quoted_price ?? 0, bk.currency, locale)}
+                    {((v) => (v != null ? fmtMoney(v, bk.currency, locale) : "–"))(bk.final_price ?? bk.agreed_price ?? bk.offered_total ?? bk.quoted_price)}
                   </div>
                   </Link>
                 </li>

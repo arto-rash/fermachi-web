@@ -80,7 +80,10 @@ export default async function AdminBookings({
       header: b.tTotal,
       sort: "final_price",
       align: "right",
-      cell: (row) => <span className="font-semibold tabular-nums">{fmtMoney(row.final_price ?? row.agreed_price ?? row.quoted_price ?? 0, row.currency, locale)}</span>,
+      cell: (row) => <span className="font-semibold tabular-nums">{(() => {
+        const v = row.final_price ?? row.agreed_price ?? row.offered_total ?? row.quoted_price;
+        return v != null ? fmtMoney(v, row.currency, locale) : "–";
+      })()}</span>,
     },
   ];
 

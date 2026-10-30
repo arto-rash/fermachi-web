@@ -226,7 +226,7 @@ export function BookingsList({
       {items.map(({ b, hint }) => {
         const selling = isSelling(b, meId);
         const counterparty = selling ? b.customer : b.provider;
-        const price = b.final_price ?? (b.kind === "tractor_job" ? b.agreed_price : b.quoted_price);
+        const price = b.final_price ?? (b.kind === "tractor_job" ? b.agreed_price ?? b.offered_total : b.quoted_price);
         return (
           <Link
             key={b.id}

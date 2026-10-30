@@ -172,7 +172,7 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         b.provider?.name ?? DASH,
         tService(t, b.category?.slug, b.category?.name),
         tStatus(t, b.status),
-        fmtMoney(b.final_price ?? b.quoted_price ?? 0, b.currency, locale),
+        ((v) => (v != null ? fmtMoney(v, b.currency, locale) : DASH))(b.final_price ?? b.agreed_price ?? b.offered_total ?? b.quoted_price),
         b.scheduled_for ? fmtDateTime(b.scheduled_for, locale) : DASH,
       ]),
     };

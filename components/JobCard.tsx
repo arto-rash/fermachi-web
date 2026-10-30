@@ -65,7 +65,7 @@ export function JobCard({ b, t, locale, photo }: { b: Booking; t: Dict; locale: 
   const hint = jobHint(b, t);
   // The other side: a farmer sees the owner, an owner or driver the farmer.
   const other = b.my_role === "customer" ? b.provider : b.customer;
-  const price = b.final_price ?? b.agreed_price;
+  const price = b.final_price ?? b.agreed_price ?? b.offered_total;
   const when = b.start_date ? shortRange(b.start_date, b.end_date ?? b.start_date, locale) : shortRange(b.window_start, b.window_end, locale);
   return (
     <Link href={`/bookings/${b.id}`} className="card card-hover block p-3">

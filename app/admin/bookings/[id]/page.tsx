@@ -93,7 +93,12 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
                 <Row label={j.window} value={dateRange(b.window_start, b.window_end, locale)} />
                 <Row label={j.workDays} value={dateRange(b.start_date, b.end_date, locale)} />
                 <Row label={j.tractor} value={b.tractor ? tractorLabel(b.tractor) : "–"} />
-                <Row label={j.priceRange} value={`${trimNum(b.price_min_per_ha ?? 0)}–${trimNum(b.price_max_per_ha ?? 0)} ₼/ha`} />
+                {b.offered_price_per_ha != null && (
+                  <Row label={j.fixedPrice} value={`${j.perHa(trimNum(b.offered_price_per_ha))} · ${money(b.offered_total)}`} />
+                )}
+                {b.price_min_per_ha != null && b.price_max_per_ha != null && (
+                  <Row label={j.priceRange} value={`${trimNum(b.price_min_per_ha)}–${trimNum(b.price_max_per_ha)} ₼/ha`} />
+                )}
                 {b.price_per_ha != null && <Row label={j.agreed} value={j.perHa(trimNum(b.price_per_ha))} />}
                 {b.actual_hectares != null && <Row label={j.worked} value={`${trimNum(b.actual_hectares)} ha`} />}
               </>
