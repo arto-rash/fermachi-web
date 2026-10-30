@@ -226,7 +226,7 @@ function TractorList({ tractors }: { tractors: ApprovalTractor[] }) {
               </div>
             )}
             {e.notes && <p className="mt-1 break-words text-[var(--muted)]">{e.notes}</p>}
-            <TractorCheck id={e.id} status={e.approval_status} reason={e.approval_reason} hasTexpasport={e.has_texpasport} />
+            <TractorCheck id={e.id} status={e.approval_status} reason={e.approval_reason} hasTexpasport={e.has_texpasport} hasBack={e.has_texpasport_back} />
           </div>
         </li>
       ))}
@@ -243,11 +243,13 @@ export function TractorCheck({
   status,
   reason,
   hasTexpasport,
+  hasBack,
 }: {
   id: number;
   status?: EquipmentApproval | null;
   reason?: string | null;
   hasTexpasport?: boolean;
+  hasBack?: boolean;
 }) {
   const t = useT();
   const c = t.tractorCheck;
@@ -256,9 +258,14 @@ export function TractorCheck({
       <div className="flex flex-wrap items-center gap-2">
         <EquipmentApprovalBadge status={status} t={t} showApproved />
         {hasTexpasport ? (
-          <DocButton label={c.texpasport} open={() => texpasportUrlAction(id)} />
+          <DocButton label={c.texpasportFront} open={() => texpasportUrlAction(id)} />
         ) : (
           <span className="text-xs font-semibold text-[var(--amber)]">{c.noTexpasport}</span>
+        )}
+        {hasBack ? (
+          <DocButton label={c.texpasportBack} open={() => texpasportUrlAction(id, "back")} />
+        ) : (
+          hasTexpasport && <span className="text-xs font-semibold text-[var(--amber)]">{c.noTexpasportBack}</span>
         )}
       </div>
       {status === "rejected" && reason && <p className="text-sm text-[var(--danger)]">{t.accountTypes.reason(reason)}</p>}

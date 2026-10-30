@@ -173,6 +173,7 @@ export interface EquipmentBody {
   services?: { category_id: number; price_per_ha?: number | null; ha_per_day?: number | null }[];
   /** Tractors: a private path from uploadDocument; omit to keep the one on file. */
   texpasport?: string | null;
+  texpasport_back?: string | null;
 }
 
 // ---- Tractor side (FLOWS.md "Traktor işi") ----
@@ -873,8 +874,8 @@ export async function adminDecideTractor(userId: number, side: "owner" | "operat
   return r.data;
 }
 /** Tractor approval: a short-lived link to a tractor's texpasport. */
-export async function adminTexpasportUrl(equipmentId: number) {
-  return apiFetch<{ url: string }>(`/admin/equipment/${equipmentId}/texpasport`);
+export async function adminTexpasportUrl(equipmentId: number, side: "front" | "back" = "front") {
+  return apiFetch<{ url: string }>(`/admin/equipment/${equipmentId}/texpasport${side === "back" ? "?side=back" : ""}`);
 }
 export async function adminDecideEquipment(equipmentId: number, decision: "approve" | "reject", reason?: string) {
   const r = await apiFetch<Envelope<Equipment>>(`/admin/equipment/${equipmentId}/${decision}`, { method: "PATCH", body: { reason } });

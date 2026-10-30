@@ -21,10 +21,10 @@ export async function documentUrlAction(userId: number, kind: "id" | "licence"):
   }
 }
 
-/** A short-lived link to a tractor's texpasport. */
-export async function texpasportUrlAction(equipmentId: number): Promise<ActionResult & { url?: string }> {
+/** A short-lived link to a tractor's texpasport, front or back. */
+export async function texpasportUrlAction(equipmentId: number, side: "front" | "back" = "front"): Promise<ActionResult & { url?: string }> {
   try {
-    const r = await adminTexpasportUrl(equipmentId);
+    const r = await adminTexpasportUrl(equipmentId, side);
     return { ok: true, url: r.url };
   } catch (e) {
     return actionError(e);

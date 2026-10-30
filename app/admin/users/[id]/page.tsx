@@ -239,7 +239,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                     {!eq.is_active && ` · ${t.tractorCheck.inactive}`}
                   </div>
                   {eq.type_slug === "tractor" && (
-                    <TractorCheck id={eq.id} status={eq.approval_status} reason={eq.approval_reason} hasTexpasport={eq.has_texpasport} />
+                    <TractorCheck id={eq.id} status={eq.approval_status} reason={eq.approval_reason} hasTexpasport={eq.has_texpasport} hasBack={eq.has_texpasport_back} />
                   )}
                 </div>
                 <EquipmentDialog types={types} functions={functions} works={catalog?.data ?? []} equipment={eq} compact admin />

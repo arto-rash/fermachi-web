@@ -286,6 +286,7 @@ export interface Equipment {
   ha_per_day?: number | null;
   /** Tractor approval (FLOWS.md "Traktor işi"): the admin checks the texpasport. */
   has_texpasport?: boolean;
+  has_texpasport_back?: boolean;
   approval_status?: EquipmentApproval | null;
   approval_reason?: string | null;
   reviewed_at?: string | null;
@@ -1290,6 +1291,7 @@ export interface ApprovalTractor {
   approval_status?: EquipmentApproval | null;
   approval_reason?: string | null;
   has_texpasport?: boolean;
+  has_texpasport_back?: boolean;
 }
 
 /** One account's tractor side, as admins review it. */

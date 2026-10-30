@@ -64,6 +64,7 @@ function buildBody(formData: FormData): EquipmentBody {
           plate_number: get("plate_number") || null,
           service_radius_km: n("service_radius_km"),
           ...(get("texpasport") ? { texpasport: get("texpasport") } : {}),
+          ...(get("texpasport_back") ? { texpasport_back: get("texpasport_back") } : {}),
           ...(get("base_lat") ? { base_lat: n("base_lat"), base_lng: n("base_lng") } : {}),
         }
       : {}),

@@ -80,8 +80,9 @@ export function EquipmentDialog({
         .map((s) => [s.category_id, { price: num(s.price_per_ha), pace: num(s.ha_per_day) }]),
     ),
   );
-  // Tractors: the texpasport photo's private path (required on create).
+  // Tractors: the texpasport's front and back photos, private paths (both required on create).
   const [texpasport, setTexpasport] = useState<string | null>(null);
+  const [texpasportBack, setTexpasportBack] = useState<string | null>(null);
   const [base, setBase] = useState<{ lat: number; lng: number } | null>(
     equipment?.base_lat != null && equipment?.base_lng != null ? { lat: equipment.base_lat, lng: equipment.base_lng } : null,
   );
@@ -184,12 +185,12 @@ export function EquipmentDialog({
 
             <form
               action={onSubmit}
-              // Mirrors the server: a new tractor needs its texpasport. Checked
-              // before the action runs, so the form keeps what was typed.
+              // Mirrors the server: a new tractor needs its texpasport, both
+              // sides. Checked before the action runs, so the form keeps what was typed.
               onSubmit={(ev) => {
-                if (isTractor && !admin && !isEdit && !texpasport) {
+                if (isTractor && !admin && !isEdit && (!texpasport || !texpasportBack)) {
                   ev.preventDefault();
-                  setError(t.tractorCheck.texpasportRequired);
+                  setError(!texpasport ? t.tractorCheck.texpasportRequired : t.tractorCheck.texpasportBackRequired);
                 }
               }}
               className="p-5 space-y-3"
@@ -199,6 +200,7 @@ export function EquipmentDialog({
               {isTractor && base && <input type="hidden" name="base_lat" value={base.lat} />}
               {isTractor && base && <input type="hidden" name="base_lng" value={base.lng} />}
               {isTractor && texpasport && <input type="hidden" name="texpasport" value={texpasport} />}
+              {isTractor && texpasportBack && <input type="hidden" name="texpasport_back" value={texpasportBack} />}
 
               {/* Type */}
               <div>
@@ -258,15 +260,27 @@ export function EquipmentDialog({
                   </div>
                   {/* The admin checks every tractor against its texpasport. */}
                   {!admin && (
-                    <DocumentPicker
-                      label={`${t.tractorCheck.texpasport}${isEdit ? "" : " *"}`}
-                      hasFile={equipment?.has_texpasport}
-                      onFile={(path) => {
-                        setTexpasport(path);
-                        setError(null);
-                      }}
-                      onError={setError}
-                    />
+                    <div className="space-y-3">
+                      <p className="text-sm text-[var(--muted)]">{t.tractorCheck.bothSides}</p>
+                      <DocumentPicker
+                        label={`${t.tractorCheck.texpasportFront}${isEdit ? "" : " *"}`}
+                        hasFile={equipment?.has_texpasport}
+                        onFile={(path) => {
+                          setTexpasport(path);
+                          setError(null);
+                        }}
+                        onError={setError}
+                      />
+                      <DocumentPicker
+                        label={`${t.tractorCheck.texpasportBack}${isEdit ? "" : " *"}`}
+                        hasFile={equipment?.has_texpasport_back}
+                        onFile={(path) => {
+                          setTexpasportBack(path);
+                          setError(null);
+                        }}
+                        onError={setError}
+                      />
+                    </div>
                   )}
                 </div>
               )}
