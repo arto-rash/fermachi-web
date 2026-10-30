@@ -60,8 +60,12 @@ function Row({ service, label }: { service: TractorService; label: string }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // A new price moves the open jobs too, unless unticked.
+  const [applyOpen, setApplyOpen] = useState(true);
+  const [openUpdated, setOpenUpdated] = useState(0);
   const initial = draftOf(service);
   const dirty = JSON.stringify(d) !== JSON.stringify(initial);
+  const priceChanged = num(d.ref) !== num(initial.ref);
 
   function save() {
     setError(null);
@@ -72,8 +76,10 @@ function Row({ service, label }: { service: TractorService; label: string }) {
         operator_rate_per_ha: d.op.trim() === "" ? null : num(d.op),
         is_active: d.active,
         season_months: d.months,
+        apply_to_open_jobs: priceChanged && applyOpen,
       });
       if (!r.ok) return setError(r.message);
+      setOpenUpdated(r.openJobsUpdated ?? 0);
       setSaved(true);
       router.refresh();
     });
@@ -121,13 +127,18 @@ function Row({ service, label }: { service: TractorService; label: string }) {
       </td>
       <td className="px-4 py-2 text-right">
         {dirty ? (
-          <button type="button" disabled={pending} onClick={save} className="btn btn-primary btn-sm disabled:opacity-50">
-            {t.common.save}
-          </button>
+          <div className="flex flex-col items-end gap-2">
+            {priceChanged && (
+              <Checkbox size={18} checked={applyOpen} onChange={setApplyOpen} label={<span className="whitespace-nowrap text-xs">{t.adminTractor.applyOpen}</span>} />
+            )}
+            <button type="button" disabled={pending} onClick={save} className="btn btn-primary btn-sm disabled:opacity-50">
+              {t.common.save}
+            </button>
+          </div>
         ) : saved ? (
           <span className="inline-flex items-center gap-1 text-xs text-[var(--primary)]">
             <Icon name="checkCircle" size={14} />
-            {t.adminTractor.saved}
+            {openUpdated > 0 ? `${t.adminTractor.saved} · ${t.adminTractor.openUpdated(openUpdated)}` : t.adminTractor.saved}
           </span>
         ) : null}
       </td>

@@ -891,9 +891,11 @@ export async function adminTractorServices() {
 }
 export async function adminUpdateTractorService(
   id: number,
-  body: Partial<Pick<TractorService, "reference_price_per_ha" | "fuel_l_per_ha" | "operator_rate_per_ha" | "is_active" | "image_url" | "season_months">>,
+  body: Partial<Pick<TractorService, "reference_price_per_ha" | "fuel_l_per_ha" | "operator_rate_per_ha" | "is_active" | "image_url" | "season_months">> & {
+    apply_to_open_jobs?: boolean;
+  },
 ) {
-  return apiFetch<Envelope<TractorService>>(`/admin/tractor/services/${id}`, { method: "PATCH", body });
+  return apiFetch<Envelope<TractorService> & { open_jobs_updated?: number }>(`/admin/tractor/services/${id}`, { method: "PATCH", body });
 }
 export async function adminUpdateTractorSettings(fuel_price_per_l: number) {
   return apiFetch<{ fuel_price_per_l: number }>("/admin/tractor/settings", { method: "PUT", body: { fuel_price_per_l } });

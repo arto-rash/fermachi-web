@@ -77,12 +77,14 @@ export async function saveTractorServiceAction(
     image_url?: string | null;
     /** Months 1–12 the work is in season (the home row). */
     season_months?: number[];
+    /** Move the work's open jobs to the new price too. */
+    apply_to_open_jobs?: boolean;
   },
-): Promise<ActionResult> {
+): Promise<ActionResult & { openJobsUpdated?: number }> {
   try {
-    await adminUpdateTractorService(id, body);
+    const r = await adminUpdateTractorService(id, body);
     revalidatePath("/admin/tractor-prices");
-    return { ok: true };
+    return { ok: true, openJobsUpdated: r.open_jobs_updated ?? 0 };
   } catch (e) {
     return actionError(e);
   }
