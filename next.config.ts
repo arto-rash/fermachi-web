@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone", // self-hosted: node server.js (see .github/workflows/deploy.yml)
   experimental: {
     // Every page here is force-dynamic, and since Next 15 the client router
     // cache for dynamic pages defaults to 0s — so each tab click (even going
