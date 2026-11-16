@@ -303,7 +303,7 @@ export async function AppShell({
           }
         />
 
-        <main className="flex-1 min-h-0 overflow-y-auto">
+        <main className="page-scroll flex-1 min-h-0 overflow-y-auto">
           {/* pb on phones clears the fixed tab bar (52px + safe area). */}
           <div className="px-4 min-[600px]:px-6 pt-2 pb-28 min-[600px]:pb-8 lg:pt-6 max-w-[1200px] w-full mx-auto animate-rise">
             {children}

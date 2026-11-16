@@ -506,7 +506,7 @@ function Chat({
           </button>
         </div>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[var(--background)] p-4">
+        <div ref={scrollRef} className="page-scroll min-h-0 flex-1 overflow-y-auto bg-[var(--background)] p-4">
           {empty ? (
             <Welcome intro={intro} onPick={(text) => void send(text)} onPhoto={() => photoRef.current?.click()}>
               <Composer
@@ -1019,7 +1019,7 @@ function Composer({
             // 44px tall like the buttons beside it, text centred on them. In the
             // floating bar the field has no box of its own, so it needs no inner
             // inset: the gap to the photo button is the only spacing.
-            className={`max-h-[132px] min-h-11 flex-1 resize-none overflow-y-auto py-2.5 text-base leading-6 focus:outline-none sm:text-sm sm:leading-6 ${
+            className={`page-scroll max-h-[132px] min-h-11 flex-1 resize-none overflow-y-auto py-2.5 text-base leading-6 focus:outline-none sm:text-sm sm:leading-6 ${
               floating
                 ? "bg-transparent px-1.5"
                 : "rounded-[22px] border border-[var(--border)] bg-[var(--background)] px-4 focus:border-[var(--primary)]"

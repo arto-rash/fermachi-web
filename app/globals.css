@@ -536,6 +536,15 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* The page scroller (AppShell's <main>). Phones draw scrollbars over the
+   content, but a desktop browser at phone or tablet width gives it a strip
+   of its own that pushes the page left: hide it below the laptop layout
+   (scrolling by touch, wheel and keys still works). */
+@media (max-width: 1023px) {
+  .page-scroll { scrollbar-width: none; }
+  .page-scroll::-webkit-scrollbar { display: none; }
+}
+
 /* Inline text links (forgot password, "create an account") are read as words
    but tapped as buttons: one line of 14px text is a ~20px target and people
    miss it repeatedly on a phone. 44px is the platform minimum. */
