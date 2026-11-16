@@ -1025,7 +1025,50 @@ export interface AiMessage {
   content: string;
   /** Image the farmer attached to ask about (hosted URL), user messages only. */
   attachment_url?: string | null;
+  /** Köməkçi's cards under a reply (order draft, job status, cancel draft). */
+  cards?: AiCard[];
   created_at: string;
+}
+
+/** What a Köməkçi card shows about a job or an order. */
+export interface AiCardJob {
+  id?: number;
+  reference?: string | null;
+  service: { slug: string | null; name: string | null };
+  stage?: string;
+  farm: { id: number; name: string } | null;
+  place?: string | null;
+  hectares: number;
+  window_start: string | null;
+  window_end: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  price_per_ha: number | null;
+  total: number | null;
+  operator?: string | null;
+  tractor?: string | null;
+}
+
+/** An order or cancel card's live state (`pending` until tapped). */
+export type AiActionStatus = "pending" | "done" | "failed" | "expired";
+
+export type AiCard =
+  /** Answer buttons: tapping one sends its text. */
+  | { type: "choices"; options: string[] }
+  | (AiCardJob & { type: "job" })
+  | (AiCardJob & { type: "order"; action_id?: string; needs_place?: boolean; notes?: string | null; status?: AiActionStatus; result?: { booking_id?: number; message?: string } | null })
+  | (AiCardJob & { type: "cancel"; action_id: string; fee: number | null; status?: AiActionStatus; result?: { booking_id?: number; message?: string } | null });
+
+/** The member's Köməkçi access (GET /ai/plan). */
+export interface AiPlan {
+  access: "trial" | "pro" | "none";
+  until: string | null;
+  can_start_trial: boolean;
+  trial_days: number;
+  price: number;
+  first_price: number;
+  next_price: number;
+  subscription: { status: "active" | "past_due" | "canceled" | "expired"; renews: boolean; card: string | null; period_end: string | null } | null;
 }
 
 /**

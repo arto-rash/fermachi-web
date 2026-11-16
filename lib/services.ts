@@ -23,6 +23,8 @@ import type {
   TractorService,
   AdminVisitor,
   AiConversation,
+  AiActionStatus,
+  AiPlan,
   Banner,
   BannerInput,
   Booking,
@@ -837,6 +839,37 @@ export async function getAiConversation(id: number) {
 }
 export async function deleteAiConversation(id: number) {
   return apiFetch<void>(`/ai/conversations/${id}`, { method: "DELETE" });
+}
+
+/** Köməkçi access: trial, Pro or none, and the Pro prices. */
+export async function getAiPlan() {
+  const r = await apiFetch<Envelope<AiPlan>>("/ai/plan");
+  return r.data;
+}
+export async function startAiTrial() {
+  const r = await apiFetch<Envelope<AiPlan>>("/ai/plan/trial", { method: "POST", body: {} });
+  return r.data;
+}
+/** Starts a Pro card payment; open `checkout_url` (none when already paid). */
+export async function subscribeAiPro() {
+  const r = await apiFetch<Envelope<Payment>>("/ai/plan/subscribe", { method: "POST", body: {} });
+  return r.data;
+}
+export async function cancelAiPro() {
+  const r = await apiFetch<Envelope<AiPlan>>("/ai/plan/cancel", { method: "POST", body: {} });
+  return r.data;
+}
+export async function resumeAiPro() {
+  const r = await apiFetch<Envelope<AiPlan>>("/ai/plan/resume", { method: "POST", body: {} });
+  return r.data;
+}
+/** A card's Təsdiqlə: runs the order or cancellation Köməkçi prepared. */
+export async function confirmAiAction(id: string) {
+  const r = await apiFetch<Envelope<{ id: string; type: string; status: AiActionStatus; result: { booking_id?: number } | null }>>(
+    `/ai/actions/${id}/confirm`,
+    { method: "POST", body: {} },
+  );
+  return r.data;
 }
 
 // ---- Weather ----

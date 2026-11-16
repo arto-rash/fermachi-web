@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 import { loginHref } from "@/lib/guest";
 import {
   getAiConversation,
+  getAiPlan,
   listAiConversations,
   pickArray,
 } from "@/lib/services";
@@ -38,11 +39,13 @@ export default async function AiThreadPage({
   let active: AiConversation;
   let listRes: Awaited<ReturnType<typeof listAiConversations>> | null;
   let intro: AiIntro;
+  let plan: Awaited<ReturnType<typeof getAiPlan>> | null;
   try {
-    [active, listRes, intro] = await Promise.all([
+    [active, listRes, intro, plan] = await Promise.all([
       getAiConversation(conversationId),
       listAiConversations().catch(() => null),
       loadAiIntro(user),
+      getAiPlan().catch(() => null),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 403)) notFound();
@@ -56,7 +59,7 @@ export default async function AiThreadPage({
   return (
     <>
       <PageHeader title={active.title || t.ai.title} />
-      <AiChat conversations={conversations} active={{ ...active, messages }} intro={intro} />
+      <AiChat conversations={conversations} active={{ ...active, messages }} intro={intro} plan={plan} />
     </>
   );
 }

@@ -31,6 +31,8 @@ export function hrefFor(n: Notification): string | null {
     // return auctionId ? `/auctions/${auctionId}` : "/auctions/mine";
     return null;
   }
+  // Köməkçi Pro (trial ending, renewed, payment failed): Köməkçi.
+  if (type.startsWith("ai_")) return "/ai";
   // A tractor checked by the admin, or a company adding me as its driver: Traktorlarım.
   if (type === "tractor_equipment_approved" || type === "tractor_equipment_rejected" || type === "tractor_crew_added") return "/equipment";
   switch (n.type) {

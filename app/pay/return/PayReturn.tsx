@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
@@ -17,11 +17,15 @@ export function PayReturn() {
   const initial: Phase = outcome === "cancelled" ? "cancelled" : outcome === "declined" ? "declined" : "checking";
   const [phase, setPhase] = useState<Phase>(initial);
   const [bookingId, setBookingId] = useState<number | null>(null);
-  const started = useRef(false);
+  // Köməkçi Pro has no booking: its return goes back to Köməkçi. Read from
+  // the URL on every render (not frozen into state before it is known).
+  const [proPaid, setProPaid] = useState(false);
+  const pro = sp.get("for") === "ai" || proPaid;
 
   useEffect(() => {
-    if (initial !== "checking" || !paymentId || started.current) return;
-    started.current = true;
+    // Confirming is idempotent, so running this twice (React's dev double
+    // effect) is harmless; skipping the second run left the page stuck.
+    if (initial !== "checking" || !paymentId) return;
     let cancelled = false;
 
     (async () => {
@@ -33,6 +37,7 @@ export function PayReturn() {
         if (cancelled) return;
         if (r.ok) {
           setBookingId(r.bookingId);
+          if (r.purpose === "ai_subscription") setProPaid(true);
           if (r.status === "held" || r.status === "completed") return setPhase("funded");
           if (r.status === "failed") return setPhase("declined");
         }
@@ -49,7 +54,7 @@ export function PayReturn() {
   const pr = t.payReturn;
   const copy: Record<Phase, { title: string; hint: string; tone: "ok" | "wait" | "bad" }> = {
     checking: { title: pr.checking, hint: pr.checkingHint, tone: "wait" },
-    funded: { title: pr.funded, hint: pr.fundedHint, tone: "ok" },
+    funded: pro ? { title: t.agent.proActive, hint: t.agent.proActiveHint, tone: "ok" } : { title: pr.funded, hint: pr.fundedHint, tone: "ok" },
     pending: { title: pr.pending, hint: pr.pendingHint, tone: "wait" },
     cancelled: { title: pr.cancelled, hint: pr.cancelledHint, tone: "bad" },
     declined: { title: pr.declined, hint: pr.declinedHint, tone: "bad" },
@@ -75,10 +80,10 @@ export function PayReturn() {
       <p className="mt-2 text-sm text-[var(--muted)]">{hint}</p>
       <div className="mt-6">
         <Link
-          href={bookingId ? `/bookings/${bookingId}` : "/bookings"}
+          href={pro ? "/ai" : bookingId ? `/bookings/${bookingId}` : "/bookings"}
           className="btn btn-primary inline-flex"
         >
-          {pr.backToBooking}
+          {pro ? t.agent.backToAssistant : pr.backToBooking}
         </Link>
       </div>
     </div>

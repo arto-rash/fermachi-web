@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listAiConversations, pickArray } from "@/lib/services";
+import { getAiPlan, listAiConversations, pickArray } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
 import { AiChat } from "./AiChat";
 import { GuestAiPreview } from "./GuestAiPreview";
@@ -23,8 +23,13 @@ export default async function AiPage() {
   const user = await getCurrentUser();
   if (!user) return <GuestAiPreview />;
 
-  const [res, intro] = await Promise.all([listAiConversations().catch(() => null), loadAiIntro(user)]);
+  const [res, intro, plan] = await Promise.all([
+    listAiConversations().catch(() => null),
+    loadAiIntro(user),
+    // Köməkçi needs the free week or Pro; without it the page is the offer.
+    getAiPlan().catch(() => null),
+  ]);
   const conversations = res ? pickArray(res) : [];
 
-  return <AiChat conversations={conversations} active={null} intro={intro} />;
+  return <AiChat conversations={conversations} active={null} intro={intro} plan={plan} />;
 }

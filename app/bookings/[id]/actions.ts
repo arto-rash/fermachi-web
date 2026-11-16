@@ -82,10 +82,10 @@ export async function payBookingAction(
 /** Settle a redirect payment after the buyer returns from the hosted page. */
 export async function confirmPaymentAction(
   id: number,
-): Promise<{ ok: true; status: string; bookingId: number } | { ok: false; message: string }> {
+): Promise<{ ok: true; status: string; bookingId: number; purpose: string | null } | { ok: false; message: string }> {
   try {
     const p = await confirmPayment(id);
-    return { ok: true, status: p.status, bookingId: p.booking_id };
+    return { ok: true, status: p.status, bookingId: p.booking_id, purpose: p.purpose ?? null };
   } catch (e) {
     const r = toResult(e);
     return r.ok ? { ok: false, message: "" } : r;

@@ -29,6 +29,7 @@ export function TractorOrderWizard({
   farms,
   initialWork = null,
   group = null,
+  prefill = null,
 }: {
   works: TractorService[];
   farms: Farm[];
@@ -36,6 +37,8 @@ export function TractorOrderWizard({
   initialWork?: TractorService | null;
   /** Or the first work of this group (parent slug). */
   group?: string | null;
+  /** From a Köməkçi card ("Dəyiş"): its farm, size and dates. */
+  prefill?: { farmId?: number | null; ha?: string | null; from?: string | null; to?: string | null } | null;
 }) {
   const t = useT();
   const j = t.tractorJob;
@@ -46,14 +49,15 @@ export function TractorOrderWizard({
   const groups = Array.from(new Map(works.map((s) => [s.parent_slug ?? "", s.parent_name ?? s.parent_slug ?? ""])).entries());
   const [work, setWork] = useState<TractorService | null>(initialWork ?? works.find((s) => s.parent_slug === group) ?? works[0] ?? null);
   const [chip, setChip] = useState<string>(work?.parent_slug ?? groups[0]?.[0] ?? "");
-  const [farmId, setFarmId] = useState<number | null>(farms[0]?.id ?? null);
+  const prefFarm = prefill?.farmId != null ? (farms.find((f) => f.id === prefill.farmId) ?? null) : null;
+  const [farmId, setFarmId] = useState<number | null>(prefill && prefill.farmId === null ? null : (prefFarm ?? farms[0])?.id ?? null);
   // "+ Yeni yer": a place for this order only, kept while switching chips.
   const [place, setPlace] = useState<AdHocPlace>(EMPTY_PLACE);
-  const [ha, setHa] = useState(farms[0]?.size_hectares != null ? trimNum(farms[0].size_hectares) : "");
+  const [ha, setHa] = useState(prefill?.ha ?? ((prefFarm ?? farms[0])?.size_hectares != null ? trimNum((prefFarm ?? farms[0])!.size_hectares) : ""));
   const today = ymd(new Date());
-  const [when, setWhen] = useState<When>("week");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [when, setWhen] = useState<When>(prefill?.from ? "pick" : "week");
+  const [from, setFrom] = useState(prefill?.from ?? "");
+  const [to, setTo] = useState(prefill?.to ?? prefill?.from ?? "");
   const [notes, setNotes] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);

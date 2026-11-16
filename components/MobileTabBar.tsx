@@ -14,8 +14,8 @@ import type { AdminInboxCounts } from "@/lib/api-types";
  * - under 600px, the bottom tab bar;
  * - 600–1023px, a navigation rail;
  * - from 1024px the sidebar (AppShell) takes over.
- * Members get Əsas, İşlərim, Mesajlar, Profil (no "+": Əsas holds the one
- * thing to do). A visitor gets Əsas and the way in.
+ * Members get Əsas, İşlərim, Köməkçi (the raised centre button), Mesajlar,
+ * Profil. A visitor gets Əsas and the way in.
  * In the panel an admin gets the work queues, each with its count, plus
  * "Menyu" for the rest of the panel. Out of it they get a way back.
  */
@@ -28,6 +28,8 @@ type Tab = {
   badge?: keyof AdminInboxCounts;
   /** A count of its own (unread messages). */
   count?: number;
+  /** The raised round button in the middle of the bar (Köməkçi). */
+  center?: boolean;
 };
 
 function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerHref: string, unreadMessages = 0): Tab[] {
@@ -61,6 +63,7 @@ function useTabs(isGuest: boolean, isAdmin: boolean, inPanel: boolean, registerH
   return [
     { href: "/", label: t.nav.dashboard, icon: "home", exact: true },
     { href: "/bookings", label: t.nav.myWork, icon: "receipt", match: ["/bookings", "/tractor"] },
+    { href: "/ai", label: t.agent.tab, icon: "sparkles", match: ["/ai"], center: true },
     { href: "/messages", label: t.nav.messages, icon: "chat", match: ["/messages"], count: unreadMessages },
     { href: "/profile", label: t.nav.profile, icon: "profile", match: ["/profile"] },
   ];
@@ -159,6 +162,23 @@ export function MobileTabBar({
 
   const item = (tab: Tab) => {
     const active = isActive(tab);
+    if (tab.center) {
+      // Raised above the bar, always the same green: the one thing that is
+      // never more than a tap away.
+      return (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={active ? "page" : undefined}
+          className="flex flex-1 min-w-0 flex-col items-center pb-1 active:opacity-80"
+        >
+          <span className="-mt-[22px] grid h-[54px] w-[54px] place-items-center rounded-full border-4 border-[var(--background)] bg-[var(--primary)] text-[var(--accent)] shadow-[0_4px_14px_rgba(20,24,14,0.18)]">
+            <Icon name="sparkles" filled size={26} />
+          </span>
+          <span className="mt-0.5 max-w-full truncate px-0.5 text-[11px] font-extrabold leading-[1.2] text-[var(--foreground)]">{tab.label}</span>
+        </Link>
+      );
+    }
     return (
       <Link
         key={tab.href}

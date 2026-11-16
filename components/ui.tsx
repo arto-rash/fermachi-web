@@ -101,6 +101,7 @@ const ION = {
   search: [ion.ionSearchOutline, ion.ionSearch],
   bell: [ion.ionNotificationsOutline, ion.ionNotifications],
   sparkles: [ion.ionSparklesOutline, ion.ionSparkles],
+  mic: [ion.ionMicOutline, ion.ionMic],
   news: [ion.ionNewspaperOutline, ion.ionNewspaper],
   ribbon: [ion.ionRibbonOutline, ion.ionRibbon],
   store: [ion.ionStorefrontOutline, ion.ionStorefront],

@@ -13,9 +13,10 @@ import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
 import { logoutAction, sellerProfileAction } from "@/lib/auth-actions";
 import { setLocaleAction } from "@/app/locale/actions";
 import type { ThemeMode } from "@/lib/theme";
-import type { User } from "@/lib/api-types";
+import type { AiPlan, User } from "@/lib/api-types";
 import { deleteAccountAction, updateProfileAction, uploadImageAction } from "./actions";
 import { AccountTypesCard } from "./AccountTypesCard";
+import { AiPlanCard } from "./AiPlanCard";
 import { roleOf } from "@/lib/role";
 import { CityPicker } from "@/components/CityPicker";
 import type { City } from "@/lib/cities";
@@ -27,7 +28,7 @@ import type { City } from "@/lib/cities";
  * Language and Appearance, the link cards, a red Sign out row and the danger
  * zone. On a laptop the header sits in a sticky card on the left.
  */
-export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeMode; cities: City[] }) {
+export function ProfileView({ user, theme, cities, aiPlan = null }: { user: User; theme: ThemeMode; cities: City[]; aiPlan?: AiPlan | null }) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
@@ -49,6 +50,8 @@ export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeM
         </>
       )}
 
+      {!isAdmin && aiPlan && <AiPlanCard plan={aiPlan} />}
+
       <div className="eyebrow px-1 pt-2 text-[var(--muted)]">{t.tarla.settings}</div>
       <AccountCard user={user} country={country} cities={cities} onSaved={() => router.refresh()} />
 
@@ -57,7 +60,6 @@ export function ProfileView({ user, theme, cities }: { user: User; theme: ThemeM
       {/* The extras that used to sit on Əsas. */}
       <LinkCard
         rows={[
-          { icon: "sparkles", label: "FermachiAI", href: "/ai?new=1" },
           { icon: "news", label: t.nav.news, href: "/blog" },
           { icon: "water", label: t.simple.weather, href: "/weather" },
         ]}

@@ -16,8 +16,12 @@ import { Icon, type IconName } from "@/components/ui";
 import { resolveAiLink } from "@/lib/aiLinks";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { fmtDate, fmtTime } from "@/lib/format";
-import type { AiConversation, AiMessage } from "@/lib/api-types";
+import type { AiCard, AiConversation, AiMessage, AiPlan } from "@/lib/api-types";
 import type { AiIntro } from "./intro";
+import { AgentCards } from "./AgentCards";
+import { PlanGate } from "./PlanGate";
+import { useLiveSpeech } from "./useLiveSpeech";
+import { useWavRecorder } from "./useWavRecorder";
 import {
   createConversationAction,
   deleteConversationAction,
@@ -28,7 +32,8 @@ import {
 /** Payload shape of the ai.reply.* events forwarded by RealtimeBridge. */
 type AiReplyEvent = {
   conversation_id?: number;
-  type?: "delta" | "done" | "error";
+  /** status: the tool Köməkçi is running now (content = its name). */
+  type?: "delta" | "status" | "done" | "error";
   content?: string;
   message_id?: number | null;
   title?: string | null;
@@ -50,16 +55,31 @@ type Bubble = {
   attachment?: string | null;
   created_at: string | null;
   streaming?: boolean;
+  /** Köməkçi's cards under the reply. */
+  cards?: AiCard[];
+  /** What it is doing while the reply is being written ("checking your orders…"). */
+  status?: string | null;
 };
 
-export function AiChat({
+export function AiChat(props: {
+  conversations: AiConversation[];
+  active: Thread | null;
+  /** The empty chat's greeting: first name, first farm, today's weather. */
+  intro?: AiIntro;
+  /** Köməkçi access; without the free week or Pro the gate shows instead. */
+  plan?: AiPlan | null;
+}) {
+  if (props.plan && props.plan.access === "none") return <PlanGate plan={props.plan} />;
+  return <Chat {...props} />;
+}
+
+function Chat({
   conversations,
   active,
   intro,
 }: {
   conversations: AiConversation[];
   active: Thread | null;
-  /** The empty chat's greeting: first name, first farm, today's weather. */
   intro?: AiIntro;
 }) {
   const t = useT();
@@ -75,6 +95,12 @@ export function AiChat({
   const [pendingNav, startNav] = useTransition();
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const voice = useWavRecorder();
+  const live = useLiveSpeech();
+  // What the browser heard so far, shown in the box while the member speaks.
+  const [heard, setHeard] = useState("");
+  const [voiceState, setVoiceState] = useState<"idle" | "recording" | "working">("idle");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeIdRef = useRef<number | null>(active?.id ?? null);
   // The reply now arrives over WebSocket, decoupled from send(); track which
@@ -162,11 +188,15 @@ export function AiChat({
         return;
       }
 
-      if (d.type === "delta" && typeof d.content === "string") {
+      if (d.type === "status" && typeof d.content === "string") {
+        armFallback(cur.convId);
+        const label = t.agent.status[d.content] ?? null;
+        setBubbles((prev) => prev.map((b) => (b.id === cur.bubbleId ? { ...b, status: label } : b)));
+      } else if (d.type === "delta" && typeof d.content === "string") {
         armFallback(cur.convId); // progress: push the fallback timer back
         const chunk = d.content;
         setBubbles((prev) =>
-          prev.map((b) => (b.id === cur.bubbleId ? { ...b, content: b.content + chunk } : b)),
+          prev.map((b) => (b.id === cur.bubbleId ? { ...b, content: b.content + chunk, status: null } : b)),
         );
       } else if (d.type === "done") {
         clearFallback();
@@ -274,8 +304,17 @@ export function AiChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, attachment_url: img ?? undefined }),
       });
+      if (res.status === 402) {
+        // The free week is over and there is no Pro: the page shows the Pro screen.
+        clearFallback();
+        setBubbles((prev) => prev.filter((b) => b.id !== aiId && b.id !== myId));
+        setStreaming(false);
+        streamRef.current = null;
+        router.refresh();
+        return;
+      }
       if (res.status === 429) {
-        // The quiet daily cap (FermachiAI is free): say so plainly, keep the draft.
+        // The daily cap: say so plainly, keep the draft.
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
         clearFallback();
         if (activeIdRef.current === convId) {
@@ -302,6 +341,69 @@ export function AiChat({
     }
   }
 
+  // Hold to talk: record while pressed, then the words go out as a message.
+  // Hold to talk: the words appear in the box as they are spoken (the
+  // browser's recognizer, where it has one); on release they go out. If the
+  // browser heard nothing (or has no recognizer), the recording is
+  // transcribed on the server instead.
+  const SPEECH_LANG = { az: "az-AZ", ru: "ru-RU", en: "en-US" } as const;
+  async function voiceStart() {
+    if (!voice.supported || streaming || voiceState !== "idle") return;
+    setError(null);
+    try {
+      await voice.start();
+      setVoiceState("recording");
+      setHeard("");
+      if (live.supported) live.start(SPEECH_LANG[locale], setHeard);
+    } catch {
+      setError(t.agent.voiceDenied);
+    }
+  }
+  async function voiceStop() {
+    if (voiceState !== "recording") return;
+    const [rec, spoken] = await Promise.all([voice.stop(), live.stop()]);
+    const liveText = (spoken || heard).trim();
+    if (!rec || rec.ms < 600) {
+      setHeard("");
+      setVoiceState("idle");
+      if (liveText) await send(liveText);
+      else setError(t.agent.voiceShort);
+      return;
+    }
+    // The live words stay in the box while the recording is checked: the
+    // server hears the audio and corrects what the phone guessed.
+    setVoiceState("working");
+    let text = liveText;
+    try {
+      const fd = new FormData();
+      fd.append("audio", rec.wav, "voice.wav");
+      if (liveText) fd.append("hint", liveText);
+      const res = await fetch("/api/ai/transcribe", { method: "POST", body: fd });
+      const body = (await res.json().catch(() => null)) as { text?: string; message?: string } | null;
+      if (res.status === 402) {
+        router.refresh();
+        return;
+      }
+      if (res.ok && body?.text) text = body.text.trim();
+      else if (!liveText) setError(body?.message || t.ai.errorSend);
+    } catch {
+      // Offline or the server is down: the live words still go out.
+    } finally {
+      setHeard("");
+      setVoiceState("idle");
+    }
+    if (text) await send(text);
+  }
+  function voiceCancel() {
+    voice.cancel();
+    live.cancel();
+    setHeard("");
+    setVoiceState("idle");
+  }
+  const voiceProps = voice.supported
+    ? { state: voiceState, heard, onStart: voiceStart, onStop: voiceStop, onCancel: voiceCancel }
+    : undefined;
+
   // Chats that never got a message aren't worth listing (older clients made
   // one per "new chat" click). The rest, newest first, grouped by last activity.
   const groups = groupByDay(
@@ -314,7 +416,13 @@ export function AiChat({
     // Full screen on a phone (the tab bar steps aside, see .hide-tab-bar). On a
     // laptop: the history in a soft panel on the left, the chat on the page.
     // Same frame as the Messages split view: two cards of equal height.
-    <div className="hide-tab-bar -mx-4 -mb-28 flex h-[calc(100dvh-64px)] min-h-[24rem] overflow-hidden min-[600px]:mx-0 min-[600px]:-mb-8 lg:mb-0 lg:grid lg:h-[calc(100dvh-112px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-5 lg:overflow-visible">
+    // Köməkçi is a tab: its welcome keeps the tab bar (the way back); an open
+    // conversation takes the whole screen, with the back arrow in the top bar.
+    <div
+      className={`-mx-4 flex min-h-[24rem] overflow-hidden min-[600px]:mx-0 lg:mb-0 lg:grid lg:h-[calc(100dvh-112px)] lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-5 lg:overflow-visible ${
+        empty ? "" : "hide-tab-bar -mb-28 h-[calc(100dvh-64px)] min-[600px]:-mb-8"
+      }`}
+    >
       {/* History */}
       <aside className="hidden min-h-0 flex-col overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)] lg:flex">
         <div className="border-b border-[var(--border)] p-3">
@@ -397,7 +505,7 @@ export function AiChat({
 
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[var(--background)] p-4">
           {empty ? (
-            <Welcome intro={intro} onPick={(text) => void send(text)}>
+            <Welcome intro={intro} onPick={(text) => void send(text)} onPhoto={() => photoRef.current?.click()}>
               <Composer
                 ref={inputRef}
                 value={draft}
@@ -414,6 +522,7 @@ export function AiChat({
                 onRemoveImage={() => setAttachment(null)}
                 attachLabel={t.ai.attachImage}
                 floating={empty}
+                voice={voiceProps}
               />
             </Welcome>
           ) : (
@@ -437,7 +546,19 @@ export function AiChat({
                       lastDay = k;
                     }
                   }
-                  out.push(<MessageBubble key={b.id} bubble={b} locale={locale} thinkingLabel={t.ai.thinking} youLabel={t.ai.you} assistantLabel={t.ai.assistant} />);
+                  // Answer buttons work only on the latest reply, and not while one is being written.
+                  const isLast = b === bubbles[bubbles.length - 1];
+                  out.push(
+                    <MessageBubble
+                      key={b.id}
+                      bubble={b}
+                      locale={locale}
+                      thinkingLabel={t.ai.thinking}
+                      youLabel={t.ai.you}
+                      assistantLabel={t.ai.assistant}
+                      onPick={isLast && !streaming ? (text) => void send(text) : undefined}
+                    />,
+                  );
                 }
                 return out;
               })()}
@@ -472,11 +593,23 @@ export function AiChat({
               onRemoveImage={() => setAttachment(null)}
               attachLabel={t.ai.attachImage}
               floating={false}
+              voice={voiceProps}
             />
             {/* AI answers can be wrong — a quiet reminder under the composer (#8). */}
             <div className="bg-[var(--card)] px-4 pb-2 text-center text-xs text-[var(--muted)]">{t.ai.disclaimer}</div>
           </>
         )}
+        <input
+          ref={photoRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void pickImage(f);
+            e.target.value = "";
+          }}
+        />
       </section>
 
     </div>
@@ -487,9 +620,10 @@ function bubblesFromMessages(messages: AiMessage[]): Bubble[] {
   return messages.map((m) => ({
     id: `m-${m.id}`,
     role: m.role,
-    content: m.content,
+    content: m.content ?? "",
     attachment: m.attachment_url,
     created_at: m.created_at,
+    cards: m.cards ?? [],
   }));
 }
 
@@ -517,60 +651,70 @@ function MessageBubble({
   thinkingLabel,
   youLabel,
   assistantLabel,
+  onPick,
 }: {
   bubble: Bubble;
+  onPick?: (text: string) => void;
   locale: import("@/lib/i18n").Locale;
   thinkingLabel: string;
   youLabel: string;
   assistantLabel: string;
 }) {
   const mine = bubble.role === "user";
-  const empty = !mine && bubble.content.length === 0;
+  const allCards = !mine ? (bubble.cards ?? []) : [];
+  // Old answer buttons disappear once the conversation has moved on.
+  const cards = onPick ? allCards : allCards.filter((c) => c.type !== "choices");
+  const empty = !mine && bubble.content.length === 0 && cards.length === 0;
+  const text = mine || empty || bubble.content.length > 0;
   return (
     // The Messages bubble: green and mine on the right, card-coloured on the
-    // left beside the FermachiAI mark; the corner on the speaker's side is tight.
+    // left beside Köməkçi's mark; the corner on the speaker's side is tight.
+    // Köməkçi's cards sit under its words, wider than a bubble.
     <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
       {!mine && <AiMark size={28} />}
-      <div
-        className={`max-w-[78%] rounded-[14px] px-[13px] py-[9px] text-[15px] ${
-          mine
-            ? "rounded-br-[4px] bg-[var(--primary)] text-[var(--primary-foreground)]"
-            : "rounded-bl-[4px] border border-[var(--border)] bg-[var(--card)]"
-        }`}
-      >
-        {mine ? (
-          <div>
-            {bubble.attachment && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={bubble.attachment}
-                alt=""
-                className="rounded-lg mb-1.5 max-w-[240px] w-full object-cover"
-              />
+      <div className={`flex min-w-0 flex-col ${mine ? "max-w-[78%] items-end" : "w-full max-w-[min(100%,380px)] items-start"}`}>
+        {text && (
+          <div
+            className={`max-w-full rounded-[14px] px-[13px] py-[9px] text-[15px] ${
+              mine
+                ? "rounded-br-[4px] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                : "rounded-bl-[4px] border border-[var(--border)] bg-[var(--card)]"
+            }`}
+          >
+            {mine ? (
+              <div>
+                {bubble.attachment && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={bubble.attachment} alt="" className="mb-1.5 w-full max-w-[240px] rounded-lg object-cover" />
+                )}
+                {bubble.content && <div className="whitespace-pre-wrap break-words">{bubble.content}</div>}
+              </div>
+            ) : empty ? (
+              <TypingIndicator label={bubble.status || thinkingLabel} />
+            ) : (
+              <div className="ai-markdown break-words">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{ a: AiLink }}
+                  // Keep react-markdown's default sanitizing but let our own
+                  // `fermachi:` in-app links (F1/F2) survive it.
+                  urlTransform={(url) => (url.startsWith("fermachi:") ? url : defaultUrlTransform(url))}
+                >
+                  {bubble.content}
+                </ReactMarkdown>
+              </div>
             )}
-            {bubble.content && <div className="whitespace-pre-wrap break-words">{bubble.content}</div>}
-          </div>
-        ) : empty ? (
-          <TypingIndicator label={thinkingLabel} />
-        ) : (
-          <div className="ai-markdown break-words">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{ a: AiLink }}
-              // Keep react-markdown's default sanitizing but let our own
-              // `fermachi:` in-app links (F1/F2) survive it.
-              urlTransform={(url) => (url.startsWith("fermachi:") ? url : defaultUrlTransform(url))}
-            >
-              {bubble.content}
-            </ReactMarkdown>
+            {!empty && (
+              <div className={`mt-0.5 text-right text-[10px] ${mine ? "opacity-70" : "text-[var(--muted)]"}`}>
+                {mine ? `${youLabel} · ` : `${assistantLabel} · `}
+                {bubble.created_at ? fmtTime(bubble.created_at, locale) : ""}
+              </div>
+            )}
           </div>
         )}
-        {!empty && (
-          <div
-            className={`mt-0.5 text-right text-[10px] ${mine ? "opacity-70" : "text-[var(--muted)]"}`}
-          >
-            {mine ? `${youLabel} · ` : `${assistantLabel} · `}
-            {bubble.created_at ? fmtTime(bubble.created_at, locale) : ""}
+        {cards.length > 0 && (
+          <div className="w-full">
+            <AgentCards cards={cards} onPick={onPick} />
           </div>
         )}
       </div>
@@ -668,22 +812,30 @@ const WEATHER_ICON: Record<NonNullable<AiIntro["weather"]>["condition"], IconNam
  * there, and four topic cards. When today's forecast carries advice, one card
  * asks about it.
  */
-function Welcome({ intro, onPick, children }: { intro?: AiIntro; onPick: (text: string) => void; children: React.ReactNode }) {
+function Welcome({
+  intro,
+  onPick,
+  onPhoto,
+  children,
+}: {
+  intro?: AiIntro;
+  onPick: (text: string) => void;
+  onPhoto: () => void;
+  children: React.ReactNode;
+}) {
   const t = useT();
-  const cards: { icon: IconName; label: string; text: string; ask: string; tone: string }[] = [
-    { icon: "leaf", label: t.ai.topicFertilizer, text: t.ai.example1, ask: t.ai.example1, tone: "green" },
-    { icon: "bug", label: t.ai.topicDisease, text: t.ai.example2, ask: t.ai.example2, tone: "amber" },
-    { icon: "water", label: t.ai.topicIrrigation, text: t.ai.example4, ask: t.ai.example4, tone: "blue" },
-    intro?.weather
-      ? {
-          icon: WEATHER_ICON[intro.weather.condition] ?? "cloud",
-          label: t.ai.topicToday,
-          text: intro.weather.advice,
-          ask: t.ai.weatherPrompt(intro.weather.advice),
-          tone: "blue",
-        }
-      : { icon: "calendar", label: t.ai.topicPlanting, text: t.ai.example3, ask: t.ai.example3, tone: "green" },
+  const a = t.agent;
+  // What Köməkçi does, one tap each; today's weather advice when there is some.
+  const rows: { icon: IconName; label: string; onClick: () => void; tone: string }[] = [
+    { icon: "tractor", label: a.quickOrder, onClick: () => onPick(a.quickOrderAsk), tone: "green" },
+    { icon: "receipt", label: a.quickWhere, onClick: () => onPick(a.quickWhere), tone: "blue" },
+    { icon: "tag", label: a.quickPrices, onClick: () => onPick(a.quickPricesAsk), tone: "amber" },
+    { icon: "camera", label: a.quickPhoto, onClick: onPhoto, tone: "green" },
   ];
+  if (intro?.weather) {
+    const advice = intro.weather.advice;
+    rows.push({ icon: WEATHER_ICON[intro.weather.condition] ?? "cloud", label: advice, onClick: () => onPick(t.ai.weatherPrompt(advice)), tone: "blue" });
+  }
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center py-4">
       <div className="text-center">
@@ -696,24 +848,23 @@ function Welcome({ intro, onPick, children }: { intro?: AiIntro; onPick: (text: 
         <p className="mt-1.5 text-[15px] text-[var(--muted)]">{intro?.farmLine || t.ai.introShort}</p>
       </div>
       <div className="mt-6">{children}</div>
-      <div className="mt-4 grid gap-2.5 min-[480px]:grid-cols-2">
-        {cards.map((c) => (
+      <div className="mt-5 px-1 text-xs font-bold uppercase tracking-[0.5px] text-[var(--muted)]">{a.quickTitle}</div>
+      <div className="mt-2 grid gap-2 min-[480px]:grid-cols-2">
+        {rows.map((r) => (
           <button
-            key={c.label}
+            key={r.label}
             type="button"
-            onClick={() => onPick(c.ask)}
-            className="group flex items-center gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--card)] p-3.5 text-left transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
+            onClick={r.onClick}
+            className="flex min-h-14 items-center gap-3 rounded-[14px] border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--primary)] active:scale-[0.98]"
           >
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"
-              style={{ background: `var(--${c.tone}-soft)`, color: `var(--${c.tone})` }}
+              style={{ background: `var(--${r.tone}-soft)`, color: `var(--${r.tone})` }}
             >
-              <Icon name={c.icon} size={18} />
+              <Icon name={r.icon} size={18} />
             </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold">{c.label}</span>
-              <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{c.text}</span>
-            </span>
+            <span className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-snug">{r.label}</span>
+            <Icon name="chevronForward" size={16} className="shrink-0 text-[var(--muted)]" />
           </button>
         ))}
       </div>
@@ -738,6 +889,7 @@ function Composer({
   onRemoveImage,
   attachLabel,
   floating = false,
+  voice,
 }: {
   ref: React.RefObject<HTMLTextAreaElement | null>;
   value: string;
@@ -755,8 +907,24 @@ function Composer({
   attachLabel: string;
   /** The empty chat's big centred input instead of the bottom bar. */
   floating?: boolean;
+  /** Hold-to-talk (absent where the browser has no microphone API). */
+  voice?: { state: "idle" | "recording" | "working"; heard: string; onStart: () => void; onStop: () => void; onCancel: () => void };
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const t = useT();
+  // While speaking (and while it is checked) the box shows the words heard.
+  const shown = voice && voice.state !== "idle" && voice.heard ? voice.heard : value;
+  // The box grows with its text up to about five lines, then scrolls,
+  // always to the newest words.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+    el.scrollTop = el.scrollHeight;
+  }, [shown, ref]);
+  // An empty box shows the mic in the send button's place, as messengers do.
+  const showMic = !!voice && (!value.trim() || voice.state !== "idle");
   return (
     <div
       className={
@@ -786,6 +954,21 @@ function Composer({
                 ×
               </button>
             )}
+          </div>
+        )}
+        {voice && voice.state !== "idle" && (
+          <div
+            role="status"
+            className={`mb-2 flex items-center justify-center gap-2 rounded-[14px] px-3 py-2 text-sm font-semibold ${
+              voice.state === "recording" ? "bg-[var(--danger-soft)] text-[var(--danger)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"
+            }`}
+          >
+            {voice.state === "recording" ? (
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--danger)]" />
+            ) : (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
+            {voice.state === "recording" ? t.agent.voiceListening : t.agent.voiceWorking}
           </div>
         )}
         <form
@@ -818,7 +1001,9 @@ function Composer({
           </button>
           <textarea
             ref={ref}
-            value={value}
+            // While recording, the box shows the words as they are heard.
+            value={shown}
+            readOnly={!!voice && voice.state !== "idle"}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -831,24 +1016,48 @@ function Composer({
             // 44px tall like the buttons beside it, text centred on them. In the
             // floating bar the field has no box of its own, so it needs no inner
             // inset: the gap to the photo button is the only spacing.
-            className={`max-h-40 min-h-11 flex-1 resize-none py-2.5 text-base leading-6 focus:outline-none sm:text-sm sm:leading-6 ${
+            className={`max-h-[132px] min-h-11 flex-1 resize-none overflow-y-auto py-2.5 text-base leading-6 focus:outline-none sm:text-sm sm:leading-6 ${
               floating
                 ? "bg-transparent px-1.5"
                 : "rounded-[22px] border border-[var(--border)] bg-[var(--background)] px-4 focus:border-[var(--primary)]"
             }`}
           />
-          <button
-            type="submit"
-            disabled={!value.trim() || disabled || uploading}
-            aria-label={streaming ? sendingLabel : sendLabel}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40"
-          >
-            {streaming ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            ) : (
-              <Icon name="send" size={18} />
-            )}
-          </button>
+          {showMic ? (
+            <button
+              type="button"
+              aria-label={t.agent.voiceHold}
+              title={t.agent.voiceHold}
+              disabled={disabled || uploading || voice.state === "working"}
+              // Press and hold; lifting the finger sends. Leaving the button
+              // while still holding (pointer cancel) drops the recording.
+              onPointerDown={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                voice.onStart();
+              }}
+              onPointerUp={() => voice.onStop()}
+              onPointerCancel={() => voice.onCancel()}
+              onContextMenu={(e) => e.preventDefault()}
+              className={`grid h-11 w-11 shrink-0 touch-none select-none place-items-center rounded-full text-[var(--primary-foreground)] transition-transform disabled:opacity-40 ${
+                voice.state === "recording" ? "scale-125 bg-[var(--danger)]" : "bg-[var(--primary)]"
+              }`}
+            >
+              <Icon name="mic" filled={voice.state === "recording"} size={20} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!value.trim() || disabled || uploading}
+              aria-label={streaming ? sendingLabel : sendLabel}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40"
+            >
+              {streaming ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <Icon name="send" size={18} />
+              )}
+            </button>
+          )}
         </form>
       </div>
     </div>

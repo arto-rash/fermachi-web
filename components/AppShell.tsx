@@ -36,6 +36,7 @@ type NavItem = { key: string; href: string; icon: IconName; exact?: boolean; mat
 const MEMBER_NAV: NavItem[] = [
   { key: "dashboard", href: "/", icon: "home", exact: true },
   { key: "myWork", href: "/bookings", icon: "receipt", match: ["/bookings", "/tractor/new"] },
+  { key: "ai", href: "/ai", icon: "sparkles" },
   { key: "messages", href: "/messages", icon: "chat" },
   { key: "profile", href: "/profile", icon: "profile" },
 ];
@@ -231,7 +232,7 @@ export async function AppShell({
     ? ["/", /* HƏRRAC (disabled): "/auctions", */ "/ai"]
     : isAdmin
       ? ["/admin", "/admin/approvals", "/admin/support", "/admin/bookings", "/", "/messages", "/profile", ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href))]
-      : ["/", "/bookings", "/messages", "/profile"];
+      : ["/", "/bookings", "/ai", "/messages", "/profile"];
 
   return (
     <NavActiveProvider>

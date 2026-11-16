@@ -3,9 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
 import {
+  cancelAiPro,
+  confirmAiAction,
   createAiConversation,
   deleteAiConversation,
   getAiConversation,
+  resumeAiPro,
+  startAiTrial,
+  subscribeAiPro,
   uploadImage,
 } from "@/lib/services";
 import type { AiMessage } from "@/lib/api-types";
@@ -69,6 +74,63 @@ export async function uploadAiImageAction(formData: FormData): Promise<UploadRes
     return { ok: true, url };
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
+  }
+}
+
+type PlanResult = { ok: true } | { ok: false; message: string };
+
+/** Start the free week (once per account). */
+export async function startTrialAction(): Promise<PlanResult> {
+  try {
+    await startAiTrial();
+    revalidatePath("/ai");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+/** Start a Pro payment: the bank page to open, or done (local stub rail). */
+export async function subscribeProAction(): Promise<{ ok: true; checkoutUrl: string | null } | { ok: false; message: string }> {
+  try {
+    const p = await subscribeAiPro();
+    if (!p.checkout_url) revalidatePath("/ai");
+    return { ok: true, checkoutUrl: p.checkout_url ?? null };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+export async function stopRenewalAction(): Promise<PlanResult> {
+  try {
+    await cancelAiPro();
+    revalidatePath("/profile");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+export async function resumeRenewalAction(): Promise<PlanResult> {
+  try {
+    await resumeAiPro();
+    revalidatePath("/profile");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+type ConfirmResult = { ok: true; bookingId: number | null } | { ok: false; message: string; expired?: boolean };
+
+/** A card's Təsdiqlə. Safe to tap twice: the second tap returns the first result. */
+export async function confirmAiActionAction(id: string): Promise<ConfirmResult> {
+  try {
+    const r = await confirmAiAction(id);
+    revalidatePath("/bookings");
+    return { ok: true, bookingId: r.result?.booking_id ?? null };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e), expired: e instanceof ApiError && e.status === 410 };
   }
 }
 
