@@ -54,7 +54,7 @@ export function AiPlanCard({ plan }: { plan: AiPlan }) {
       {error && <p className="mt-3 text-sm text-[var(--danger)]">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {plan.access !== "pro" && (
-          <Link href="/ai" className="btn btn-primary btn-sm">
+          <Link href={plan.access === "trial" ? "/ai?pro=1" : "/ai"} className="btn btn-primary btn-sm">
             {plan.can_start_trial ? a.trialCta : a.planGetPro}
           </Link>
         )}

@@ -68,8 +68,11 @@ export function AiChat(props: {
   intro?: AiIntro;
   /** Köməkçi access; without the free week or Pro the gate shows instead. */
   plan?: AiPlan | null;
+  /** /ai?pro=1: the Pro screen even during the free week (pay early). */
+  showPro?: boolean;
 }) {
-  if (props.plan && props.plan.access === "none") return <PlanGate plan={props.plan} />;
+  const { plan, showPro } = props;
+  if (plan && (plan.access === "none" || (showPro && plan.access === "trial"))) return <PlanGate plan={plan} />;
   return <Chat {...props} />;
 }
 

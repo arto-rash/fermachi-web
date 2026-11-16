@@ -44,7 +44,7 @@ export function PlanGate({ plan }: { plan: AiPlan }) {
             <Icon name="sparkles" filled size={26} />
           </span>
           <h1 className="display mt-4 text-[28px] text-balance">{trial ? a.trialTitle : a.proTitle}</h1>
-          <p className="mt-2 text-[15px] opacity-90">{trial ? a.trialBody : a.proBody}</p>
+          <p className="mt-2 text-[15px] opacity-90">{trial ? a.trialBody : plan.access === "trial" ? a.proBodyTrial : a.proBody}</p>
         </div>
 
         <div className="flex flex-col gap-4 bg-[var(--background)] px-5 py-6">

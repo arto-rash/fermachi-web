@@ -17,10 +17,10 @@ export const metadata: Metadata = {
  * empty thread. No conversation is created until the first message is sent,
  * so "new chat" never leaves empty chats behind.
  */
-export default async function AiPage() {
+export default async function AiPage({ searchParams }: { searchParams: Promise<{ pro?: string }> }) {
   // A signed-out visitor gets a worked example instead of a locked chat, so
   // they can judge the assistant before creating an account.
-  const user = await getCurrentUser();
+  const [user, { pro }] = await Promise.all([getCurrentUser(), searchParams]);
   if (!user) return <GuestAiPreview />;
 
   const [res, intro, plan] = await Promise.all([
@@ -31,5 +31,5 @@ export default async function AiPage() {
   ]);
   const conversations = res ? pickArray(res) : [];
 
-  return <AiChat conversations={conversations} active={null} intro={intro} plan={plan} />;
+  return <AiChat conversations={conversations} active={null} intro={intro} plan={plan} showPro={pro === "1"} />;
 }
