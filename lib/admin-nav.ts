@@ -33,6 +33,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { key: "adminBookings", href: "/admin/bookings", icon: "receipt", badge: "bookings_attention" },
       { key: "payments", href: "/admin/payments", icon: "card" },
+      { key: "adminAi", href: "/admin/ai", icon: "sparkles" },
       { key: "users", href: "/admin/users", icon: "users" },
       // HƏRRAC (disabled): { key: "adminAuctions", href: "/admin/auctions", icon: "gavel", badge: "auctions_attention" },
       { key: "conversations", href: "/admin/conversations", icon: "eye" },

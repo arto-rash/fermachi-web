@@ -1428,3 +1428,28 @@ export interface OwnerPlanning {
   services: PlanningService[];
   tractors: PlanningTractor[];
 }
+
+/** Admin: Köməkçi usage, free weeks, Pro and its revenue. */
+export interface AdminAiSummary {
+  users: number;
+  trials: { started: number; last_7_days: number; active: number };
+  pro: { active: number; cancelling: number; past_due: number; ended: number };
+  revenue: { total: number; this_month: number };
+  questions: { last_7_days: number; last_30_days: number };
+  recent_payments: Payment[];
+}
+
+/** Admin: one member who has used Köməkçi. */
+export interface AdminAiUser {
+  id: number;
+  name: string;
+  phone: string | null;
+  access: "trial" | "pro" | "none";
+  trial_started_at: string | null;
+  until: string | null;
+  subscription: { status: string; masked_pan: string | null; renews: boolean; period_end: string | null } | null;
+  questions_total: number;
+  questions_7d: number;
+  last_question_at: string | null;
+  paid: number;
+}

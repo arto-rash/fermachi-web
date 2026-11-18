@@ -11,6 +11,8 @@ import type {
   AdminTraffic,
   AdminActivity,
   AdminInbox,
+  AdminAiSummary,
+  AdminAiUser,
   AdminInboxCounts,
   AdminUserDetail,
   OperatorProfile,
@@ -1008,6 +1010,13 @@ export async function adminPaymentReceived(paymentId: number) {
 }
 export async function adminListPayments(query?: AdminQuery) {
   return apiFetch<Paginated<Payment>>("/admin/payments", { query });
+}
+export async function adminAiSummary() {
+  const r = await apiFetch<Envelope<AdminAiSummary>>("/admin/ai/summary");
+  return r.data;
+}
+export async function adminAiUsers(query?: AdminQuery) {
+  return apiFetch<Paginated<AdminAiUser>>("/admin/ai/users", { query });
 }
 export async function adminListListings(status?: string, query?: AdminQuery) {
   return apiFetch<Paginated<Listing>>("/admin/listings", {

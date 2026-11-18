@@ -25,7 +25,7 @@ type Totals = Record<string, { amount: number; refunded: number; count: number }
 export default async function AdminPayments({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; status?: string; q?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ page?: string; status?: string; q?: string; sort?: string; dir?: string; purpose?: string }>;
 }) {
   await requireRole("admin");
   const sp = await searchParams;
@@ -34,6 +34,8 @@ export default async function AdminPayments({
   const q = param(sp.q);
   const sort = SORTS.includes(sp.sort ?? "") ? sp.sort : undefined;
   const dir = sp.dir === "asc" ? "asc" : undefined;
+  // Köməkçi Pro payments vs tractor jobs' payments.
+  const purpose = sp.purpose === "ai" || sp.purpose === "booking" ? sp.purpose : undefined;
   const [t, locale, res] = await Promise.all([
     getT(),
     getLocale(),
@@ -44,6 +46,7 @@ export default async function AdminPayments({
       q,
       sort,
       dir,
+      purpose,
     }),
   ]);
   const payments = pickArray(res);
@@ -56,7 +59,7 @@ export default async function AdminPayments({
   const count = (k: string) => totals[k]?.count ?? 0;
   const all = Object.values(totals).reduce((n, v) => n + v.count, 0);
   const currency = payments.find((x) => x.currency)?.currency;
-  const params = { status: status === "all" ? undefined : status, q, sort, dir };
+  const params = { status: status === "all" ? undefined : status, q, sort, dir, purpose };
 
   const columns: Column<Payment>[] = [
     {
@@ -81,6 +84,8 @@ export default async function AdminPayments({
           <Link href={`/admin/bookings/${row.booking.id}`} className="font-mono text-xs font-semibold text-[var(--primary)] hover:underline">
             {row.booking.reference}
           </Link>
+        ) : row.purpose === "ai_subscription" ? (
+          <span className="text-xs font-semibold">{t.admin.ai.purposeAi}</span>
         ) : (
           <span className="text-xs text-[var(--muted)]">–</span>
         ),
@@ -137,6 +142,17 @@ export default async function AdminPayments({
             label: s === "all" ? t.admin.table.all : s === "bank" ? E.pendingTransfers : tStatus(t, s),
             count: s === "all" ? all : s === "bank" ? undefined : count(s) || undefined,
           }))}
+        />
+        <FilterPills
+          name="purpose"
+          value={purpose ?? "all"}
+          basePath="/admin/payments"
+          params={params}
+          options={[
+            { value: "all", label: t.admin.ai.purposeAll },
+            { value: "booking", label: t.admin.ai.purposeJobs },
+            { value: "ai", label: t.admin.ai.purposeAi },
+          ]}
         />
       </div>
 
