@@ -17,7 +17,7 @@
     "laravel-echo": "^2.3.7",
     "libphonenumber-js": "^1.13.8",
     "maplibre-gl": "^5.24.0",
-    "next": "16.4.1",
+    "next": "16.4.6",
     "pusher-js": "^8.5.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -31,7 +31,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.1",
+    "eslint-config-next": "16.4.6",
     "ionicons": "^7.4.0",
     "tailwindcss": "^4",
     "typescript": "^5"
