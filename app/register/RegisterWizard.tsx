@@ -341,6 +341,22 @@ export function RegisterWizard({
         }
         return;
       }
+      // The account exists: one sign_up event for the marketing team's Google
+      // Tag Manager (TikTok ads optimise on it). Names are fixed by their tags.
+      // Only here, never on errors, the SMS code or login.
+      const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push({
+        event: "sign_up",
+        user_role: [
+          role.farmer && "farmer",
+          role.seller && "seller",
+          role.owner && "tractor_owner",
+          role.operator && "operator",
+        ].filter(Boolean).join(","),
+        phone,
+        ...(res.userId != null ? { user_id: res.userId } : {}),
+      });
       // Everything below runs now that the account exists (cookie set); all
       // best-effort, since each is addable later from the profile page.
       if (avatarFile) {

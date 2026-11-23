@@ -14,7 +14,7 @@ export type OtpPurpose = "register" | "password_reset";
 
 export type AuthState =
   | { ok: false; message: string; fieldErrors?: Record<string, string[]> }
-  | { ok: true };
+  | { ok: true; userId?: number };
 
 async function persistToken(token: string) {
   const c = await cookies();
@@ -167,16 +167,19 @@ export async function registerUserAction(input: {
     return { ok: false, message: "Please accept the terms to continue" };
   }
   const { email, ...rest } = input;
+  let userId: number | undefined;
   try {
     const res = await apiFetchPublic<AuthResponse>("/auth/register", {
       method: "POST",
       body: { ...rest, ...(email ? { email } : {}) },
     });
     await persistToken(res.token);
+    userId = res.user?.id;
   } catch (e) {
     return toState(e);
   }
-  return { ok: true };
+  // The new id goes into the marketing sign_up event (RegisterWizard).
+  return { ok: true, userId };
 }
 
 /**
