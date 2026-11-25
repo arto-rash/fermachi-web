@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/session";
 import { getLocale, getT } from "@/lib/locale";
 import { fmtDate, fmtDateTime, fmtMoney, DEFAULT_CURRENCY } from "@/lib/format";
 import { tSector, tStatus } from "@/lib/i18n";
+import { TestAccountToggle } from "../TestAccountToggle";
 import { UserRowActions } from "../UserRowActions";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 <span className="badge badge-red">{au.suspended}</span>
               )}
               {u.phone_verified === false && <span className="badge badge-amber">{au.dUnverified}</span>}
+              {u.is_test && <span className="badge badge-gray" title={au.testHint}>{au.testBadge}</span>}
             </div>
             <div className="text-sm text-[var(--muted)] mt-0.5">
               {(u.roles ?? []).map((r) => t.userRole[r]).join(", ")}
@@ -83,6 +85,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           {/* Its own row on a phone, so the buttons never cover the name. */}
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <UserEditSheet user={u} tractor={tractorSide ?? null} cities={cities} machineTypes={types} />
+            <TestAccountToggle userId={u.id} isTest={Boolean(u.is_test)} />
             <UserRowActions userId={u.id} active={Boolean(u.is_active)} />
           </div>
         </div>

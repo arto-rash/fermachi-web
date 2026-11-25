@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionError, type ActionResult } from "@/lib/action-result";
-import { adminReactivateUser, adminRestoreUser, adminSuspendUser, adminUpdateUser, type AdminUserBody } from "@/lib/services";
+import { adminMarkTestUser, adminReactivateUser, adminRestoreUser, adminSuspendUser, adminUpdateUser, type AdminUserBody } from "@/lib/services";
 import { requireRole } from "@/lib/session";
 
 type Result = ActionResult;
@@ -11,6 +11,16 @@ export async function suspendUserAction(id: number): Promise<Result> {
   try {
     await requireRole("admin");
     await adminSuspendUser(id);
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+export async function markTestUserAction(id: number, isTest: boolean): Promise<Result> {
+  try {
+    await requireRole("admin");
+    await adminMarkTestUser(id, isTest);
     revalidatePath("/admin", "layout");
     return { ok: true };
   } catch (e) {

@@ -116,6 +116,8 @@ export interface User {
   phone: string | null;
   avatar_url: string | null;
   roles: Role[];
+  /** Admins only: a staff/test account, left out of counts and exports. */
+  is_test?: boolean;
   country: string | null;
   /** A place slug from GET /cities; region_label is its localized name. */
   region: string | null;
@@ -1217,6 +1219,8 @@ export interface AdminStats {
     suspended?: number;
     /** Suspended or deleted, i.e. what the "Inactive" tab holds. */
     inactive?: number;
+    /** Staff and test accounts, left out of every other figure. */
+    test?: number;
   };
   listings?: {
     total?: number;

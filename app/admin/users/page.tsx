@@ -26,7 +26,7 @@ export default async function AdminUsers({
   const page = toPage(sp.page);
   // Live accounts by default: a list that mixed them with suspended and deleted
   // ones made every count on the page meaningless.
-  const status = sp.status === "inactive" ? "inactive" : "active";
+  const status = sp.status === "inactive" || sp.status === "test" ? sp.status : "active";
   const q = param(sp.q);
   const sort = sp.sort === "name" || sp.sort === "created_at" ? sp.sort : undefined;
   const dir = sp.dir === "asc" ? "asc" : undefined;
@@ -153,6 +153,7 @@ export default async function AdminUsers({
           options={[
             { value: "active", label: u.tabActive, count: activeCount },
             { value: "inactive", label: u.tabInactive, count: stats?.users?.inactive },
+            { value: "test", label: u.tabTest, count: stats?.users?.test },
           ]}
         />
       </div>

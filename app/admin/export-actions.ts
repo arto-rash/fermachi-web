@@ -111,9 +111,11 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
       const state = (s?: ApprovalState) =>
         s === "pending" ? ` (${t.accountTypes.statusPending})` : s === "rejected" ? ` (${t.accountTypes.statusRejected})` : "";
       const parts = [
+        u.roles?.includes("admin") ? t.userRole.admin : null,
         u.is_tractor_owner ? t.adminTractor.owner + state(u.owner_status) : null,
         u.is_operator ? t.adminTractor.operator + state(u.operator_status) : null,
       ].filter(Boolean);
+      // Admins are staff: "Fermer" alone would misdescribe them.
       return parts.length ? parts.join(", ") : t.simple.roleFarmer;
     };
     const res = await adminListUsers({ ...ALL, status: filters.status, q: filters.q });
@@ -127,7 +129,6 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         ex.email,
         ex.phone,
         t.admin.users.tAccountRole,
-        t.admin.users.tRoles,
         t.admin.users.tRegion,
         t.admin.users.tJoined,
         t.admin.users.tStatus,
@@ -137,7 +138,6 @@ export async function getExportData(type: ExportType, filters: ExportFilters = {
         u.email ?? DASH,
         u.phone ?? DASH,
         accountRole(u),
-        (u.roles ?? []).join(", "),
         [u.region_label ?? u.region, u.country ? u.country.toUpperCase() : null].filter(Boolean).join(" · ") || DASH,
         fmtDateTime(u.created_at, locale),
         u.is_active === false ? t.admin.users.suspended : t.admin.users.active,

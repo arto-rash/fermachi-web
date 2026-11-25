@@ -981,6 +981,9 @@ export async function adminUpdateUser(id: number, body: AdminUserBody) {
 export async function adminSuspendUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/suspend`, { method: "PATCH" });
 }
+export async function adminMarkTestUser(id: number, isTest: boolean) {
+  return apiFetch<void>(`/admin/users/${id}/test`, { method: "PATCH", body: { is_test: isTest } });
+}
 export async function adminReactivateUser(id: number) {
   return apiFetch<void>(`/admin/users/${id}/reactivate`, { method: "PATCH" });
 }
